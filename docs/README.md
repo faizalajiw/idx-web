@@ -11,7 +11,7 @@ Dokumen ini dipakai oleh tiga audiens:
 ## Arsitektur Ringkas
 
 - **`idx-web`** — Frontend SvelteKit 3 + `adapter-static` + Tailwind 4 (SSR mati, fallback SPA `index.html`). **Presentation-only**: nol kalkulasi bisnis. Semua data di-fetch sebagai JSON lewat auto-refresh ([`hooks.svelte.ts`](../web/src/lib/hooks.svelte.ts), interval default 30 detik). Tipe mirror di [`lib/types.ts`](../web/src/lib/types.ts), fetch client di [`lib/api.ts`](../web/src/lib/api.ts).
-- **`idx-scraper`** — Backend Python/FastAPI + PostgreSQL + APScheduler (timezone WIB). Sumber kalkulasi & penyimpanan. API di [`src/idx_scraper/api/`](../../idx-scraper/src/idx_scraper/api/), scheduler di [`cli.py`](../../idx-scraper/src/idx_scraper/cli.py).
+- **`idx-scraper`** — Backend Python/FastAPI + PostgreSQL + APScheduler (timezone WIB). Sumber kalkulasi & penyimpanan. API di [`src/idx_scraper/api/`](../../idx-scraper/src/idx_scraper/api/), scheduler di [`serve.py`](../../idx-scraper/src/idx_scraper/cli/serve.py).
 - Base URL backend: `PUBLIC_API_BASE_URL` (di-inline saat `npm run build`; default `http://localhost:8000`).
 - **Chrome global** (dipasang di semua halaman): sidebar bisa diciutkan menjadi rail, tema terang/gelap, badge kesegaran data, dan command palette (Ctrl/Cmd+K). Rincian di bagian [Chrome Global](#chrome-global).
 
@@ -214,7 +214,7 @@ sequenceDiagram
 
 ## Penjadwalan (APScheduler, WIB)
 
-Sumber: [`cli.py`](../../idx-scraper/src/idx_scraper/cli.py) `cmd_serve`. Semua job refresh memanggil `POST /api/cache/clear`.
+Sumber: [`serve.py`](../../idx-scraper/src/idx_scraper/cli/serve.py) `cmd_serve`. Semua job refresh memanggil `POST /api/cache/clear`.
 
 | Job ID | Jadwal | Tugas |
 |---|---|---|
@@ -236,7 +236,7 @@ Sumber: [`cli.py`](../../idx-scraper/src/idx_scraper/cli.py) `cmd_serve`. Semua 
 | `journal_reminder` | Mon–Fri 19:20 | pengingat level tersentuh; alarm kalau sesi bisu |
 | `ownership_weekly` | interval 1 minggu, mulai Sen 17:00 | snapshot ownership |
 
-> **Startup catchup**: saat serve mulai, backend mengecek `prices_pit` dan `index_quotes`; bila kosong/stale ia memicu refresh lewat `_eod_catchup()` — fungsi yang sama dipakai job `eod_fallback` (lihat [`cli.py`](../../idx-scraper/src/idx_scraper/cli.py)).
+> **Startup catchup**: saat serve mulai, backend mengecek `prices_pit` dan `index_quotes`; bila kosong/stale ia memicu refresh lewat `_eod_catchup()` — fungsi yang sama dipakai job `eod_fallback` (lihat [`backfill.py`](../../idx-scraper/src/idx_scraper/cli/backfill.py)).
 >
 > **Lubang hari bursa lampau**: `_eod_catchup()` punya dua fase — hari ini, lalu hari bursa lampau yang bolong (`_backfill_hari_lampau`, default **21** hari bursa, atur lewat `IDX_BACKFILL_DAYS`). Jadi mesin yang tidur/off melewati jendela sore tetap ditambal, tanpa menunggu `serve` di-restart (tick sore berikutnya yang melihat ke belakang). Hanya **saham** yang bisa ditarik ulang; close resmi indeks untuk tanggal lampau tidak punya sumber non-live.
 

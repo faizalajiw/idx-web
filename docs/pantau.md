@@ -16,7 +16,7 @@ Pusat watchlist + notifikasi. Menjawab "saham apa yang saya pantau, dan kabari s
 | Nama card | Watchlist (tabel, klik baris → pilih emiten) |
 | Komponen | [WatchlistTable.svelte](../web/src/lib/components/WatchlistTable.svelte) |
 | Fungsi | Daftar emiten pantauan + harga/perubahan; baris terpilih menggerakkan chart di bawah |
-| Sumber data | `GET /api/watchlist` ([app.py:354](../../idx-scraper/src/idx_scraper/api/app.py)) → `services.get_watchlist` ([services.py:334](../../idx-scraper/src/idx_scraper/api/services.py)); tambah `POST /api/watchlist` (363), ubah `PUT /api/watchlist` (374), hapus `DELETE /api/watchlist/{code}` (388) |
+| Sumber data | `GET /api/watchlist` ([app.py:354](../../idx-scraper/src/idx_scraper/api/app.py)) → `services.get_watchlist` ([inti.py:333](../../idx-scraper/src/idx_scraper/api/services/inti.py)); tambah `POST /api/watchlist` (363), ubah `PUT /api/watchlist` (374), hapus `DELETE /api/watchlist/{code}` (388) |
 | Rumus/Logika | Gabungan snapshot harga (`stock_quotes`) per kode watchlist |
 | Periode/Window | Sesi terbaru; refresh auto-refresh 30 detik |
 | Interaksi | Klik baris → `onSelect` → chart; tombol tambah/hapus emiten |
@@ -28,7 +28,7 @@ Pusat watchlist + notifikasi. Menjawab "saham apa yang saya pantau, dan kabari s
 | Nama card | Grafik teknikal (mengikuti emiten terpilih) |
 | Komponen | [TechnicalChart.svelte](../web/src/lib/components/TechnicalChart.svelte) |
 | Fungsi | Candlestick + overlay indikator (SMA/RSI/MACD per mode) |
-| Sumber data | `GET /api/stocks/{code}/technical` ([app.py:446](../../idx-scraper/src/idx_scraper/api/app.py)) → `services.get_technical_chart` ([services.py:1098](../../idx-scraper/src/idx_scraper/api/services.py)); OHLC via `GET /api/stocks/{code}/history` (435) → `services.get_price_history` ([services.py:715](../../idx-scraper/src/idx_scraper/api/services.py)) |
+| Sumber data | `GET /api/stocks/{code}/technical` ([app.py:446](../../idx-scraper/src/idx_scraper/api/app.py)) → `services.get_technical_chart` ([sinyal.py:441](../../idx-scraper/src/idx_scraper/api/services/sinyal.py)); OHLC via `GET /api/stocks/{code}/history` (435) → `services.get_price_history` ([pasar.py:379](../../idx-scraper/src/idx_scraper/api/services/pasar.py)) |
 | Rumus/Logika | Indikator dihitung di `services` dari frame OHLC (`prices_adjusted`) |
 | Periode/Window | 120 sesi (default history); refresh 30 detik |
 | Interaksi | Ganti emiten lewat tabel; hover tooltip |
@@ -80,7 +80,7 @@ IDX (EOD / intraday) → cf_transport / ingest → Postgres (stock_quotes, price
 
 ## 5. Cara Pengambilan / Update Data
 - **Watchlist & chart**: on-demand saat request; snapshot harga dari sesi terbaru.
-- **Alert**: job `alerts` interval 300 detik di `cmd_serve` ([cli.py:1037](../../idx-scraper/src/idx_scraper/cli.py)), hanya Telegram.
+- **Alert**: job `alerts` interval 300 detik di `cmd_serve` ([serve.py:363](../../idx-scraper/src/idx_scraper/cli/serve.py)), hanya Telegram.
 - **Refresh UI**: auto-refresh 30 detik (watchlist, signals, technical, alerts).
 - **Idempotensi**: evaluasi aturan sekali per persilangan (state per aturan).
 - **Fallback**: bila sumber resmi gagal, ingest memakai fallback Yahoo Finance (lihat README indeks).

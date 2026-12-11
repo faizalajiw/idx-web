@@ -28,7 +28,7 @@ Satu halaman lengkap untuk satu emiten: grafik teknikal, sinyal, kepemilikan, ar
 | Nama card | Grafik Teknikal |
 | Komponen | `components/TechnicalChart.svelte` [BELUM TERVERIFIKASI baris] |
 | Fungsi | Candlestick dengan indikator (SMA, MACD, RSI) |
-| Sumber data | `GET /api/stocks/{code}/technical` ([app.py:446](../../idx-scraper/src/idx_scraper/api/app.py)) → `services.get_technical_chart` ([services.py:1098](../../idx-scraper/src/idx_scraper/api/services.py)); hook `useTechnical` refresh 30 detik |
+| Sumber data | `GET /api/stocks/{code}/technical` ([app.py:446](../../idx-scraper/src/idx_scraper/api/app.py)) → `services.get_technical_chart` ([sinyal.py:441](../../idx-scraper/src/idx_scraper/api/services/sinyal.py)); hook `useTechnical` refresh 30 detik |
 | Rumus/Logika | Indikator dihitung di backend dari OHLC |
 | Periode/Window | Ditentukan backend [BELUM TERVERIFIKASI] |
 | Interaksi | Hover per candle |

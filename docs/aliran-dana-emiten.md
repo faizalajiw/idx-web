@@ -59,7 +59,7 @@ Ingest EOD (foreign_flow, broker_activity) → Postgres
 
 ## 5. Cara Pengambilan / Update Data
 - **On-demand** dengan cache in-process (600–3600 detik). Data sumber diisi job EOD.
-- **Job**: pipeline EOD `refresh_s2` (16:10 WIB) — termasuk tahap broker summary/bandarmologi ([cli.py](../../idx-scraper/src/idx_scraper/cli.py)).
+- **Job**: pipeline EOD `refresh_s2` (16:10 WIB) — termasuk tahap broker summary/bandarmologi ([serve.py](../../idx-scraper/src/idx_scraper/cli/serve.py)).
 - **Refresh UI**: auto-refresh 30 detik (foreign, broker flow), 300 detik (broker activity per emiten).
 - **Reset cache**: `POST /api/cache/clear`.
 - **Idempotensi**: upsert per (tanggal, emiten/broker) [BELUM TERVERIFIKASI detail upsert].

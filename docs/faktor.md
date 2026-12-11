@@ -92,8 +92,8 @@ Harga EOD (Postgres) → research.ic (build panel, IC harian)
 ```
 
 ## 5. Cara Pengambilan / Update Data
-- **Precomputed**: IC dihitung job terjadwal `daily_ic` (Senin-Jumat 16:50 WIB, [cli.py](../../idx-scraper/src/idx_scraper/cli.py)) dan disimpan ke `research.factor_ic_history`. Halaman hanya membaca.
-- **Manual**: `idx ic` ([cli.py:802](../../idx-scraper/src/idx_scraper/cli.py)).
+- **Precomputed**: IC dihitung job terjadwal `daily_ic` (Senin-Jumat 16:50 WIB, [serve.py](../../idx-scraper/src/idx_scraper/cli/serve.py)) dan disimpan ke `research.factor_ic_history`. Halaman hanya membaca.
+- **Manual**: `idx ic` ([jobs.py:199](../../idx-scraper/src/idx_scraper/cli/jobs.py)).
 - **Cache**: respons di-cache in-process; `POST /api/cache/clear` ([app.py:710](../../idx-scraper/src/idx_scraper/api/app.py)) mengosongkannya.
 - **Refresh UI**: auto-refresh 600 detik.
 - **Idempotensi**: satu baris per (run_date, faktor, horizon); run ulang menimpa.
