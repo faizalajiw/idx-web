@@ -166,6 +166,79 @@ test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) =>
 	await expect(page.getByLabel('Cari halaman atau emiten')).toBeFocused();
 	expect(errors).toEqual([]);
 });
+test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar berubah', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1920, height: 868 });
+	await page.route('**/api/watchlist**', (route) =>
+		route.fulfill({
+			headers,
+			json: Array.from({ length: 24 }, (_, i) => ({ code: 'A' + (100 + i), close: 75 }))
+		})
+	);
+	await page.goto('/chart/TEST');
+	await expect(page.locator('.legend')).toContainText('TP1');
+	const workspace = page.locator('.workspace');
+	const fullscreen = page.getByRole('button', { name: 'Layar penuh' });
+	async function fits(full = false) {
+		await expect
+			.poll(() =>
+				workspace.evaluate((el, full) => {
+					const root = document.documentElement;
+					const bounds = el.getBoundingClientRect();
+					const chart = el.querySelector('.canvas table')?.getBoundingClientRect();
+					const mobile = innerWidth <= 800;
+					const edge = document
+						.querySelector(mobile ? '.ml-header nav' : '.ml-cmd')!
+						.getBoundingClientRect().top;
+					const bottom = full ? innerHeight : edge - (mobile ? 7 : 12);
+					return (
+						root.scrollHeight === innerHeight &&
+						root.scrollWidth === innerWidth &&
+						Math.abs(bounds.bottom - bottom) < 1 &&
+						(!full || (bounds.top === 0 && bounds.width === innerWidth)) &&
+						!!chart &&
+						chart.height > 60 &&
+						chart.bottom <= bounds.bottom &&
+						Math.abs(chart.height - el.querySelector('.canvas')!.clientHeight) <= 2
+					);
+				}, full)
+			)
+			.toBe(true);
+	}
+	await fits();
+	await page.getByRole('button', { name: 'Predictive Intelligence' }).click();
+	await page.mouse.move(100, 400);
+	await page.mouse.wheel(0, 1300);
+	await expect
+		.poll(() => page.locator('.ml-rail').evaluate((el) => el.scrollTop))
+		.toBeGreaterThan(0);
+	await fits();
+	await fullscreen.click();
+	await fits(true);
+	await page.keyboard.press('Escape');
+	await fits();
+	await page.getByRole('button', { name: 'Tutup alat' }).click();
+	await page.getByRole('button', { name: 'Panel pasar' }).click();
+	for (const [width, height] of [
+		[1366, 768],
+		[390, 844],
+		[320, 568],
+		[844, 390]
+	]) {
+		await page.setViewportSize({ width, height });
+		await fits();
+	}
+	await page.getByRole('button', { name: 'Opsi chart' }).click();
+	await page.getByRole('button', { name: 'Auto Setup' }).click();
+	await expect(page.locator('.legend')).not.toContainText('TP1');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Auto Setup' })).toBeHidden();
+	await fullscreen.click();
+	await fits(true);
+	await fullscreen.click();
+	await fits();
+});
 test('overlay chart mengikuti horizon dan tetap aktif saat panel ditutup', async ({ page }) => {
 	await page.addInitScript(() => {
 		const original = CanvasRenderingContext2D.prototype.fillText;

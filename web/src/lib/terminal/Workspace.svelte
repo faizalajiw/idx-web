@@ -6,6 +6,7 @@
 		ChartCandlestick,
 		ChartLine,
 		ChartSpline,
+		SlidersHorizontal,
 		Zap,
 		PanelLeft,
 		ZoomIn,
@@ -30,6 +31,7 @@
 	const lab = research(),
 		tech = useTechnical(() => code);
 	let panel = $state(false),
+		more = $state(false),
 		full = $state(false),
 		drawing = $state(false),
 		dark = $state(true),
@@ -186,7 +188,8 @@
 	function keys(e: KeyboardEvent) {
 		if (document.querySelector('dialog[open],[role="dialog"]')) return;
 		if (e.key === 'Escape') {
-			if (drawing) drawing = false;
+			if (more) more = false;
+			else if (drawing) drawing = false;
 			else if (full) full = false;
 			else panel = false;
 		}
@@ -233,82 +236,107 @@
 						: 'Harga dan sesi riset belum cocok. Indikator riset disembunyikan.'}
 			</div>{/if}
 		<div class="toolbar ml-line">
-			<button class="ml-btn" aria-pressed={panel} onclick={() => (panel = !panel)}
-				><PanelLeft size={15} />Alat</button
-			>
 			<button
 				class="ml-btn"
+				aria-pressed={panel}
+				onclick={() => {
+					more = false;
+					panel = !panel;
+				}}><PanelLeft size={15} />Alat</button
+			>
+			<button
+				class="ml-btn chart-type"
 				aria-label="Ganti tipe chart"
 				onclick={() => (options.line = !options.line)}
-				>{#if options.line}<ChartLine size={16} />Garis{:else}<ChartCandlestick
+				>{#if options.line}<ChartLine size={16} /><span>Garis</span>{:else}<ChartCandlestick
 						size={16}
-					/>Candle{/if}</button
+					/><span>Candle</span>{/if}</button
 			>
 			<select class="ml-select" aria-label="Rentang grafik" bind:value={options.sessions}>
 				{#each [20, 60, 120, 250, 500] as sessions}<option value={sessions}>{sessions} sesi</option
 					>{/each}
 			</select>
 			<button
-				class="ml-btn"
-				aria-pressed={layers.cone}
-				title="Simulasi harga P10–P90"
-				onclick={() => (layers.cone = !layers.cone)}><ChartSpline size={15} />Cone</button
+				class="ml-btn more"
+				aria-label="Opsi chart"
+				aria-expanded={more}
+				onclick={() => (more = !more)}
 			>
-			{#if layers.cone}
-				<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
-					{#each [5, 10, 20, 60] as n}<option value={n}>+{n}</option>{/each}
-				</select>
-			{/if}
-			<button
-				class="ml-btn setup"
-				aria-pressed={layers.setup}
-				title="Simulasi Entry, TP1 dan SL"
-				onclick={() => (layers.setup = !layers.setup)}><Zap size={14} />Auto Setup</button
-			>
-			<button class="ml-btn" aria-pressed={options.fib} onclick={() => (options.fib = !options.fib)}
-				>Fib</button
-			>
-			<button class="ml-btn" aria-pressed={options.rsi} onclick={() => (options.rsi = !options.rsi)}
-				>RSI</button
-			>
-			<button
-				class="ml-icon ml-auto"
-				aria-label="Garis horizontal"
-				title="Garis horizontal"
-				class:mint={drawing}
-				onclick={() => (drawing = !drawing)}><Minus size={17} /></button
-			>
-			<button
-				class="ml-icon"
-				disabled={!marks.length}
-				aria-label="Hapus garis"
-				title="Hapus garis"
-				onclick={() => (marks = [])}><Eraser size={16} /></button
-			>
-			<button
-				class="ml-icon"
-				aria-label="Perkecil"
-				title="Perkecil"
-				onclick={() => canvas?.zoom(0.8)}><ZoomOut size={16} /></button
-			>
-			<button
-				class="ml-icon"
-				aria-label="Perbesar"
-				title="Perbesar"
-				onclick={() => canvas?.zoom(1.25)}><ZoomIn size={16} /></button
-			>
-			<button
-				class="ml-icon"
-				aria-label="Reset chart"
-				title="Reset chart"
-				onclick={() => canvas?.reset()}><RotateCcw size={16} /></button
-			>
+				<SlidersHorizontal size={16} />
+			</button>
+			<div class="extras" class:open={more}>
+				<button
+					class="ml-btn"
+					aria-pressed={layers.cone}
+					title="Simulasi harga P10–P90"
+					onclick={() => (layers.cone = !layers.cone)}><ChartSpline size={15} />Cone</button
+				>
+				{#if layers.cone}
+					<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
+						{#each [5, 10, 20, 60] as n}<option value={n}>+{n}</option>{/each}
+					</select>
+				{/if}
+				<button
+					class="ml-btn setup"
+					aria-pressed={layers.setup}
+					title="Simulasi Entry, TP1 dan SL"
+					onclick={() => (layers.setup = !layers.setup)}><Zap size={14} />Auto Setup</button
+				>
+				<button
+					class="ml-btn"
+					aria-pressed={options.fib}
+					onclick={() => (options.fib = !options.fib)}>Fib</button
+				>
+				<button
+					class="ml-btn"
+					aria-pressed={options.rsi}
+					onclick={() => (options.rsi = !options.rsi)}>RSI</button
+				>
+				<button
+					class="ml-icon ml-auto"
+					aria-label="Garis horizontal"
+					title="Garis horizontal"
+					class:mint={drawing}
+					onclick={() => {
+						more = false;
+						drawing = !drawing;
+					}}><Minus size={17} /></button
+				>
+				<button
+					class="ml-icon"
+					disabled={!marks.length}
+					aria-label="Hapus garis"
+					title="Hapus garis"
+					onclick={() => (marks = [])}><Eraser size={16} /></button
+				>
+				<button
+					class="ml-icon"
+					aria-label="Perkecil"
+					title="Perkecil"
+					onclick={() => canvas?.zoom(0.8)}><ZoomOut size={16} /></button
+				>
+				<button
+					class="ml-icon"
+					aria-label="Perbesar"
+					title="Perbesar"
+					onclick={() => canvas?.zoom(1.25)}><ZoomIn size={16} /></button
+				>
+				<button
+					class="ml-icon"
+					aria-label="Reset chart"
+					title="Reset chart"
+					onclick={() => canvas?.reset()}><RotateCcw size={16} /></button
+				>
+			</div>
 			<button
 				class="ml-icon"
 				aria-label="Layar penuh"
 				title="Layar penuh (F)"
 				aria-pressed={full}
-				onclick={() => (full = !full)}
+				onclick={() => {
+					more = false;
+					full = !full;
+				}}
 				>{#if full}<Minimize size={16} />{:else}<Maximize size={16} />{/if}</button
 			>
 		</div>
@@ -327,30 +355,33 @@
 					/>
 				</aside>{/if}
 			<div class="graph">
-				<div class="values ml-num">
-					<span>{fmtDateStr(active.date)} · 1D</span><span>O <b>{fmtNum(active.open)}</b></span
-					><span>H <b>{fmtNum(active.high)}</b></span><span>L <b>{fmtNum(active.low)}</b></span
-					><span>C <b>{fmtNum(active.close)}</b></span>
-					{#if options.volume}<span>Vol <b>{fmtCompact(active.volume).replace('.', ',')}</b></span
-						>{/if}
-					{#if options.ma}<span style="color:#dfa64c">MA20 {amount(active.ma_short)}</span><span
-							style="color:#669afb">MA50 {amount(active.ma_long)}</span
-						>{/if}
-					{#if options.rsi}<span style="color:var(--chart-rsi)">RSI {amount(active.rsi)}</span>{/if}
+				<div class="stats">
+					<div class="values ml-num">
+						<span>{fmtDateStr(active.date)} · 1D</span><span>O <b>{fmtNum(active.open)}</b></span
+						><span>H <b>{fmtNum(active.high)}</b></span><span>L <b>{fmtNum(active.low)}</b></span
+						><span>C <b>{fmtNum(active.close)}</b></span>
+						{#if options.volume}<span>Vol <b>{fmtCompact(active.volume).replace('.', ',')}</b></span
+							>{/if}
+						{#if options.ma}<span style="color:#dfa64c">MA20 {amount(active.ma_short)}</span><span
+								style="color:#669afb">MA50 {amount(active.ma_long)}</span
+							>{/if}
+						{#if options.rsi}<span style="color:var(--chart-rsi)">RSI {amount(active.rsi)}</span
+							>{/if}
+					</div>
+					{#if stock?.checks}
+						<ChartLegend
+							{stock}
+							{layers}
+							{selected}
+							{result}
+							{scenario}
+							{projection}
+							{failed}
+							{needsHistory}
+							date={active.date}
+						/>
+					{/if}
 				</div>
-				{#if stock?.checks}
-					<ChartLegend
-						{stock}
-						{layers}
-						{selected}
-						{result}
-						{scenario}
-						{projection}
-						{failed}
-						{needsHistory}
-						date={active.date}
-					/>
-				{/if}
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
 					{#if drawing}<span class="mint">Klik harga pada grafik untuk membuat garis.</span>
@@ -376,6 +407,12 @@
 	.workspace {
 		overflow: hidden;
 		container-type: inline-size;
+	}
+	.workspace:not(.compact) {
+		container-type: size;
+		display: flex;
+		flex-direction: column;
+		height: 100%;
 	}
 	.instrument,
 	.toolbar,
@@ -428,15 +465,29 @@
 		gap: 6px;
 		padding: 7px 12px;
 	}
+	.more {
+		display: none;
+	}
+	.extras {
+		display: contents;
+	}
+	.stats {
+		max-height: 32%;
+		overflow: auto;
+		scrollbar-width: thin;
+	}
 	.plot {
 		display: flex;
-		height: clamp(510px, calc(100dvh - 275px), 1400px);
+		flex: 1;
+		min-height: 0;
 		position: relative;
 	}
 	aside {
 		flex: none;
 		width: 280px;
 		overflow: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
 		resize: horizontal;
 		max-width: 40%;
 		min-width: 235px;
@@ -475,12 +526,6 @@
 		inset: 0;
 		z-index: 45;
 		border-radius: 0;
-		display: flex;
-		flex-direction: column;
-	}
-	.full .plot {
-		flex: 1;
-		min-height: 0;
 	}
 	:global(body:has(.workspace.full)) {
 		overflow: hidden;
@@ -525,47 +570,62 @@
 			gap: 3px 8px;
 			padding: 7px;
 		}
-		.toolbar {
-			padding: 5px 7px;
-			display: grid;
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-		.toolbar .ml-btn:nth-child(-n + 2),
-		.toolbar .ml-select[aria-label='Rentang grafik'],
-		.toolbar .setup {
-			grid-column: span 2;
-		}
-		.toolbar .ml-btn :global(.lucide-chart-spline) {
-			display: none;
-		}
-		.toolbar .ml-auto {
-			grid-column-start: 1;
-		}
-		.toolbar .ml-btn,
-		.toolbar .ml-select {
-			min-width: 0;
-			justify-content: center;
-		}
-		.toolbar .ml-btn,
-		.ml-select {
-			padding: 5px 3px;
-			font-size: 12px;
-		}
-		.toolbar :global(.ml-icon) {
-			width: 36px;
-			margin-inline: auto;
-		}
-		.plot {
+		.compact .plot {
 			height: 540px;
 		}
 		.note a {
 			font-size: 9px;
 		}
 	}
-	@container (max-width:345px) {
-		.toolbar .ml-select[aria-label='Sesi simulasi'] {
-			appearance: none;
-			text-align: center;
+	@container (max-width:570px) or (max-height:420px) {
+		.toolbar {
+			position: relative;
+			justify-content: space-between;
+			padding: 4px 6px;
+			gap: 3px;
+		}
+		.toolbar :is(.ml-btn, .ml-select, .ml-icon) {
+			justify-content: center;
+			min-height: 44px;
+			min-width: 44px;
+			padding: 4px;
+			font-size: 12px;
+		}
+		.more {
+			display: flex;
+			margin-left: auto;
+		}
+		.more[aria-expanded='true'] {
+			color: var(--mint);
+			background: var(--wash);
+		}
+		.extras {
+			display: none;
+		}
+		.extras.open {
+			position: absolute;
+			inset: 100% 0 auto;
+			z-index: 6;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 4px;
+			padding: 6px;
+			background: var(--bg-card);
+			border-bottom: 1px solid var(--border);
+		}
+		.note {
+			gap: 2px 8px;
+		}
+	}
+	@container (max-width:365px) {
+		.chart-type span {
+			display: none;
+		}
+	}
+	@container (max-height:420px) {
+		.instrument,
+		.values {
+			padding-block: 4px;
 		}
 	}
 </style>

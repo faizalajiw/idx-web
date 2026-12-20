@@ -234,6 +234,43 @@ kbd {
 	font-size: 20px;
 	line-height: 1.4;
 }
+body:has(.chart-page) {
+	min-height: 100dvh;
+}
+.chart-page {
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+}
+.chart-page > :is(.ml-header, .ml-tape, .ml-alert, .ml-cmd) {
+	flex: none;
+}
+.chart-page .ml-desk {
+	flex: 1;
+	min-height: 0;
+	grid-template-rows: minmax(0, 1fr);
+	align-items: stretch;
+	padding-bottom: 12px;
+}
+.chart-page .ml-rail:not(.drawer) {
+	position: static;
+	max-height: none;
+	overscroll-behavior: contain;
+}
+.chart-page .ml-work {
+	min-height: 0;
+}
+.chart-page .ml-cmd {
+	position: static;
+}
+@media (max-height: 540px) {
+	.chart-page .ml-tape {
+		display: none;
+	}
+	.chart-page .ml-desk {
+		padding-top: 4px;
+	}
+}
 .ml-cmd {
 	position: fixed;
 	bottom: 0;
@@ -373,6 +410,9 @@ kbd {
 	}
 }
 @media (max-width: 800px) {
+	.chart-page .ml-desk {
+		padding-bottom: calc(65px + env(safe-area-inset-bottom));
+	}
 	.ml-header {
 		padding: 0 9px;
 		gap: 4px;

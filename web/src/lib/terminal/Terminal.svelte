@@ -127,7 +127,11 @@
 </script>
 
 <svelte:window onkeydown={keys} bind:innerWidth={null, (v) => (mobile = v < 1100)} />
-<div class="terminal" style:--rail={width + 'px'}>
+<div
+	class="terminal"
+	class:chart-page={page.url.pathname.startsWith('/chart/')}
+	style:--rail={width + 'px'}
+>
 	<header class="ml-header">
 		<button
 			class="ml-icon"

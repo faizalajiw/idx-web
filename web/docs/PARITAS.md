@@ -44,6 +44,12 @@ Smart Money menambahkan histogram net asing, sedangkan titik emas menandai
 lonjakan nilai transaksi. Radar dan Confluence merangkum sesi EOD di atas chart.
 Data per emiten berasal dari `/api/chart-tools/{code}` untuk 5, 10, 20 atau 60 sesi.
 
+Pada `/chart/[code]`, chart dan panel pasar mengisi ruang antara ticker dan
+bilah perintah atau navigasi bawah. Daftar panjang di panel pasar dan Alat
+bisa digulir terpisah. Tombol layar penuh memperluas chart hingga tepi layar.
+Pada layar sempit atau pendek, tombol Opsi chart membuka kontrol tambahan.
+Ticker disembunyikan jika tinggi layar tidak melebihi 540 px.
+
 Navigasi utama menampilkan Ringkasan, Screener, Chart, dan Watchlist.
 Rute riset lama masih bisa dibuka lewat Ctrl+K. Panel pasar menggantikan sidebar
 navigasi, dan bilah perintah menggantikan footer di desktop. Di ponsel,
