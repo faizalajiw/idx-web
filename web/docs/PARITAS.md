@@ -33,6 +33,13 @@ daftar "Perbedaan yang disengaja" tetap benar.
 
 ## Terminal riset, 20 Desember 2026
 
+Di panel Alat pada chart, ML Detector menandai kandidat dari 30 sesi terakhir.
+Smart Money dan Transaction Intelligence memakai agregat harian. Predictive
+Market Radar memindai pola harga, transaksi, dan arus asing. ML Confluence
+menyaring saham yang memenuhi semua syarat terpilih. Predictive Intelligence
+menampilkan persentil simulasi dan uji historis pola serupa dalam panel.
+Data per emiten berasal dari `/api/chart-tools/{code}` untuk 5, 10, 20 atau 60 sesi.
+
 Navigasi utama menampilkan Ringkasan, Screener, Chart, dan Watchlist.
 Rute riset lama masih bisa dibuka lewat Ctrl+K. Panel pasar menggantikan sidebar
 navigasi, dan bilah perintah menggantikan footer di desktop. Di ponsel,

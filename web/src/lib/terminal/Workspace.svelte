@@ -15,7 +15,7 @@
 		Eraser,
 		Expand
 	} from '@lucide/svelte';
-	import { useTechnical } from '#lib/hooks.svelte.ts';
+	import { useTechnical, useChartResearch } from '#lib/hooks.svelte.ts';
 	import { fmtCompact, fmtNum, fmtDateStr, trendClass } from '#lib/format.ts';
 	import type { IndicatorBar } from '#lib/types.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
@@ -58,6 +58,16 @@
 		latest?.date === lab.query.data?.price_date && latest?.close === entry?.close
 	);
 	const stock = $derived(lab.ready && aligned ? entry : undefined);
+	let detector = $state(false),
+		horizon = $state(20),
+		projectionOpen = $state(false);
+	const tools = useChartResearch(
+		() => (stock?.checks && (detector || projectionOpen) ? code : null),
+		() => horizon
+	);
+	const result = $derived(
+		tools.data?.code === code && tools.data.date === latest?.date && stock ? tools.data : null
+	);
 	onMount(() => {
 		panel = !compact && window.innerWidth >= 1050;
 		const update = () => (dark = !document.documentElement.classList.contains('light'));
@@ -95,6 +105,7 @@
 			stock,
 			{ ...options },
 			[...marks],
+			detector ? (result?.events ?? []) : [],
 			(b) => (hovered = b),
 			(p) => {
 				if (drawing) {
@@ -227,7 +238,17 @@
 		</div>
 		<div class="plot">
 			{#if panel}<aside>
-					<Analysis {stock} bar={latest} bind:options close={() => (panel = false)} />
+					<Analysis
+						{stock}
+						bar={latest}
+						bind:options
+						bind:detector
+						bind:horizon
+						bind:projectionOpen
+						{result}
+						failed={!!tools.error || tools.data === null}
+						close={() => (panel = false)}
+					/>
 				</aside>{/if}
 			<div class="graph">
 				<div class="values ml-num">

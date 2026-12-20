@@ -5,12 +5,29 @@
 	import { amount, position, valuation, research } from './research.svelte.ts';
 	import { fmtDateStr, fmtNum, fmtCompact } from '#lib/format.ts';
 	import FibSettings from './FibSettings.svelte';
+	import ResearchTools from './ResearchTools.svelte';
+	import type { ChartResearch } from '#lib/types.ts';
 	let {
 		stock: s,
 		bar,
 		options = $bindable(),
+		detector = $bindable(),
+		horizon = $bindable(),
+		projectionOpen = $bindable(),
+		result,
+		failed,
 		close
-	}: { stock?: ResearchStock; bar: IndicatorBar; options: Options; close: () => void } = $props();
+	}: {
+		stock?: ResearchStock;
+		bar: IndicatorBar;
+		options: Options;
+		close: () => void;
+		detector: boolean;
+		horizon: number;
+		projectionOpen: boolean;
+		result: ChartResearch | null;
+		failed: boolean;
+	} = $props();
 	const lab = research();
 	const toggles: Record<Overlay, string> = {
 		fib: 'Fibonacci otomatis',
@@ -33,6 +50,7 @@
 			onclick={close}><X size={15} /></button
 		>
 	</header>
+	<ResearchTools stock={s} bind:detector bind:horizon bind:projectionOpen {result} {failed} />
 	<section>
 		<h3 class="ml-line"><Layers size={15} />Indikator</h3>
 		{#each keys as key}

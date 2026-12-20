@@ -26,6 +26,7 @@ import {
 import type {
 	AlertRuleCreate,
 	AlertStatus,
+	ChartResearch,
 	BacktestConfig,
 	BrokerActivity,
 	BrokerFlow,
@@ -222,6 +223,14 @@ export function useTechnical(code: MaybeGetter<string | null>) {
 	return useQuery<TechnicalChart>(() => stockPath(code, '/technical'), {
 		refreshInterval: REFRESH
 	});
+}
+
+export function useChartResearch(code: () => string | null, horizon: () => number) {
+	return useQuery<ChartResearch | null>(
+		() =>
+			code() ? '/api/chart-tools/' + encodeURIComponent(code()!) + '?horizon=' + horizon() : null,
+		{ refreshInterval: 300000 }
+	);
 }
 
 export function useHistory(code: MaybeGetter<string | null>, limit: MaybeGetter<number> = 120) {

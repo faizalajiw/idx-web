@@ -1,0 +1,284 @@
+<script lang="ts">
+	import {
+		ScanLine,
+		Activity,
+		ChartNoAxesCombined,
+		Radar,
+		ListChecks,
+		ChartSpline,
+		ChevronDown
+	} from '@lucide/svelte';
+	import { research, chartUrl, amount, percent } from './research.svelte.ts';
+	import { fmtCompact, fmtDateStr } from '#lib/format.ts';
+	import { useSmartMoneyPatternsBoard } from '#lib/hooks.svelte.ts';
+	import type { ResearchStock, ChartResearch } from '#lib/types.ts';
+	import Forecast from './Forecast.svelte';
+	let {
+		stock,
+		detector = $bindable(),
+		horizon = $bindable(),
+		projectionOpen = $bindable(),
+		result,
+		failed
+	}: {
+		stock?: ResearchStock;
+		detector: boolean;
+		horizon: number;
+		projectionOpen: boolean;
+		result: ChartResearch | null;
+		failed: boolean;
+	} = $props();
+	const lab = research();
+	const modules = [
+		{ label: 'ML Detector', icon: ScanLine },
+		{ label: 'Smart Money', icon: Activity },
+		{ label: 'Transaction Intelligence', icon: ChartNoAxesCombined },
+		{ label: 'Predictive Market Radar', icon: Radar },
+		{ label: 'ML Confluence', icon: ListChecks },
+		{ label: 'Predictive Intelligence', icon: ChartSpline }
+	];
+	let active = $state(-1),
+		pattern = $state('Sweep bawah'),
+		selected = $state([
+			'Valuasi murah',
+			'Zona Fibonacci',
+			'Sweep bawah',
+			'Akumulasi',
+			'Volume > rata-rata'
+		]),
+		search = $state('');
+	const board = useSmartMoneyPatternsBoard();
+	const groups = $derived(
+		board.data?.date === lab.query.data?.price_date ? (board.data?.groups ?? []) : []
+	);
+	const patterns = $derived(
+		[
+			...new Set([
+				'Sweep bawah',
+				'Sweep atas',
+				'Bull trap',
+				'Bear trap',
+				'Double bottom',
+				'Double top',
+				'Ascending triangle',
+				'Descending triangle',
+				'Falling wedge',
+				'Breakout konsolidasi',
+				'Lonjakan nilai',
+				...lab.stocks.flatMap((s) => s.tags ?? [])
+			])
+		].sort()
+	);
+	const codes = $derived(
+		new Set(groups.find((g) => g.label === pattern)?.emitters.map((e) => e.code))
+	);
+	const matches = $derived.by(() => {
+		if (!lab.ready || ![3, 4].includes(active)) return [];
+		const query = search.trim().toUpperCase();
+		return lab.stocks
+			.filter((s) => {
+				if (!s.code.includes(query)) return false;
+				if (active === 3) return codes.has(s.code) || s.tags?.includes(pattern);
+				return selected.length > 0 && selected.every((k) => s.checks?.[k] === true);
+			})
+			.sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+	});
+	const compact = (v: number | null | undefined) =>
+		v == null ? '—' : fmtCompact(v).replace('.', ',');
+	function choose(i: number) {
+		active = active === i ? -1 : i;
+		projectionOpen = active === 5;
+		if (active === 0) detector = true;
+		search = '';
+	}
+</script>
+
+{#snippet stat(label: string, value: string)}
+	<div class="row"><span>{label}</span><b>{value}</b></div>
+{/snippet}
+{#each modules as module, i}
+	{@const Icon = module.icon}
+	<button class="module" aria-expanded={active === i} onclick={() => choose(i)}>
+		<Icon size={16} />{module.label}
+		{#if i === 0 && detector}<span class="mint">Aktif</span>{/if}
+		<ChevronDown size={14} />
+	</button>
+	{#if active === i}
+		<div class="content">
+			{#if i === 3 || i === 4}
+				{#if i === 3}
+					<select class="ml-select" aria-label="Pola radar" bind:value={pattern}>
+						<optgroup label="Harga dan transaksi"
+							>{#each patterns as tag}<option>{tag}</option>{/each}</optgroup
+						>
+						{#if groups.length}<optgroup label="Smart Money"
+								>{#each groups as g}<option>{g.label}</option>{/each}</optgroup
+							>{/if}
+					</select>
+					<p>
+						Kandidat EOD · {fmtDateStr(lab.query.data?.price_date)} · {lab.stocks.length} saham aktif
+					</p>
+					{#if board.error}<p>Pola arus asing gagal dimuat.</p>{/if}
+				{:else}
+					<p>
+						Pilih syarat yang harus terpenuhi bersamaan. Tanda di kanan berlaku untuk {stock?.code ??
+							'emiten ini'}.
+					</p>
+					{#each Object.entries(stock?.checks ?? lab.stocks.find((s) => s.checks)?.checks ?? {}) as [key]}
+						{@const pass = stock?.checks?.[key]}
+						<label
+							><input type="checkbox" bind:group={selected} value={key} />{key}<span
+								class:mint={pass === true}>{pass == null ? 'N/A' : pass ? 'Ya' : 'Tidak'}</span
+							></label
+						>
+					{/each}
+				{/if}
+				<input
+					class="ml-input"
+					type="search"
+					placeholder="Cari kode"
+					aria-label="Cari hasil modul"
+					bind:value={search}
+				/>
+				{#if !lab.ready}<p>Menunggu sesi terverifikasi.</p>
+				{:else if i === 4 && !selected.length}<p>Pilih minimal satu syarat.</p>
+				{:else}
+					<p>{matches.length} saham cocok · urut nilai transaksi</p>
+					<div class="results">
+						{#each matches as row (row.code)}
+							<a class="row" class:mint={row.code === stock?.code} href={chartUrl(row.code)}
+								>{row.code}<b>{compact(row.value)}</b></a
+							>
+						{/each}
+					</div>
+				{/if}
+			{:else if !stock?.checks}<p>Riset menunggu data sesi yang sesuai.</p>
+			{:else if i === 0}
+				<label><input type="checkbox" bind:checked={detector} />Penanda di chart</label>
+				<p>30 sesi terakhir. Satu panah per candle, semua kandidat tercantum di sini.</p>
+				{#if !detector}<p>Aktifkan penanda untuk memuat deteksi.</p>
+				{:else if failed}<p>Riwayat tidak tersedia.</p>
+				{:else if !result}<p>Memindai candle…</p>
+				{:else}
+					<div class="results">
+						{#each [...result.events].reverse() as e}
+							<div class="signal">
+								<strong class={e.side > 0 ? 'text-up' : 'text-down'}>{e.label}</strong> · {fmtDateStr(
+									e.date
+								)}<br />{amount(e.level)}{e.end != null ? ' – ' + amount(e.end) : ''}
+							</div>
+						{:else}<p>Belum ada kandidat.</p>{/each}
+					</div>
+					<details>
+						<summary>Aturan deteksi</summary>
+						<p>
+							Sweep menembus ekstrem 20 sesi dan ditutup kembali melewati level itu. Trap terjadi
+							saat penutupan di luar rentang berbalik pada sesi berikutnya.
+						</p>
+						<p>
+							Equal high/low memakai toleransi 0,2%. FVG memakai celah tiga candle. Penutupan di
+							luar rentang mengikuti arah perubahan 20 sesi (BOS) atau berlawanan (CHoCH). Order
+							block memakai candle berlawanan terakhir dalam enam sesi sebelum penembusan.
+						</p>
+					</details>
+				{/if}
+			{:else if i === 1}
+				<strong class="mint">{stock.flow ?? 'Data belum cukup'}</strong>
+				{@render stat('Net asing 10 sesi', compact(stock.net))}
+				{@render stat('Porsi net', percent(stock.share))}
+				<p>
+					Akumulasi mulai +5%, distribusi mulai −5% dari nilai transaksi. Minimal lima sesi dengan
+					data asing.
+				</p>
+				<a class="mint" href={'/flow/' + stock.code}>Riwayat arus {stock.code}</a>
+			{:else if i === 2}
+				{@render stat('Transaksi harian', compact(stock.value))}
+				{@render stat('Nilai vs rerata', amount(stock.value_ratio, '×'))}
+				{@render stat('Volume vs rerata', amount(stock.volume_ratio, '×'))}
+				<p>
+					{stock.tags?.includes('Lonjakan nilai') ? 'Lonjakan terdeteksi. ' : ''}Ambang lonjakan
+					nilai 2× rerata 20 sesi sebelumnya. Data agregat harian tidak mengidentifikasi order
+					individual atau split order.
+				</p>
+				<a class="mint" href={'/stock/' + stock.code}>Detail {stock.code}</a>
+			{:else}
+				<select class="ml-select" aria-label="Horizon proyeksi" bind:value={horizon}
+					>{#each [5, 10, 20, 60] as n}<option value={n}>{n} sesi</option>{/each}</select
+				>
+				{#if failed}<p>Proyeksi tidak tersedia.</p>
+				{:else if !result}<p>Memuat simulasi…</p>
+				{:else if result.projection?.horizon === horizon}<Forecast data={result.projection} />
+				{:else}<p>Riwayat belum cukup.</p>{/if}
+			{/if}
+		</div>
+	{/if}
+{/each}
+
+<style>
+	.module,
+	.row,
+	label {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		text-align: left;
+	}
+	.module {
+		padding: 12px 13px;
+		border-bottom: 1px solid var(--border);
+		font-weight: 560;
+	}
+	.module :global(svg:first-child),
+	summary {
+		color: var(--mint);
+	}
+	.module :global(svg:last-child),
+	label span,
+	.row b {
+		margin-left: auto;
+	}
+	.module[aria-expanded='true'],
+	.module:hover,
+	.results a:hover {
+		background: var(--wash);
+	}
+	.module[aria-expanded='true'] :global(svg:last-child) {
+		transform: rotate(180deg);
+	}
+	.content {
+		background: var(--bg);
+		padding: 12px;
+		border-bottom: 1px solid var(--border);
+	}
+	.content p {
+		color: var(--muted);
+		line-height: 1.55;
+		margin: 8px 0;
+	}
+	.content select,
+	.content input[type='search'] {
+		width: 100%;
+		margin: 4px 0;
+	}
+	label,
+	.row,
+	.signal,
+	summary {
+		padding: 6px 0;
+	}
+	label input {
+		accent-color: var(--mint);
+	}
+	.row b {
+		font: 500 12px var(--font-geist-mono);
+	}
+	.results {
+		max-height: 230px;
+		overflow: auto;
+	}
+	.results > * {
+		border-bottom: 1px solid var(--border);
+		padding: 8px 3px;
+	}
+</style>

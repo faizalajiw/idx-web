@@ -1467,6 +1467,27 @@ export interface ValueScreenerRow {
 	swing_high_date: string;
 }
 
+export interface Detection {
+	date: string;
+	side: number;
+	label: string;
+	level: number;
+	end: number | null;
+}
+export interface Projection {
+	base: number;
+	horizon: number;
+	bands: number[][];
+	similar_pct: number;
+	tested: number;
+	hits: number;
+}
+export interface ChartResearch {
+	code: string;
+	date: string;
+	events: Detection[];
+	projection: Projection | null;
+}
 export type ResearchStock = Pick<
 	ValueScreenerRow,
 	'code' | 'name' | 'sector' | 'industry' | 'close' | 'ratio_type'
@@ -1477,6 +1498,13 @@ export type ResearchStock = Pick<
 	valuation: 'cheap' | 'fair' | 'expensive' | null;
 	position: 'above' | 'inside' | 'below' | null;
 	levels: Record<string, number>;
+	tags?: string[];
+	checks?: Record<string, boolean | null>;
+	flow?: string | null;
+	net?: number | null;
+	share?: number | null;
+	volume_ratio?: number | null;
+	value_ratio?: number | null;
 } & Record<
 		| 'ratio'
 		| 'industry_median'

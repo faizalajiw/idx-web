@@ -1,6 +1,7 @@
 import {
 	CandlestickSeries,
 	createChart,
+	createSeriesMarkers,
 	CrosshairMode,
 	HistogramSeries,
 	LineSeries,
@@ -8,7 +9,7 @@ import {
 	type IPrimitivePaneView,
 	type Time
 } from 'lightweight-charts';
-import type { IndicatorBar, ResearchStock } from '#lib/types.ts';
+import type { IndicatorBar, ResearchStock, Detection } from '#lib/types.ts';
 import { fmtNum } from '#lib/format.ts';
 
 export type Overlay = 'volume' | 'rsi' | 'ma' | 'fib' | 'sr';
@@ -19,6 +20,7 @@ export function plot(
 	stock: ResearchStock | undefined,
 	opt: Options,
 	marks: number[],
+	events: Detection[],
 	hover: (bar?: IndicatorBar) => void,
 	draw: (price: number) => void
 ) {
@@ -74,6 +76,21 @@ export function plot(
 			}))
 		);
 	const main = opt.line ? closeLine : candles;
+	const dated = new Map(bars.map((b) => [b.date, b]));
+	const signals = new Map<string, Detection>();
+	for (const event of events) {
+		if (dated.has(event.date) && !signals.has(event.date)) signals.set(event.date, event);
+	}
+	createSeriesMarkers(
+		main,
+		[...signals.values()].map((event) => ({
+			time: event.date,
+			position: event.side > 0 ? ('belowBar' as const) : ('aboveBar' as const),
+			color: event.side > 0 ? mint : red,
+			shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
+			text: event.date === bars.at(-1)?.date ? event.label : undefined
+		}))
+	);
 	function horizontal(price: number | null, title: string, color: string, solid = false) {
 		if (price == null) return;
 		main.createPriceLine({
