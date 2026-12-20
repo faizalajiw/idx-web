@@ -1,11 +1,9 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
-	import Footer from '#lib/components/Footer.svelte';
-	import MobileNav from '#lib/components/MobileNav.svelte';
-	import Sidebar from '#lib/components/Sidebar.svelte';
-	import Topbar from '#lib/components/Topbar.svelte';
+	import Terminal from '#lib/terminal/Terminal.svelte';
 	import '../app.css';
+	import '#lib/terminal/terminal.css';
 
 	let { children }: LayoutProps = $props();
 </script>
@@ -14,15 +12,11 @@
 	<title>Market Labs</title>
 	<meta
 		name="description"
-		content="Near-real-time Indonesia Stock Exchange market data, analytics & quant research"
+		content="Riset saham IDX berdasarkan valuasi industri dan zona Fibonacci pada harga penutupan."
 	/>
 </svelte:head>
 
-<MobileNav />
-<Sidebar />
-<div class="app-main">
-	<Topbar />
+<Terminal>
 	{@render children()}
-	<Footer />
-</div>
+</Terminal>
 <CommandPalette />

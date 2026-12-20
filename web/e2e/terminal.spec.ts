@@ -1,0 +1,154 @@
+import { expect, test } from '@playwright/test';
+
+const day = '2026-12-18';
+const headers = {
+	'access-control-allow-origin': '*',
+	'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
+	'access-control-allow-headers': 'content-type'
+};
+const stock = {
+	code: 'TEST',
+	name: 'Emiten uji',
+	sector: 'Energy',
+	industry: 'Coal',
+	close: 75,
+	percent: 1,
+	change: 1,
+	ratio_type: 'PER',
+	ratio: 5,
+	per: 5,
+	pbv: 2,
+	industry_median: 10,
+	roe_pct: 10,
+	report_date: '2026-09-30',
+	fib_low: 72,
+	fib_high: 77,
+	swing_low_date: '2026-12-02',
+	swing_high_date: '2026-12-10',
+	levels: { '0': 85, '61.8': 77, '78.6': 72, '100': 65 },
+	valuation: 'cheap',
+	position: 'inside',
+	discount: 50,
+	distance: 2,
+	retracement: 65,
+	support: 65,
+	resistance: 85,
+	value: 100000
+};
+const universe = [
+	stock,
+	{ ...stock, code: 'VALU', position: 'above', discount: 20, close: 80 },
+	{ ...stock, code: 'ZONE', valuation: 'expensive', discount: -3 },
+	{ ...stock, code: 'NONE', valuation: null, position: null, discount: null }
+];
+test.beforeEach(async ({ page }) => {
+	await page.route('**/api/freshness', (route) =>
+		route.fulfill({
+			headers,
+			json: { status: 'segar', withhold: false, panel_latest: day, expected: day }
+		})
+	);
+	await page.route('**/api/screener/value*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				price_date: day,
+				fundamentals_date: '2026-11-30',
+				sectors: ['Energy'],
+				stock_count: 4,
+				comparable_count: 3,
+				rows: [stock],
+				universe
+			}
+		})
+	);
+	await page.route('**/api/stocks/*/technical', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: route.request().url().split('/').at(-2),
+				bars: Array.from({ length: 18 }, (_, i) => ({
+					date: '2026-12-' + String(i + 1).padStart(2, '0'),
+					open: 74,
+					close: 75,
+					low: 73,
+					high: 77,
+					volume: 22000,
+					ma_short: 72,
+					ma_long: 74,
+					rsi: 49
+				}))
+			}
+		})
+	);
+	let watching = false;
+	await page.route('**/api/watchlist**', (route) => {
+		const method = route.request().method();
+		if (method === 'POST' || method === 'DELETE') watching = method === 'POST';
+		return route.fulfill({ headers, json: watching ? [{ code: 'TEST', close: 75 }] : [] });
+	});
+});
+test('filter mandiri, sortir, preset dan perubahan watchlist', async ({ page }) => {
+	await page.goto('/');
+	const table = page.getByRole('table', { name: 'Hasil screener' });
+	await expect(table.getByRole('row')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Valuasi Murah' }).click();
+	await expect(table.getByText('VALU', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Zona Fibonacci', exact: true }).first().click();
+	await expect(table.getByText('ZONE', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Semua Saham' }).click();
+	await expect(table.getByRole('row')).toHaveCount(5);
+	await table.getByRole('button', { name: 'Diskon' }).click();
+	await expect(table.locator('tbody tr').first()).toContainText('ZONE');
+	await page.getByRole('button', { name: 'Filter' }).click();
+	await page.getByLabel('Diskon min. (%)').fill('30');
+	await page.getByLabel('Nama preset').fill('Diskon besar');
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await page.getByRole('button', { name: 'Reset filter' }).click();
+	await page.getByRole('button', { name: 'Diskon besar', exact: true }).click();
+	await expect(table.getByRole('row')).toHaveCount(2);
+	await table.getByRole('button', { name: 'Tambah ke watchlist TEST' }).click();
+	await page.getByRole('button', { name: 'Watchlist', exact: true }).click();
+	await table.getByRole('button', { name: 'Hapus dari watchlist TEST' }).click();
+	await expect(page.getByText('Tidak ada saham pantauan', { exact: false })).toBeVisible();
+});
+test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: 'Chart TEST' })).toBeVisible();
+	await page.keyboard.press('/');
+	await page.getByLabel('Perintah', { exact: true }).fill('test fib');
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/chart\/TEST\?fib=1/);
+	await expect(page.getByRole('heading', { name: 'Hasil penyaringan' })).toBeVisible();
+	await page.getByLabel('Rentang grafik').selectOption({ label: '60 sesi' });
+	await page.getByRole('button', { name: 'Ganti tipe chart' }).click();
+	await page.getByRole('switch', { name: 'RSI 14' }).click();
+	await expect(page.getByRole('button', { name: 'RSI', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+	await page.getByRole('button', { name: 'Garis horizontal' }).click();
+	await page.locator('.canvas').click({ position: { x: 130, y: 100 } });
+	await page.getByRole('button', { name: 'Hapus garis' }).click();
+	for (const name of ['Perbesar', 'Perkecil', 'Reset chart', 'Tutup alat', 'Layar penuh'])
+		await page.getByRole('button', { name, exact: true }).click();
+	await expect(page.locator('.workspace')).toHaveClass(/full/);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.workspace')).not.toHaveClass(/full/);
+	await page.keyboard.press('Control+k');
+	await expect(page.getByLabel('Cari halaman atau emiten')).toBeFocused();
+	expect(errors).toEqual([]);
+});
+test('sesi basi menahan hasil', async ({ page }) => {
+	await page.route('**/api/freshness', (route) =>
+		route.fulfill({
+			headers,
+			json: { panel_latest: day, withhold: true, reason: 'Sesi sudah lewat' }
+		})
+	);
+	await page.goto('/');
+	await expect(page.getByRole('status').filter({ hasText: 'Sesi sudah lewat' })).toBeVisible();
+	await expect(page.getByRole('table', { name: 'Hasil screener' })).toHaveCount(0);
+});

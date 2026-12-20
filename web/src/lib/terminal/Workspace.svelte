@@ -1,0 +1,436 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { untrack, onMount } from 'svelte';
+	import type { LogicalRange } from 'lightweight-charts';
+	import {
+		ChartCandlestick,
+		ChartLine,
+		PanelLeft,
+		ZoomIn,
+		ZoomOut,
+		Maximize,
+		Minimize,
+		RotateCcw,
+		Minus,
+		Eraser,
+		Expand
+	} from '@lucide/svelte';
+	import { useTechnical } from '#lib/hooks.svelte.ts';
+	import { fmtCompact, fmtNum, fmtDateStr, trendClass } from '#lib/format.ts';
+	import type { IndicatorBar } from '#lib/types.ts';
+	import TickerLogo from '#lib/components/TickerLogo.svelte';
+	import Bookmark from './Bookmark.svelte';
+	import Analysis from './Analysis.svelte';
+	import { research, chartUrl, amount, percent, read, save, position } from './research.svelte.ts';
+	import { plot, type Options } from './chart.ts';
+	let { code, compact = false }: { code: string; compact?: boolean } = $props();
+	const lab = research(),
+		tech = useTechnical(() => code);
+	let panel = $state(false),
+		full = $state(false),
+		drawing = $state(false),
+		dark = $state(true),
+		marks = $state<number[]>([]);
+	let hovered = $state<IndicatorBar>(),
+		node = $state<HTMLDivElement>(),
+		canvas = $state<ReturnType<typeof plot>>();
+	let options = $state<Options>({
+		...{ fib: true, sr: false, ma: true, rsi: true, volume: true, line: false, sessions: 120 },
+		...read<Partial<Options>>('chart', {})
+	});
+	const bars = $derived(
+		tech.data?.code === code
+			? tech.data.bars.filter(
+					(b) =>
+						b.open != null &&
+						b.high != null &&
+						b.low != null &&
+						b.close != null &&
+						b.low > 0 &&
+						(!lab.fresh.data?.panel_latest || b.date <= lab.fresh.data.panel_latest)
+				)
+			: []
+	);
+	const latest = $derived(bars.at(-1)),
+		active = $derived(hovered ?? latest);
+	const entry = $derived(lab.byCode.get(code));
+	const aligned = $derived(
+		latest?.date === lab.query.data?.price_date && latest?.close === entry?.close
+	);
+	const stock = $derived(lab.ready && aligned ? entry : undefined);
+	onMount(() => {
+		panel = !compact && window.innerWidth >= 1050;
+		const update = () => (dark = !document.documentElement.classList.contains('light'));
+		const watcher = new MutationObserver(update);
+		watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+		update();
+		return () => watcher.disconnect();
+	});
+	$effect(() => {
+		if (!compact && page.url.searchParams.get('fib') === '1') {
+			options.fib = true;
+			panel = true;
+		}
+	});
+	$effect(() => {
+		save('chart', options);
+	});
+	$effect(() => {
+		const symbol = code;
+		marks = [];
+		drawing = false;
+		hovered = undefined;
+		if (!compact)
+			lab.recent = [symbol, ...untrack(() => lab.recent).filter((x) => x !== symbol)].slice(0, 6);
+	});
+	let view: { symbol: string; sessions: number; range: LogicalRange | null } | undefined;
+	$effect(() => {
+		void dark;
+		if (!node || !bars.length) return;
+		const symbol = code,
+			sessions = options.sessions;
+		const graph = plot(
+			node,
+			bars,
+			stock,
+			{ ...options },
+			[...marks],
+			(b) => (hovered = b),
+			(p) => {
+				if (drawing) {
+					marks = [...marks, p];
+					drawing = false;
+				}
+			}
+		);
+		if (view?.symbol === symbol && view.sessions === sessions && view.range) {
+			graph.scale.setVisibleLogicalRange(view.range);
+		}
+		canvas = graph;
+		return () => {
+			view = { symbol, sessions, range: graph.scale.getVisibleLogicalRange() };
+			graph.remove();
+			hovered = undefined;
+		};
+	});
+	function keys(e: KeyboardEvent) {
+		if (document.querySelector('dialog[open],[role="dialog"]')) return;
+		if (e.key === 'Escape') {
+			if (drawing) drawing = false;
+			else if (full) full = false;
+			else panel = false;
+		}
+		if (e.key === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target === document.body)
+			full = !full;
+	}
+</script>
+
+<svelte:window onkeydown={keys} />
+<div class="ml-panel workspace" class:full class:compact={compact && !full}>
+	<div class="instrument">
+		<div class="ml-line stock">
+			<TickerLogo {code} size={34} />
+			<div>
+				{#if compact}<h2>{code}</h2>{:else}<h1>{code}</h1>{/if}<a href={'/stock/' + code}
+					>{entry?.name ?? 'Detail emiten'}</a
+				>
+			</div>
+			<Bookmark {code} />
+		</div>
+		{#if latest}
+			<div class="price ml-line">
+				<strong>{fmtNum(latest.close)}</strong>
+				{#if aligned && entry?.change != null}<span class={trendClass(entry.percent)}
+						>{entry.change > 0 ? '+' : ''}{fmtNum(entry.change)} / {percent(entry.percent)}</span
+					>{/if}
+			</div>
+			<span class="stamp">EOD · {fmtDateStr(latest.date)}</span>
+		{/if}
+		{#if compact}<a class="ml-btn" href={chartUrl(code)}><Expand size={14} />Buka chart</a>{/if}
+	</div>
+	{#if tech.error}<div role="alert" class="ml-empty">
+			Grafik {code} tidak tersedia.
+			<button class="mint" onclick={() => void tech.mutate()}>Coba lagi</button>
+		</div>
+	{:else if !tech.data}<p class="ml-empty">Memuat chart {code}…</p>
+	{:else if !latest || !active}<p class="ml-empty">Riwayat OHLC belum tersedia.</p>
+	{:else}
+		{#if !lab.ready || !aligned}<div class="ml-alert">
+				{lab.fresh.data?.withhold
+					? lab.fresh.data.reason
+					: lab.query.isLoading
+						? 'Memuat data riset…'
+						: 'Harga dan sesi riset belum cocok. Zona Fibonacci disembunyikan.'}
+			</div>{/if}
+		<div class="toolbar ml-line">
+			<button class="ml-btn" aria-pressed={panel} onclick={() => (panel = !panel)}
+				><PanelLeft size={15} />Alat</button
+			>
+			<button
+				class="ml-btn"
+				aria-label="Ganti tipe chart"
+				onclick={() => (options.line = !options.line)}
+				>{#if options.line}<ChartLine size={16} />Garis{:else}<ChartCandlestick
+						size={16}
+					/>Candle{/if}</button
+			>
+			<select class="ml-select" aria-label="Rentang grafik" bind:value={options.sessions}>
+				{#each [20, 60, 120, 250, 500] as sessions}<option value={sessions}>{sessions} sesi</option
+					>{/each}
+			</select>
+			<button class="ml-btn" aria-pressed={options.fib} onclick={() => (options.fib = !options.fib)}
+				>Fib</button
+			>
+			<button class="ml-btn" aria-pressed={options.rsi} onclick={() => (options.rsi = !options.rsi)}
+				>RSI</button
+			>
+			<button
+				class="ml-icon ml-auto"
+				aria-label="Garis horizontal"
+				title="Garis horizontal"
+				class:mint={drawing}
+				onclick={() => (drawing = !drawing)}><Minus size={17} /></button
+			>
+			<button
+				class="ml-icon"
+				disabled={!marks.length}
+				aria-label="Hapus garis"
+				title="Hapus garis"
+				onclick={() => (marks = [])}><Eraser size={16} /></button
+			>
+			<button
+				class="ml-icon"
+				aria-label="Perkecil"
+				title="Perkecil"
+				onclick={() => canvas?.zoom(0.8)}><ZoomOut size={16} /></button
+			>
+			<button
+				class="ml-icon"
+				aria-label="Perbesar"
+				title="Perbesar"
+				onclick={() => canvas?.zoom(1.25)}><ZoomIn size={16} /></button
+			>
+			<button
+				class="ml-icon"
+				aria-label="Reset chart"
+				title="Reset chart"
+				onclick={() => canvas?.reset()}><RotateCcw size={16} /></button
+			>
+			<button
+				class="ml-icon"
+				aria-label="Layar penuh"
+				title="Layar penuh (F)"
+				aria-pressed={full}
+				onclick={() => (full = !full)}
+				>{#if full}<Minimize size={16} />{:else}<Maximize size={16} />{/if}</button
+			>
+		</div>
+		<div class="plot">
+			{#if panel}<aside>
+					<Analysis {stock} bar={latest} bind:options close={() => (panel = false)} />
+				</aside>{/if}
+			<div class="graph">
+				<div class="values ml-num">
+					<span>{fmtDateStr(active.date)} · 1D</span><span>O <b>{fmtNum(active.open)}</b></span
+					><span>H <b>{fmtNum(active.high)}</b></span><span>L <b>{fmtNum(active.low)}</b></span
+					><span>C <b>{fmtNum(active.close)}</b></span>
+					{#if options.volume}<span>Vol <b>{fmtCompact(active.volume).replace('.', ',')}</b></span
+						>{/if}
+					{#if options.ma}<span style="color:#dfa64c">MA20 {amount(active.ma_short)}</span><span
+							style="color:#669afb">MA50 {amount(active.ma_long)}</span
+						>{/if}
+					{#if options.rsi}<span style="color:var(--chart-rsi)">RSI {amount(active.rsi)}</span>{/if}
+				</div>
+				<div class="canvas" bind:this={node}></div>
+				<div class="note">
+					{#if drawing}<span class="mint">Klik harga pada grafik untuk membuat garis.</span>
+					{:else if options.fib && stock}<span class:mint={stock.position === 'inside'}
+							>{stock.position
+								? position[stock.position] +
+									' · ' +
+									amount(stock.fib_low) +
+									' – ' +
+									amount(stock.fib_high)
+								: 'Swing naik belum terkonfirmasi'}</span
+						>{/if}
+					<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer"
+						>TradingView Lightweight Charts™ © 2026 TradingView, Inc.</a
+					>
+				</div>
+			</div>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.workspace {
+		overflow: hidden;
+		container-type: inline-size;
+	}
+	.instrument,
+	.toolbar,
+	.values,
+	.note {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 10px 13px;
+	}
+	.instrument,
+	.toolbar {
+		border-bottom: 1px solid var(--border);
+	}
+	.stock a,
+	.stamp,
+	.values,
+	.note {
+		color: var(--muted);
+		font-size: 12px;
+	}
+	.stock a {
+		display: block;
+		max-width: 230px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.stock a:hover {
+		color: var(--mint);
+	}
+	h1,
+	h2 {
+		color: var(--mint);
+		font-weight: 680;
+		font-size: 17px;
+	}
+	.price {
+		font-family: var(--font-geist-mono);
+		font-size: 12px;
+	}
+	strong {
+		font-size: 21px;
+		letter-spacing: -0.6px;
+	}
+	.stamp {
+		margin-left: auto;
+	}
+	.toolbar {
+		gap: 6px;
+		padding: 7px 12px;
+	}
+	.plot {
+		display: flex;
+		height: clamp(510px, calc(100dvh - 275px), 1400px);
+		position: relative;
+	}
+	aside {
+		flex: none;
+		width: 280px;
+		overflow: auto;
+		resize: horizontal;
+		max-width: 40%;
+		min-width: 235px;
+		background: var(--bg-card);
+		border-right: 1px solid var(--border);
+	}
+	.graph {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.canvas {
+		flex: 1;
+		min-height: 0;
+		position: relative;
+	}
+	.values {
+		font-size: 11px;
+		gap: 4px 12px;
+	}
+	.values b {
+		font-weight: 500;
+		color: var(--fg);
+	}
+	.note {
+		font-size: 11px;
+		padding: 5px 10px;
+	}
+	.note a {
+		margin-left: auto;
+		font-size: 10px;
+	}
+	.full {
+		position: fixed;
+		inset: 0;
+		z-index: 45;
+		border-radius: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.full .plot {
+		flex: 1;
+		min-height: 0;
+	}
+	:global(body:has(.workspace.full)) {
+		overflow: hidden;
+	}
+	.compact .plot {
+		height: 455px;
+	}
+	@container (max-width:860px) {
+		aside {
+			position: absolute;
+			inset: 0 auto 0 0;
+			z-index: 5;
+			width: min(90%, 305px);
+			max-width: none;
+			resize: none;
+		}
+		.instrument {
+			gap: 8px;
+		}
+		.toolbar {
+			gap: 4px;
+			flex-wrap: wrap;
+		}
+	}
+	@container (max-width:570px) {
+		.stock {
+			width: 100%;
+		}
+		.stock a {
+			max-width: 190px;
+		}
+		.price strong {
+			font-size: 18px;
+		}
+		.price {
+			font-size: 11px;
+		}
+		.stamp {
+			font-size: 10px;
+		}
+		.values {
+			gap: 3px 8px;
+			padding: 7px;
+		}
+		.toolbar {
+			padding: 5px 7px;
+		}
+		.toolbar .ml-btn,
+		.ml-select {
+			padding: 5px 8px;
+			font-size: 12px;
+		}
+		.toolbar :global(.ml-icon) {
+			width: 36px;
+		}
+		.plot {
+			height: 540px;
+		}
+		.note a {
+			font-size: 9px;
+		}
+	}
+</style>

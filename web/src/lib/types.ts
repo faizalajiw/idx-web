@@ -420,6 +420,7 @@ export interface PriceBar {
 }
 
 export interface IndicatorBar extends PriceBar {
+	trend?: 'up' | 'down' | 'flat' | null;
 	ma_short: number | null;
 	ma_long: number | null;
 	rsi: number | null;
@@ -1447,6 +1448,63 @@ export interface DataHealth {
 	field_coverage: DataHealthCheck;
 	row_counts: DataHealthRowCount;
 	session_gaps: DataHealthSessionGaps;
+}
+
+export interface ValueScreenerRow {
+	code: string;
+	name: string;
+	sector: string;
+	industry: string;
+	close: number;
+	ratio_type: 'PER' | 'PBV';
+	ratio: number;
+	industry_median: number;
+	roe_pct: number | null;
+	report_date: string;
+	fib_low: number;
+	fib_high: number;
+	swing_low_date: string;
+	swing_high_date: string;
+}
+
+export type ResearchStock = Pick<
+	ValueScreenerRow,
+	'code' | 'name' | 'sector' | 'industry' | 'close' | 'ratio_type'
+> & {
+	report_date: string | null;
+	swing_low_date: string | null;
+	swing_high_date: string | null;
+	valuation: 'cheap' | 'fair' | 'expensive' | null;
+	position: 'above' | 'inside' | 'below' | null;
+	levels: Record<string, number>;
+} & Record<
+		| 'ratio'
+		| 'industry_median'
+		| 'roe_pct'
+		| 'per'
+		| 'pbv'
+		| 'discount'
+		| 'distance'
+		| 'retracement'
+		| 'fib_low'
+		| 'fib_high'
+		| 'percent'
+		| 'change'
+		| 'support'
+		| 'resistance'
+		| 'value',
+		number | null
+	>;
+
+export interface ValueScreenerResponse {
+	universe?: ResearchStock[];
+	price_date: string | null;
+	fundamentals_date: string | null;
+	fundamentals_source: string;
+	stock_count: number;
+	comparable_count: number;
+	sectors: string[];
+	rows: ValueScreenerRow[];
 }
 
 export type FreshnessStatus = 'segar' | 'basi' | 'tak diketahui';

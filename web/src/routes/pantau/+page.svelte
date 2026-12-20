@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Bell } from '@lucide/svelte';
 	import AlertRules from '#lib/components/AlertRules.svelte';
-	import TechnicalChart from '#lib/components/TechnicalChart.svelte';
+	import Workspace from '#lib/terminal/Workspace.svelte';
 	import TelegramStatus from '#lib/components/TelegramStatus.svelte';
 	import WatchlistTable from '#lib/components/WatchlistTable.svelte';
 	import SmartMoneyWatchCard from '#lib/components/SmartMoneyWatchCard.svelte';
@@ -22,7 +22,7 @@
 	<div>
 		<h1 class="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
 			<Bell size={26} class="text-accent" aria-hidden />
-			Pantau & <span class="gradient-text">Notifikasi</span>
+			Watchlist & Notifikasi
 		</h1>
 		<p class="text-muted mt-0.5 text-sm">
 			Kelola watchlist, pasang batas harga/RSI/volume, lalu terima kabarnya di Telegram
@@ -39,7 +39,7 @@
 
 	<WatchlistTable onSelect={(code) => (selected = code)} {selected} />
 
-	<TechnicalChart code={selected} />
+	{#if selected}<Workspace code={selected} compact />{/if}
 
 	<SmartMoneyWatchCard />
 

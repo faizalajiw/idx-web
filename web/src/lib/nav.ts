@@ -6,8 +6,6 @@ import {
 	Earth,
 	FlaskConical,
 	Funnel,
-	LayoutDashboard,
-	LayoutGrid,
 	Radar,
 	RotateCcwClock,
 	Scale,
@@ -23,13 +21,9 @@ export const NAV_GROUPS: NavGroup[] = [
 	{
 		title: 'Utama',
 		items: [
-			{ href: '/', label: 'Dashboard', icon: LayoutDashboard },
+			{ href: '/', label: 'Screener', icon: Funnel },
 			{ href: '/pantau', label: 'Pantau', icon: Bell }
 		]
-	},
-	{
-		title: 'Screening',
-		items: [{ href: '/screener', label: 'Screener AI', icon: Funnel }]
 	},
 	{
 		title: 'Analisis',
@@ -50,9 +44,5 @@ export const NAV_GROUPS: NavGroup[] = [
 			{ href: '/sentimen', label: 'Sentimen', icon: WavesHorizontal },
 			{ href: '/broker-activity', label: 'Aktivitas Broker', icon: Activity }
 		]
-	},
-	{
-		title: 'Sektor',
-		items: [{ href: '/sectors', label: 'Sektor', icon: LayoutGrid }]
 	}
 ];

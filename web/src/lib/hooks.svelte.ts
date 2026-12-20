@@ -67,6 +67,7 @@ import type {
 	StockRecommendation,
 	TechnicalChart,
 	TopBrokers,
+	ValueScreenerResponse,
 	WatchlistRow
 } from '#lib/types.ts';
 
@@ -96,6 +97,12 @@ function useQuery<T>(
 
 export function useMarketOverview() {
 	return useQuery<MarketOverview>('/api/market/overview', { refreshInterval: REFRESH });
+}
+
+export function useValueScreener(params: () => string = () => '') {
+	return useQuery<ValueScreenerResponse>(() => '/api/screener/value' + params(), {
+		refreshInterval: 60_000
+	});
 }
 
 /**

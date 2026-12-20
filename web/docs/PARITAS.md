@@ -10,7 +10,8 @@ daftar "Perbedaan yang disengaja" tetap benar.
 
 | Rute | Berkas SvelteKit | Komponen utama | Status |
 |---|---|---|---|
-| `/` | `routes/+page.svelte` | MarketOverview, NewsCards, TopLeadersPanel, TopBrokersPanel, SignalsPanel, MarketRegimeCard, DataHealthCard, TechnicalChart | selesai |
+| `/` | `routes/+page.svelte` | Screener valuasi dan Fibonacci, filter sektor, kesegaran EOD | perubahan 12 Des 2026 |
+| `/pasar` | `routes/pasar/+page.svelte` | MarketOverview, NewsCards, TopLeadersPanel, TopBrokersPanel, SignalsPanel, MarketRegimeCard, DataHealthCard, TechnicalChart | dashboard sebelumnya |
 | `/pantau` | `routes/pantau/+page.svelte` | WatchlistTable, AlertRules, TelegramStatus, SmartMoneyWatchCard, TechnicalChart | selesai |
 | `/screener` | `routes/screener/+page.svelte` | filter, tabel hasil, ScreenerFactorsModal | selesai |
 | `/rekomendasi` | `routes/rekomendasi/+page.svelte` | PortfolioStrip, ClaimRecord, papan kandidat, track record | selesai |
@@ -29,6 +30,34 @@ daftar "Perbedaan yang disengaja" tetap benar.
 | `/sectors` | `routes/sectors/+page.svelte` | SectorRotationTable, peta sektor, RegimeBanner | selesai |
 | `/stock/[code]` | `routes/stock/[code]/+page.svelte` | TechnicalChart, HistoryTable, BrokerSummary, ForeignFlowCard, FlowTimelineCard, BrokerFlowCard, BrokerActivityCard, OwnershipCard, EventStudyCard | selesai |
 | `/dossier/[code]` | `routes/dossier/[code]/+page.svelte` | tujuh seksi dossier | selesai |
+
+## Terminal riset, 20 Desember 2026
+
+Navigasi utama menampilkan Ringkasan, Screener, Chart, dan Watchlist.
+Rute riset lama masih bisa dibuka lewat Ctrl+K. Panel pasar menggantikan sidebar
+navigasi, dan bilah perintah menggantikan footer di desktop. Di ponsel,
+navigasi berpindah ke bawah dan panel pasar dapat dibuka dari header.
+
+Beranda memakai `universe` untuk filter mandiri dan tetap mendukung respons
+lama berupa `rows`. Filter default mengambil irisan valuasi dan Fibonacci.
+Harga dan fundamental memiliki tanggal sendiri. Hasil ditahan ketika sesi
+belum terverifikasi. Preset, pilihan kolom, dan pengaturan chart tersimpan lokal.
+
+Rute `/chart/[code]` menggunakan Lightweight Charts dengan batang harian
+dan indikator dari API. Tombol kode memilih pratinjau di screener, nama emiten
+membuka detail lama, dan ikon candlestick membuka chart. Ringkasan dan Watchlist
+memakai pratinjau yang sama saat saham dipilih.
+
+## Beranda Screener, 12 Desember 2026
+
+Beranda mengambil irisan valuasi relatif dan pullback Fibonacci dari `GET /api/screener/value`.
+Filter sektor bekerja pada hasil dari API. Tanggal penutupan dan kesegaran tampil
+sebelum hasil. Ringkasan Pasar tersedia di `/pasar` melalui pencarian halaman.
+Screener Strategi di `/screener` tetap menerima filter URL yang sudah ada.
+
+Di desktop, hasil berupa tabel rapat dengan kode emiten sebagai tautan.
+Di layar kecil, setiap baris menempatkan harga dan valuasi berdampingan, dengan
+zona Fibonacci di bawahnya supaya angka utama terbaca tanpa gulir horizontal.
 
 ## `/sectors`
 

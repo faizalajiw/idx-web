@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { searchStocks } from '#lib/api.ts';
+	import TickerLogo from './TickerLogo.svelte';
 	import type { StockSearchResult } from '#lib/types.ts';
 
 	type Action = { id: string; label: string; href: string; keywords: string };
@@ -19,13 +20,13 @@
 		  }
 		| { kind: 'stock'; id: string; code: string; name: string | null; header: string | null };
 
-	/** Navigasi utama — sinkron dengan NAV_GROUPS di Sidebar. */
 	const NAV_ACTIONS: Action[] = [
-		{ id: 'home', label: 'Dashboard', href: '/', keywords: 'beranda home dashboard' },
-		{ id: 'pantau', label: 'Pantau', href: '/pantau', keywords: 'pantau alert notifikasi' },
+		{ id: 'home', label: 'Screener', href: '/', keywords: 'beranda saham valuasi fibonacci' },
+		{ id: 'pantau', label: 'Watchlist', href: '/pantau', keywords: 'pantau alert notifikasi' },
+		{ id: 'pasar', label: 'Ringkasan Pasar', href: '/pasar', keywords: 'pasar ihsg dashboard' },
 		{
 			id: 'screener',
-			label: 'Screener AI',
+			label: 'Screener Strategi',
 			href: '/screener',
 			keywords: 'screener filter scan cari'
 		},
@@ -223,7 +224,7 @@
 	});
 
 	function hrefOf(item: Item): string {
-		return item.kind === 'stock' ? `/stock/${item.code}` : item.href;
+		return item.kind === 'stock' ? `/chart/${item.code}` : item.href;
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
@@ -297,17 +298,14 @@
 							>
 								{#if item.kind === 'stock'}
 									<span class="flex min-w-0 items-center gap-2">
-										<span
-											class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]/70"
-											aria-hidden="true"
-										></span>
+										<TickerLogo code={item.code} size={24}/>
 										<span class="font-semibold">{item.code}</span>
 										{#if item.name}
 											<span class="truncate text-xs text-[var(--muted)]">{item.name}</span>
 										{/if}
 									</span>
 									<span class="shrink-0 font-mono text-[10px] text-[var(--muted)]">
-										/stock/{item.code}
+										/chart/{item.code}
 									</span>
 								{:else}
 									<span class="flex items-center gap-2">
