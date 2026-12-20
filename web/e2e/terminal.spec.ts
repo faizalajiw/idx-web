@@ -33,6 +33,8 @@ const stock = {
 	retracement: 65,
 	support: 65,
 	resistance: 85,
+	checks: { 'Valuasi murah': true, 'Zona Fibonacci': true },
+	tags: ['Sweep bawah'],
 	value: 100000
 };
 const universe = [
@@ -81,6 +83,29 @@ test.beforeEach(async ({ page }) => {
 			}
 		})
 	);
+	await page.route('**/api/chart-tools/*', (route) => {
+		const horizon = Number(new URL(route.request().url()).searchParams.get('horizon'));
+		return route.fulfill({
+			headers,
+			json: {
+				code: 'TEST',
+				date: day,
+				events: [{ date: day, side: 1, label: 'Sweep bawah', level: 74, end: null }],
+				activity: [{ date: day, net: 500, value_ratio: 2, spike: true }],
+				scenario: { entry_ref: 75, stop: 70, target: 85, rr: 2 },
+				projection: {
+					base: 75,
+					horizon,
+					bands: [-1, 0, 1].map((sign) =>
+						Array.from({ length: horizon }, (_, i) => 75 + (sign * (i + 1)) / 2)
+					),
+					similar_pct: 1,
+					hits: 5,
+					tested: 10
+				}
+			}
+		});
+	});
 	let watching = false;
 	await page.route('**/api/watchlist**', (route) => {
 		const method = route.request().method();
@@ -140,6 +165,71 @@ test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) =>
 	await page.keyboard.press('Control+k');
 	await expect(page.getByLabel('Cari halaman atau emiten')).toBeFocused();
 	expect(errors).toEqual([]);
+});
+test('overlay chart mengikuti horizon dan tetap aktif saat panel ditutup', async ({ page }) => {
+	await page.addInitScript(() => {
+		const original = CanvasRenderingContext2D.prototype.fillText;
+		CanvasRenderingContext2D.prototype.fillText = function (label, x, y, ...rest) {
+			if (
+				['P10', 'P50', 'P90'].includes(label) &&
+				x >= 0 &&
+				x < this.canvas.clientWidth &&
+				y >= 0 &&
+				y < this.canvas.clientHeight
+			) {
+				this.canvas.dataset[label.toLowerCase()] = 'visible';
+			}
+			original.call(this, label, x, y, ...rest);
+		};
+	});
+	await page.goto('/chart/TEST');
+	const legend = page.locator('.legend');
+	const cone = page.locator('.canvas canvas[data-p10][data-p50][data-p90]');
+	await expect(cone).toBeVisible();
+	await expect(legend).toContainText('TP1 85');
+	await page.getByLabel('Sesi simulasi').selectOption({ label: '+10' });
+	await expect(legend).toContainText('Simulasi +10 sesi');
+	await expect(legend).toContainText('P90 80');
+	for (const name of [
+		'ML Detector',
+		'Transaction Intelligence',
+		'Smart Money',
+		'Predictive Market Radar',
+		'ML Confluence'
+	]) {
+		await page.getByRole('button', { name }).first().click();
+	}
+	await page.getByRole('button', { name: 'Tutup alat' }).click();
+	for (const text of [
+		'Net asing',
+		'Nilai transaksi',
+		'Sweep bawah 74',
+		'Radar EOD',
+		'Valuasi murah ✓'
+	])
+		await expect(legend).toContainText(text);
+	await page.getByRole('button', { name: 'Ganti tipe chart' }).click();
+	await expect(cone).toBeVisible();
+	await page.getByRole('button', { name: 'Cone', exact: true }).click();
+	await expect(cone).toHaveCount(0);
+	await expect(legend).not.toContainText('P90');
+	await page.getByRole('button', { name: 'Auto Setup' }).click();
+	await expect(legend).not.toContainText('TP1');
+});
+test('hasil dari sesi lain tidak digambar di chart', async ({ page }) => {
+	await page.route('**/api/chart-tools/*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: 'TEST',
+				date: '2026-12-17',
+				scenario: { entry_ref: 75, stop: 70, target: 85, rr: 2 }
+			}
+		})
+	);
+	await page.goto('/chart/TEST');
+	await expect(page.locator('.legend')).toContainText('Data indikator tidak tersedia');
+	await expect(page.locator('.legend')).not.toContainText('TP1');
 });
 test('sesi basi menahan hasil', async ({ page }) => {
 	await page.route('**/api/freshness', (route) =>

@@ -5,6 +5,8 @@
 	import {
 		ChartCandlestick,
 		ChartLine,
+		ChartSpline,
+		Zap,
 		PanelLeft,
 		ZoomIn,
 		ZoomOut,
@@ -22,7 +24,8 @@
 	import Bookmark from './Bookmark.svelte';
 	import Analysis from './Analysis.svelte';
 	import { research, chartUrl, amount, percent, read, save, position } from './research.svelte.ts';
-	import { plot, type Options } from './chart.ts';
+	import { plot, type Options, type Layers } from './chart.ts';
+	import ChartLegend from './ChartLegend.svelte';
 	let { code, compact = false }: { code: string; compact?: boolean } = $props();
 	const lab = research(),
 		tech = useTechnical(() => code);
@@ -58,16 +61,58 @@
 		latest?.date === lab.query.data?.price_date && latest?.close === entry?.close
 	);
 	const stock = $derived(lab.ready && aligned ? entry : undefined);
-	let detector = $state(false),
-		horizon = $state(20),
-		projectionOpen = $state(false);
+	let layers = $state<Layers>({
+		detector: false,
+		flow: false,
+		transactions: false,
+		radar: false,
+		confluence: false,
+		cone: untrack(() => !compact),
+		setup: untrack(() => !compact),
+		...untrack(() => (compact ? {} : read<Partial<Layers>>('studies', {})))
+	});
+	let selected = $state(
+		read('chartChecks', [
+			'Valuasi murah',
+			'Zona Fibonacci',
+			'Sweep bawah',
+			'Akumulasi',
+			'Volume > rata-rata'
+		])
+	);
+	let horizon = $state(read('horizon', 20));
+	const needsHistory = $derived(
+		layers.detector || layers.cone || layers.setup || layers.transactions || layers.flow
+	);
 	const tools = useChartResearch(
-		() => (stock?.checks && (detector || projectionOpen) ? code : null),
+		() => (stock?.checks && needsHistory ? code : null),
 		() => horizon
 	);
 	const result = $derived(
-		tools.data?.code === code && tools.data.date === latest?.date && stock ? tools.data : null
+		!tools.error && tools.data?.code === code && tools.data.date === latest?.date && stock
+			? tools.data
+			: null
 	);
+	const failed = $derived(!!tools.error || tools.data === null || (!!tools.data && !result));
+	const projection = $derived(
+		layers.cone &&
+			result?.projection?.horizon === horizon &&
+			result.projection.base === latest?.close
+			? result.projection
+			: undefined
+	);
+	const scenario = $derived(
+		layers.setup && result?.scenario && result.scenario.entry_ref === latest?.close
+			? result.scenario
+			: undefined
+	);
+	$effect(() => {
+		if (!compact) {
+			save('studies', layers);
+			save('chartChecks', selected);
+			save('horizon', horizon);
+		}
+	});
 	onMount(() => {
 		panel = !compact && window.innerWidth >= 1050;
 		const update = () => (dark = !document.documentElement.classList.contains('light'));
@@ -93,19 +138,28 @@
 		if (!compact)
 			lab.recent = [symbol, ...untrack(() => lab.recent).filter((x) => x !== symbol)].slice(0, 6);
 	});
-	let view: { symbol: string; sessions: number; range: LogicalRange | null } | undefined;
+	let view:
+		{ symbol: string; sessions: number; future: number; range: LogicalRange | null } | undefined;
 	$effect(() => {
 		void dark;
 		if (!node || !bars.length) return;
 		const symbol = code,
-			sessions = options.sessions;
+			sessions = options.sessions,
+			future = projection?.horizon ?? 0;
 		const graph = plot(
 			node,
 			bars,
 			stock,
 			{ ...options },
 			[...marks],
-			detector ? (result?.events ?? []) : [],
+			{
+				events: layers.detector ? (result?.events ?? []) : [],
+				activity: result?.activity ?? [],
+				flow: layers.flow,
+				transactions: layers.transactions,
+				projection,
+				scenario
+			},
 			(b) => (hovered = b),
 			(p) => {
 				if (drawing) {
@@ -114,12 +168,17 @@
 				}
 			}
 		);
-		if (view?.symbol === symbol && view.sessions === sessions && view.range) {
+		if (
+			view?.symbol === symbol &&
+			view.sessions === sessions &&
+			view.future === future &&
+			view.range
+		) {
 			graph.scale.setVisibleLogicalRange(view.range);
 		}
 		canvas = graph;
 		return () => {
-			view = { symbol, sessions, range: graph.scale.getVisibleLogicalRange() };
+			view = { symbol, sessions, future, range: graph.scale.getVisibleLogicalRange() };
 			graph.remove();
 			hovered = undefined;
 		};
@@ -171,7 +230,7 @@
 					? lab.fresh.data.reason
 					: lab.query.isLoading
 						? 'Memuat data riset…'
-						: 'Harga dan sesi riset belum cocok. Zona Fibonacci disembunyikan.'}
+						: 'Harga dan sesi riset belum cocok. Indikator riset disembunyikan.'}
 			</div>{/if}
 		<div class="toolbar ml-line">
 			<button class="ml-btn" aria-pressed={panel} onclick={() => (panel = !panel)}
@@ -189,6 +248,23 @@
 				{#each [20, 60, 120, 250, 500] as sessions}<option value={sessions}>{sessions} sesi</option
 					>{/each}
 			</select>
+			<button
+				class="ml-btn"
+				aria-pressed={layers.cone}
+				title="Simulasi harga P10–P90"
+				onclick={() => (layers.cone = !layers.cone)}><ChartSpline size={15} />Cone</button
+			>
+			{#if layers.cone}
+				<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
+					{#each [5, 10, 20, 60] as n}<option value={n}>+{n}</option>{/each}
+				</select>
+			{/if}
+			<button
+				class="ml-btn setup"
+				aria-pressed={layers.setup}
+				title="Simulasi Entry, TP1 dan SL"
+				onclick={() => (layers.setup = !layers.setup)}><Zap size={14} />Auto Setup</button
+			>
 			<button class="ml-btn" aria-pressed={options.fib} onclick={() => (options.fib = !options.fib)}
 				>Fib</button
 			>
@@ -242,11 +318,11 @@
 						{stock}
 						bar={latest}
 						bind:options
-						bind:detector
+						bind:layers
+						bind:selected
 						bind:horizon
-						bind:projectionOpen
 						{result}
-						failed={!!tools.error || tools.data === null}
+						{failed}
 						close={() => (panel = false)}
 					/>
 				</aside>{/if}
@@ -262,6 +338,19 @@
 						>{/if}
 					{#if options.rsi}<span style="color:var(--chart-rsi)">RSI {amount(active.rsi)}</span>{/if}
 				</div>
+				{#if stock?.checks}
+					<ChartLegend
+						{stock}
+						{layers}
+						{selected}
+						{result}
+						{scenario}
+						{projection}
+						{failed}
+						{needsHistory}
+						date={active.date}
+					/>
+				{/if}
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
 					{#if drawing}<span class="mint">Klik harga pada grafik untuk membuat garis.</span>
@@ -438,20 +527,45 @@
 		}
 		.toolbar {
 			padding: 5px 7px;
+			display: grid;
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+		.toolbar .ml-btn:nth-child(-n + 2),
+		.toolbar .ml-select[aria-label='Rentang grafik'],
+		.toolbar .setup {
+			grid-column: span 2;
+		}
+		.toolbar .ml-btn :global(.lucide-chart-spline) {
+			display: none;
+		}
+		.toolbar .ml-auto {
+			grid-column-start: 1;
+		}
+		.toolbar .ml-btn,
+		.toolbar .ml-select {
+			min-width: 0;
+			justify-content: center;
 		}
 		.toolbar .ml-btn,
 		.ml-select {
-			padding: 5px 8px;
+			padding: 5px 3px;
 			font-size: 12px;
 		}
 		.toolbar :global(.ml-icon) {
 			width: 36px;
+			margin-inline: auto;
 		}
 		.plot {
 			height: 540px;
 		}
 		.note a {
 			font-size: 9px;
+		}
+	}
+	@container (max-width:345px) {
+		.toolbar .ml-select[aria-label='Sesi simulasi'] {
+			appearance: none;
+			text-align: center;
 		}
 	}
 </style>

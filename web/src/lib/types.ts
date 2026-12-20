@@ -1482,10 +1482,24 @@ export interface Projection {
 	tested: number;
 	hits: number;
 }
+export interface ChartActivity {
+	date: string;
+	net: number | null;
+	value_ratio: number | null;
+	spike: boolean;
+}
+export interface ChartScenario {
+	entry_ref: number;
+	target: number;
+	stop: number;
+	rr: number;
+}
 export interface ChartResearch {
 	code: string;
 	date: string;
 	events: Detection[];
+	activity: ChartActivity[];
+	scenario: ChartScenario | null;
 	projection: Projection | null;
 }
 export type ResearchStock = Pick<

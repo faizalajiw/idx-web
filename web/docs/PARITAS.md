@@ -37,7 +37,11 @@ Di panel Alat pada chart, ML Detector menandai kandidat dari 30 sesi terakhir.
 Smart Money dan Transaction Intelligence memakai agregat harian. Predictive
 Market Radar memindai pola harga, transaksi, dan arus asing. ML Confluence
 menyaring saham yang memenuhi semua syarat terpilih. Predictive Intelligence
-menampilkan persentil simulasi dan uji historis pola serupa dalam panel.
+menampilkan simulasi P10–P90 dan median P50 langsung di kanan candle terakhir.
+Auto Setup menandai Entry dari harga penutupan, TP1 dan SL simulasi. Keduanya
+aktif secara default di halaman chart. Panel tetap memuat uji historis.
+Smart Money menambahkan histogram net asing, sedangkan titik emas menandai
+lonjakan nilai transaksi. Radar dan Confluence merangkum sesi EOD di atas chart.
 Data per emiten berasal dari `/api/chart-tools/{code}` untuk 5, 10, 20 atau 60 sesi.
 
 Navigasi utama menampilkan Ringkasan, Screener, Chart, dan Watchlist.

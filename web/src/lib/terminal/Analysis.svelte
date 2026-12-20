@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ChartNoAxesCombined, Layers, Scale, X } from '@lucide/svelte';
 	import type { ResearchStock, IndicatorBar } from '#lib/types.ts';
-	import type { Options, Overlay } from './chart.ts';
+	import type { Options, Overlay, Layers as ChartLayers } from './chart.ts';
 	import { amount, position, valuation, research } from './research.svelte.ts';
 	import { fmtDateStr, fmtNum, fmtCompact } from '#lib/format.ts';
 	import FibSettings from './FibSettings.svelte';
@@ -11,9 +11,9 @@
 		stock: s,
 		bar,
 		options = $bindable(),
-		detector = $bindable(),
+		layers = $bindable(),
+		selected = $bindable(),
 		horizon = $bindable(),
-		projectionOpen = $bindable(),
 		result,
 		failed,
 		close
@@ -22,9 +22,9 @@
 		bar: IndicatorBar;
 		options: Options;
 		close: () => void;
-		detector: boolean;
+		layers: ChartLayers;
+		selected: string[];
 		horizon: number;
-		projectionOpen: boolean;
 		result: ChartResearch | null;
 		failed: boolean;
 	} = $props();
@@ -50,7 +50,7 @@
 			onclick={close}><X size={15} /></button
 		>
 	</header>
-	<ResearchTools stock={s} bind:detector bind:horizon bind:projectionOpen {result} {failed} />
+	<ResearchTools stock={s} bind:layers bind:selected bind:horizon {result} {failed} />
 	<section>
 		<h3 class="ml-line"><Layers size={15} />Indikator</h3>
 		{#each keys as key}

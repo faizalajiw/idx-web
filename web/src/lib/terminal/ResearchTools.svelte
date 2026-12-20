@@ -13,39 +13,33 @@
 	import { useSmartMoneyPatternsBoard } from '#lib/hooks.svelte.ts';
 	import type { ResearchStock, ChartResearch } from '#lib/types.ts';
 	import Forecast from './Forecast.svelte';
+	import type { Layers } from './chart.ts';
 	let {
 		stock,
-		detector = $bindable(),
+		layers = $bindable(),
+		selected = $bindable(),
 		horizon = $bindable(),
-		projectionOpen = $bindable(),
 		result,
 		failed
 	}: {
 		stock?: ResearchStock;
-		detector: boolean;
+		layers: Layers;
+		selected: string[];
 		horizon: number;
-		projectionOpen: boolean;
 		result: ChartResearch | null;
 		failed: boolean;
 	} = $props();
 	const lab = research();
 	const modules = [
-		{ label: 'ML Detector', icon: ScanLine },
-		{ label: 'Smart Money', icon: Activity },
-		{ label: 'Transaction Intelligence', icon: ChartNoAxesCombined },
-		{ label: 'Predictive Market Radar', icon: Radar },
-		{ label: 'ML Confluence', icon: ListChecks },
-		{ label: 'Predictive Intelligence', icon: ChartSpline }
-	];
+		{ label: 'ML Detector', icon: ScanLine, layer: 'detector' },
+		{ label: 'Smart Money', icon: Activity, layer: 'flow' },
+		{ label: 'Transaction Intelligence', icon: ChartNoAxesCombined, layer: 'transactions' },
+		{ label: 'Predictive Market Radar', icon: Radar, layer: 'radar' },
+		{ label: 'ML Confluence', icon: ListChecks, layer: 'confluence' },
+		{ label: 'Predictive Intelligence', icon: ChartSpline, layer: 'cone' }
+	] as const;
 	let active = $state(-1),
 		pattern = $state('Sweep bawah'),
-		selected = $state([
-			'Valuasi murah',
-			'Zona Fibonacci',
-			'Sweep bawah',
-			'Akumulasi',
-			'Volume > rata-rata'
-		]),
 		search = $state('');
 	const board = useSmartMoneyPatternsBoard();
 	const groups = $derived(
@@ -87,8 +81,7 @@
 		v == null ? '—' : fmtCompact(v).replace('.', ',');
 	function choose(i: number) {
 		active = active === i ? -1 : i;
-		projectionOpen = active === 5;
-		if (active === 0) detector = true;
+		if (active >= 0) layers[modules[active].layer] = true;
 		search = '';
 	}
 </script>
@@ -100,11 +93,12 @@
 	{@const Icon = module.icon}
 	<button class="module" aria-expanded={active === i} onclick={() => choose(i)}>
 		<Icon size={16} />{module.label}
-		{#if i === 0 && detector}<span class="mint">Aktif</span>{/if}
+		{#if layers[module.layer]}<span class="on" aria-label="Aktif di chart"></span>{/if}
 		<ChevronDown size={14} />
 	</button>
 	{#if active === i}
 		<div class="content">
+			<label><input type="checkbox" bind:checked={layers[module.layer]} />Tampilkan di chart</label>
 			{#if i === 3 || i === 4}
 				{#if i === 3}
 					<select class="ml-select" aria-label="Pola radar" bind:value={pattern}>
@@ -154,9 +148,8 @@
 				{/if}
 			{:else if !stock?.checks}<p>Riset menunggu data sesi yang sesuai.</p>
 			{:else if i === 0}
-				<label><input type="checkbox" bind:checked={detector} />Penanda di chart</label>
 				<p>30 sesi terakhir. Satu panah per candle, semua kandidat tercantum di sini.</p>
-				{#if !detector}<p>Aktifkan penanda untuk memuat deteksi.</p>
+				{#if !layers.detector}<p>Aktifkan penanda untuk memuat deteksi.</p>
 				{:else if failed}<p>Riwayat tidak tersedia.</p>
 				{:else if !result}<p>Memindai candle…</p>
 				{:else}
@@ -205,7 +198,13 @@
 				<select class="ml-select" aria-label="Horizon proyeksi" bind:value={horizon}
 					>{#each [5, 10, 20, 60] as n}<option value={n}>{n} sesi</option>{/each}</select
 				>
-				{#if failed}<p>Proyeksi tidak tersedia.</p>
+				<label><input type="checkbox" bind:checked={layers.setup} />Auto Setup</label>
+				<p>
+					Entry mengikuti harga penutupan. SL memakai titik terendah 20 sesi atau jarak berbasis
+					volatilitas. TP1 mengikuti rasio risiko dan imbal hasil simulasi.
+				</p>
+				{#if !layers.cone}<p>Aktifkan proyeksi untuk melihat simulasi.</p>
+				{:else if failed}<p>Proyeksi tidak tersedia.</p>
 				{:else if !result}<p>Memuat simulasi…</p>
 				{:else if result.projection?.horizon === horizon}<Forecast data={result.projection} />
 				{:else}<p>Riwayat belum cukup.</p>{/if}
@@ -215,6 +214,13 @@
 {/each}
 
 <style>
+	.on {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--mint);
+		flex: none;
+	}
 	.module,
 	.row,
 	label {

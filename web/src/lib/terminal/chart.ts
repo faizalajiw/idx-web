@@ -7,20 +7,41 @@ import {
 	LineSeries,
 	LineStyle,
 	type IPrimitivePaneView,
+	type SeriesMarker,
 	type Time
 } from 'lightweight-charts';
-import type { IndicatorBar, ResearchStock, Detection } from '#lib/types.ts';
-import { fmtNum } from '#lib/format.ts';
+import type {
+	IndicatorBar,
+	ResearchStock,
+	Detection,
+	ChartActivity,
+	ChartScenario,
+	Projection
+} from '#lib/types.ts';
+import { fmtNum, fmtCompact } from '#lib/format.ts';
+import { coneView } from './cone.ts';
 
 export type Overlay = 'volume' | 'rsi' | 'ma' | 'fib' | 'sr';
 export type Options = Record<Overlay, boolean> & { line: boolean; sessions: number };
+export type Layers = Record<
+	'detector' | 'flow' | 'transactions' | 'radar' | 'confluence' | 'cone' | 'setup',
+	boolean
+>;
+interface Studies {
+	events: Detection[];
+	activity: ChartActivity[];
+	flow: boolean;
+	transactions: boolean;
+	projection?: Projection;
+	scenario?: ChartScenario;
+}
 export function plot(
 	node: HTMLElement,
 	bars: IndicatorBar[],
 	stock: ResearchStock | undefined,
 	opt: Options,
 	marks: number[],
-	events: Detection[],
+	{ events, activity, flow, transactions, projection, scenario }: Studies,
 	hover: (bar?: IndicatorBar) => void,
 	draw: (price: number) => void
 ) {
@@ -40,7 +61,12 @@ export function plot(
 		},
 		grid: { horzLines: grid, vertLines: grid },
 		rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },
-		timeScale: { borderColor: color('--border'), rightOffset: 5, minBarSpacing: 0.1 },
+		timeScale: {
+			borderColor: color('--border'),
+			rightOffset: 5,
+			minBarSpacing: 0.1,
+			lockVisibleTimeRangeOnResize: true
+		},
 		crosshair: { mode: CrosshairMode.Normal },
 		localization: { locale: 'id-ID', dateFormat: 'dd MMM yyyy' }
 	});
@@ -76,31 +102,79 @@ export function plot(
 			}))
 		);
 	const main = opt.line ? closeLine : candles;
+	const scale = chart.timeScale();
+	const last = bars.length - 1;
+	const future = projection?.horizon ?? 0;
+	const blue = document.documentElement.classList.contains('light') ? '#0076ab' : '#47c8fa';
+	if (projection || scenario) {
+		const view = projection
+			? coneView(main, scale, last, projection, blue, color('--bg-card'))
+			: null;
+		const levels = [
+			...(projection?.bands.flat() ?? []),
+			...(scenario ? [scenario.stop, scenario.target] : [])
+		];
+		main.attachPrimitive({
+			paneViews: () => (view ? [view] : []),
+			autoscaleInfo: (from, to) =>
+				to < last || from > last + future
+					? null
+					: {
+							priceRange: { minValue: Math.min(...levels), maxValue: Math.max(...levels) }
+						}
+		});
+	}
 	const dated = new Map(bars.map((b) => [b.date, b]));
 	const signals = new Map<string, Detection>();
 	for (const event of events) {
 		if (dated.has(event.date) && !signals.has(event.date)) signals.set(event.date, event);
 	}
+	const markers: SeriesMarker<Time>[] = [...signals.values()].map((event) => ({
+		time: event.date,
+		position: event.side > 0 ? ('belowBar' as const) : ('aboveBar' as const),
+		color: event.side > 0 ? mint : red,
+		shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
+		text: event.date === bars.at(-1)?.date ? event.label : undefined
+	}));
+	const history = activity.filter((a) => dated.has(a.date));
+	if (transactions) {
+		for (const a of history) {
+			if (a.spike)
+				markers.push({
+					time: a.date,
+					position: 'aboveBar',
+					color: '#dfa64c',
+					shape: 'circle',
+					size: 0.7
+				});
+		}
+	}
 	createSeriesMarkers(
 		main,
-		[...signals.values()].map((event) => ({
-			time: event.date,
-			position: event.side > 0 ? ('belowBar' as const) : ('aboveBar' as const),
-			color: event.side > 0 ? mint : red,
-			shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
-			text: event.date === bars.at(-1)?.date ? event.label : undefined
-		}))
+		markers.sort((a, b) => String(a.time).localeCompare(String(b.time)))
 	);
-	function horizontal(price: number | null, title: string, color: string, solid = false) {
+	function horizontal(
+		price: number | null,
+		title: string,
+		color: string,
+		solid = false,
+		setup = false
+	) {
 		if (price == null) return;
 		main.createPriceLine({
 			price,
-			title: node.clientWidth < 520 ? '' : title,
+			title: !setup && node.clientWidth < 520 ? '' : title,
 			color,
 			lineWidth: 1,
 			lineStyle: solid ? LineStyle.Solid : LineStyle.Dotted,
-			axisLabelVisible: true
+			axisLabelVisible: !scenario || !title.endsWith('%')
 		});
+	}
+	if (scenario) {
+		main.applyOptions({ priceLineVisible: false, lastValueVisible: false });
+		horizontal(scenario.target, 'TP1', mint, false, true);
+		horizontal(scenario.entry_ref, 'Entry', blue, false, true);
+		horizontal(scenario.stop, 'SL', red, false, true);
 	}
 	if (opt.ma)
 		for (const key of ['ma_short', 'ma_long'] as const) {
@@ -160,6 +234,31 @@ export function plot(
 				}))
 		);
 	}
+	if (flow && history.some((a) => a.net != null)) {
+		const net = chart.addSeries(
+			HistogramSeries,
+			{
+				title: 'Net asing',
+				priceFormat: {
+					type: 'custom',
+					minMove: 1,
+					formatter: (v: number) => fmtCompact(v).replace('.', ',')
+				},
+				priceLineVisible: false,
+				lastValueVisible: true
+			},
+			pane++
+		);
+		net.setData(
+			history
+				.filter((a) => a.net != null)
+				.map((a) => ({
+					time: a.date,
+					value: a.net!,
+					color: a.net! >= 0 ? mint : red
+				}))
+		);
+	}
 	if (opt.rsi) {
 		const rsi = chart.addSeries(
 			LineSeries,
@@ -189,13 +288,16 @@ export function plot(
 		const price = main.coordinateToPrice(e.point.y);
 		if (price != null && price > 0) draw(price);
 	});
-	const scale = chart.timeScale();
 	function reset() {
 		main.priceScale().applyOptions({ autoScale: true });
-		const gap = Math.ceil((48 * opt.sessions) / Math.max(190, node.clientWidth - 120));
+		const sessions = Math.min(bars.length, opt.sessions);
+		const padding = projection && scenario ? 88 : 48;
+		const gap = Math.ceil(
+			(padding * (sessions + future)) / Math.max(100, node.clientWidth - 80 - padding)
+		);
 		scale.setVisibleLogicalRange({
 			from: Math.max(0, bars.length - opt.sessions),
-			to: bars.length + gap
+			to: last + future + gap
 		});
 	}
 	reset();
