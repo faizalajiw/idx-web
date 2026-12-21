@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Radar Smart Money (`/radar` + `/radar/[code]`)
 
 ## 1. Ringkasan Fungsi

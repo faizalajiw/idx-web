@@ -53,7 +53,7 @@
 	<ResearchTools stock={s} bind:layers bind:selected bind:horizon {result} {failed} />
 	<section>
 		<h3 class="ml-line"><Layers size={15} />Indikator</h3>
-		{#each keys as key}
+		{#each keys as key (key)}
 			<button
 				class="switch"
 				role="switch"

@@ -27,7 +27,6 @@
 	} from '#lib/terminal/research.svelte.ts';
 	import FibSettings from '#lib/terminal/FibSettings.svelte';
 	import Bookmark from '#lib/terminal/Bookmark.svelte';
-	import Workspace from '#lib/terminal/Workspace.svelte';
 	const lab = research();
 	const data = $derived(lab.query.data);
 	const tabs = [
@@ -136,7 +135,7 @@
 	const size = 40;
 	const start = $derived(offset >= matching.length ? 0 : offset);
 	const rows = $derived(matching.slice(start, start + size));
-	const focus = $derived(rows.find((r) => r.code === selected) ?? rows[0]);
+	const focus = $derived(rows.find((r) => r.code === selected));
 	function sortBy(k: Key) {
 		asc = k === sort ? !asc : k === 'code' || k === 'distance';
 		sort = k;
@@ -216,7 +215,7 @@
 	</div>
 	<div class="controls">
 		<div class="ml-tabs">
-			{#each tabs as label, i}<button
+			{#each tabs as label, i (label)}<button
 					aria-pressed={tab === i}
 					onclick={() => {
 						tab = i;
@@ -229,7 +228,7 @@
 			aria-label="Kriteria"
 			bind:value={tab}
 			onchange={() => (offset = 0)}
-			>{#each tabs as label, i}<option value={i}>{label}</option>{/each}</select
+			>{#each tabs as label, i (label)}<option value={i}>{label}</option>{/each}</select
 		>
 		<select
 			class="ml-select"
@@ -240,7 +239,7 @@
 				offset = 0;
 			}}
 		>
-			<option value="">Semua sektor</option>{#each data?.sectors ?? [] as s}<option>{s}</option
+			<option value="">Semua sektor</option>{#each data?.sectors ?? [] as s (s)}<option>{s}</option
 				>{/each}</select
 		>
 		{#if active || q}<button class="mint" onclick={reset}>Reset</button>{/if}
@@ -251,7 +250,7 @@
 				bind:value={sort}
 				onchange={() => (offset = 0)}
 			>
-				{#each keys as k}<option value={k}>Urutkan · {columns[k]}</option>{/each}
+				{#each keys as k (k)}<option value={k}>Urutkan · {columns[k]}</option>{/each}
 			</select>
 			<button class="ml-btn" aria-label="Balik urutan" onclick={() => sortBy(sort)}
 				>{#if asc}<ArrowUp size={15} />{:else}<ArrowDown size={15} />{/if}</button
@@ -308,7 +307,7 @@
 				<table aria-label="Hasil screener">
 					<thead
 						><tr>
-							{#each keys.filter((k) => visible.includes(k)) as k}<th
+							{#each keys.filter((k) => visible.includes(k)) as k (k)}<th
 									class={k}
 									aria-sort={sort === k ? (asc ? 'ascending' : 'descending') : 'none'}
 								>
@@ -324,7 +323,7 @@
 					<tbody>
 						{#each rows as row (row.code)}
 							<tr class:focused={row === focus}>
-								{#each keys.filter((k) => visible.includes(k)) as k}
+								{#each keys.filter((k) => visible.includes(k)) as k (k)}
 									<td class={k} data-label={columns[k]}>
 										{#if k === 'code'}
 											<div class="ml-line">
@@ -333,12 +332,13 @@
 													<button
 														class="ticker"
 														aria-label={'Pratinjau ' + row.code}
+														aria-pressed={row === focus}
 														onclick={() => (selected = row.code)}>{row.code}</button
 													>
 													<a
-														href={'/stock/' + row.code}
+														href={chartUrl(row.code)}
 														title={row.name}
-														aria-label={'Detail ' + row.code}>{row.name}</a
+														aria-label={'Buka chart ' + row.code}>{row.name}</a
 													>
 												</div>
 											</div>
@@ -395,7 +395,17 @@
 		{/if}{/if}
 </section>
 {#if focus && lab.ready && !lab.query.error}<div class="preview">
-		<Workspace code={focus.code} compact />
+		{#await import('#lib/terminal/Workspace.svelte')}
+			<p class="ml-empty" role="status">Memuat pratinjau {focus.code}…</p>
+		{:then { default: Workspace }}
+			<Workspace code={focus.code} compact />
+		{:catch}
+			<p class="ml-empty" role="alert">
+				Pratinjau gagal dimuat. <a class="mint" href={chartUrl(focus.code)}
+					>Buka chart {focus.code}</a
+				>.
+			</p>
+		{/await}
 	</div>{/if}
 <dialog class="ml-dialog" bind:this={filters}>
 	<header>
@@ -406,12 +416,12 @@
 	<div class="ml-fields" oninput={() => (offset = 0)}>
 		<label
 			>Industri<select bind:value={filter.industry}
-				><option value="">Semua industri</option>{#each industries as industry}<option
+				><option value="">Semua industri</option>{#each industries as industry (industry)}<option
 						>{industry}</option
 					>{/each}</select
 			></label
 		>
-		{#each metrics as k}<label
+		{#each metrics as k (k)}<label
 				>{numbers[k]}<input
 					type="number"
 					step="any"
@@ -421,7 +431,7 @@
 			>{/each}
 		<FibSettings />
 	</div>
-	{#each Object.entries(presets) as [key, p]}<div class="ml-line">
+	{#each Object.entries(presets) as [key, p] (key)}<div class="ml-line">
 			<button class="mint" onclick={() => loadPreset(p)}>{key}</button><button
 				class="ml-icon"
 				aria-label={'Hapus ' + key}
@@ -455,7 +465,7 @@
 		>
 	</header>
 	<div class="grid grid-cols-2 gap-3">
-		{#each keys as k}<label class="ml-line"
+		{#each keys as k (k)}<label class="ml-line"
 				><input
 					type="checkbox"
 					value={k}

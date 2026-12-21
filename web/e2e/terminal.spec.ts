@@ -113,6 +113,52 @@ test.beforeEach(async ({ page }) => {
 		return route.fulfill({ headers, json: watching ? [{ code: 'TEST', close: 75 }] : [] });
 	});
 });
+test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) => {
+	const requests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().endsWith('/technical')) requests.push(request.url());
+	});
+	await page.goto('/');
+	const preview = page.getByRole('button', { name: 'Pratinjau TEST' });
+	await expect(preview).toBeVisible();
+	await expect(page.locator('.preview')).toHaveCount(0);
+	expect(requests).toEqual([]);
+	await preview.click();
+	await expect(preview).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.preview canvas').first()).toBeVisible();
+	expect(requests).toHaveLength(1);
+	expect(requests[0]).toMatch(/\/stocks\/TEST\/technical$/);
+});
+
+test('Watchlist menunda logo di luar area yang terlihat', async ({ page }) => {
+	const codes = Array.from({ length: 120 }, (_, i) => 'A' + (100 + i));
+	const requests = new Set<string>();
+	await page.route('**/api/watchlist', (route) =>
+		route.fulfill({ headers, json: codes.map((code) => ({ code, close: 75 })) })
+	);
+	await page.route('**/logos/manifest.json', (route) =>
+		route.fulfill({
+			json: { entries: codes.map((code) => ({ code, status: 'ok', file: code + '.svg' })) }
+		})
+	);
+	await page.route('**/logos/A*.svg', (route) => {
+		requests.add(new URL(route.request().url()).pathname);
+		return route.fulfill({
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><rect width="22" height="22" fill="blue"/></svg>'
+		});
+	});
+	await page.goto('/pantau');
+	const first = page.locator('main img[src="/logos/A100.svg"]');
+	const last = page.locator('main img[src="/logos/A219.svg"]');
+	await expect(first).toHaveJSProperty('naturalWidth', 22);
+	await expect(last).toHaveAttribute('loading', 'lazy');
+	expect(requests.has('/logos/A219.svg')).toBe(false);
+	expect(requests.size).toBeLessThan(codes.length);
+	await last.scrollIntoViewIfNeeded();
+	await expect(last).toHaveJSProperty('naturalWidth', 22);
+});
+
 test('filter mandiri, sortir, preset dan perubahan watchlist', async ({ page }) => {
 	await page.goto('/');
 	const table = page.getByRole('table', { name: 'Hasil screener' });
@@ -141,7 +187,12 @@ test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) =>
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/');
-	await expect(page.getByRole('link', { name: 'Chart TEST' })).toBeVisible();
+	const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
+	await expect(nav.getByRole('link')).toHaveText(['Screener', 'Chart', 'Watchlist']);
+	const sidebar = page.getByRole('complementary', { name: 'Ringkasan pasar' });
+	await expect(sidebar.getByRole('heading', { name: 'Aktivitas pasar' })).toBeVisible();
+	await expect(sidebar.getByRole('heading', { name: 'Watchlist' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Chart TEST', exact: true })).toBeVisible();
 	await page.keyboard.press('/');
 	await page.getByLabel('Perintah', { exact: true }).fill('test fib');
 	await page.keyboard.press('Enter');
@@ -169,11 +220,19 @@ test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) =>
 test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar berubah', async ({
 	page
 }) => {
-	await page.setViewportSize({ width: 1920, height: 868 });
-	await page.route('**/api/watchlist**', (route) =>
+	await page.setViewportSize({ width: 1920, height: 640 });
+	const movers = Array.from({ length: 8 }, (_, i) => ({
+		code: 'A' + (100 + i),
+		value: 100_000,
+		net: 500
+	}));
+	await page.route('**/api/market/leaders?*', (route) =>
+		route.fulfill({ headers, json: { date: day, rows: movers } })
+	);
+	await page.route('**/api/foreign-flow?*', (route) =>
 		route.fulfill({
 			headers,
-			json: Array.from({ length: 24 }, (_, i) => ({ code: 'A' + (100 + i), close: 75 }))
+			json: { date: day, top_net_in: movers.slice(0, 6) }
 		})
 	);
 	await page.goto('/chart/TEST');
@@ -208,6 +267,7 @@ test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar be
 	}
 	await fits();
 	await page.getByRole('button', { name: 'Predictive Intelligence' }).click();
+	await expect(page.locator('.ml-rail a')).toHaveCount(15);
 	await page.mouse.move(100, 400);
 	await page.mouse.wheel(0, 1300);
 	await expect

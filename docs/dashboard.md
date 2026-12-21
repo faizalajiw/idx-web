@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 ﻿# Dashboard (`/`)
 
 ## 1. Ringkasan Fungsi

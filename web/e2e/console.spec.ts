@@ -16,7 +16,7 @@ const POLA_JARINGAN = [
 	'favicon'
 ];
 
-const HALAMAN = ['/', '/rekomendasi', '/pantau'] as const;
+const HALAMAN = ['/', '/chart/BBCA', '/pantau'] as const;
 
 for (const halaman of HALAMAN) {
 	test(`${halaman} tanpa galat konsol`, async ({ page }) => {

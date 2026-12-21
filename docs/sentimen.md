@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Sentimen (`/sentimen`)
 
 ## 1. Ringkasan Fungsi

@@ -89,7 +89,7 @@
 {#snippet stat(label: string, value: string)}
 	<div class="row"><span>{label}</span><b>{value}</b></div>
 {/snippet}
-{#each modules as module, i}
+{#each modules as module, i (module.layer)}
 	{@const Icon = module.icon}
 	<button class="module" aria-expanded={active === i} onclick={() => choose(i)}>
 		<Icon size={16} />{module.label}
@@ -103,10 +103,10 @@
 				{#if i === 3}
 					<select class="ml-select" aria-label="Pola radar" bind:value={pattern}>
 						<optgroup label="Harga dan transaksi"
-							>{#each patterns as tag}<option>{tag}</option>{/each}</optgroup
+							>{#each patterns as tag (tag)}<option>{tag}</option>{/each}</optgroup
 						>
 						{#if groups.length}<optgroup label="Smart Money"
-								>{#each groups as g}<option>{g.label}</option>{/each}</optgroup
+								>{#each groups as g (g.label)}<option>{g.label}</option>{/each}</optgroup
 							>{/if}
 					</select>
 					<p>
@@ -118,7 +118,7 @@
 						Pilih syarat yang harus terpenuhi bersamaan. Tanda di kanan berlaku untuk {stock?.code ??
 							'emiten ini'}.
 					</p>
-					{#each Object.entries(stock?.checks ?? lab.stocks.find((s) => s.checks)?.checks ?? {}) as [key]}
+					{#each Object.entries(stock?.checks ?? lab.stocks.find((s) => s.checks)?.checks ?? {}) as [key] (key)}
 						{@const pass = stock?.checks?.[key]}
 						<label
 							><input type="checkbox" bind:group={selected} value={key} />{key}<span
@@ -154,7 +154,7 @@
 				{:else if !result}<p>Memindai candle…</p>
 				{:else}
 					<div class="results">
-						{#each [...result.events].reverse() as e}
+						{#each [...result.events].reverse() as e, index (index)}
 							<div class="signal">
 								<strong class={e.side > 0 ? 'text-up' : 'text-down'}>{e.label}</strong> · {fmtDateStr(
 									e.date
@@ -183,7 +183,6 @@
 					Akumulasi mulai +5%, distribusi mulai −5% dari nilai transaksi. Minimal lima sesi dengan
 					data asing.
 				</p>
-				<a class="mint" href={'/flow/' + stock.code}>Riwayat arus {stock.code}</a>
 			{:else if i === 2}
 				{@render stat('Transaksi harian', compact(stock.value))}
 				{@render stat('Nilai vs rerata', amount(stock.value_ratio, '×'))}
@@ -193,10 +192,9 @@
 					nilai 2× rerata 20 sesi sebelumnya. Data agregat harian tidak mengidentifikasi order
 					individual atau split order.
 				</p>
-				<a class="mint" href={'/stock/' + stock.code}>Detail {stock.code}</a>
 			{:else}
 				<select class="ml-select" aria-label="Horizon proyeksi" bind:value={horizon}
-					>{#each [5, 10, 20, 60] as n}<option value={n}>{n} sesi</option>{/each}</select
+					>{#each [5, 10, 20, 60] as n (n)}<option value={n}>{n} sesi</option>{/each}</select
 				>
 				<label><input type="checkbox" bind:checked={layers.setup} />Auto Setup</label>
 				<p>

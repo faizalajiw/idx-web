@@ -55,9 +55,9 @@ test('beranda menampilkan irisan dan menyaringnya berdasarkan sektor', async ({ 
 	await expect(page.getByRole('heading', { name: '2 saham cocok' })).toBeVisible();
 	await page.getByLabel('Sektor', { exact: true }).selectOption('Energy');
 	await expect(page.getByRole('heading', { name: '1 saham cocok' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Detail TEST' })).toHaveAttribute(
+	await expect(page.getByRole('link', { name: 'Buka chart TEST' })).toHaveAttribute(
 		'href',
-		'/stock/TEST'
+		'/chart/TEST'
 	);
 	await expect(page.getByRole('link', { name: 'Detail DATA' })).toHaveCount(0);
 });

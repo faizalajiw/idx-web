@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Dossier Emiten (`/dossier/[code]`)
 
 ## 1. Ringkasan Fungsi

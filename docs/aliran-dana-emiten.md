@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Aliran Dana Emiten (`/flow` + `/flow/[code]`)
 
 ## 1. Ringkasan Fungsi

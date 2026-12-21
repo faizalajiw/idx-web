@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Pantau (`/pantau`)
 
 ## 1. Ringkasan Fungsi

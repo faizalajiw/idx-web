@@ -39,7 +39,7 @@
 			{#if layers.cone}
 				{#if projection}
 					<span class="cone">Simulasi +{projection.horizon} sesi</span>
-					{#each projection.bands as band, i}<span
+					{#each projection.bands as band, i (i)}<span
 							>P{[10, 50, 90][i]} <b>{price(band.at(-1)!)}</b></span
 						>{/each}
 				{:else}<span>Proyeksi belum tersedia.</span>{/if}
@@ -54,7 +54,7 @@
 				{:else}<span>Level simulasi belum tersedia.</span>{/if}
 			{/if}
 			{#if layers.detector}
-				{#each events as e}
+				{#each events as e, i (i)}
 					<span class={e.side > 0 ? 'text-up' : 'text-down'}
 						>{e.label} {price(e.level)}{e.end == null ? '' : ' – ' + price(e.end)}</span
 					>
@@ -78,7 +78,7 @@
 		{/if}
 		{#if layers.confluence}
 			<span>Confluence EOD</span>
-			{#each selected as key}
+			{#each selected as key (key)}
 				{@const pass = stock.checks?.[key]}
 				<span class:mint={pass === true}>{key} {pass == null ? '—' : pass ? '✓' : '×'}</span>
 			{:else}<span>Pilih syarat di Alat.</span>{/each}

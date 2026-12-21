@@ -32,7 +32,7 @@
 		stroke="var(--muted)"
 		stroke-dasharray="4 4"
 	/>
-	{#each paths as path, i}<polyline
+	{#each paths as path, i (i)}<polyline
 			points={path.join(' ')}
 			fill="none"
 			stroke={['var(--down)', 'var(--fg)', 'var(--mint)'][i]}
@@ -41,7 +41,7 @@
 		/>{/each}
 </svg>
 <div class="axis"><span>Awal {amount(data.base)}</span><span>+{data.horizon} sesi</span></div>
-{#each names as label, i}
+{#each names as label, i (label)}
 	<button aria-pressed={scenario === i} onclick={() => (scenario = i)}
 		>{label}<b>{amount(data.bands[i].at(-1))}</b></button
 	>

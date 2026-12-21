@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
-	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import Terminal from '#lib/terminal/Terminal.svelte';
 	import '../app.css';
 	import '#lib/terminal/terminal.css';
@@ -19,4 +18,3 @@
 <Terminal>
 	{@render children()}
 </Terminal>
-<CommandPalette />

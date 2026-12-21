@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Rekomendasi Beli (`/rekomendasi`)
 
 ## 1. Ringkasan Fungsi

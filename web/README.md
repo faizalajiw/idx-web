@@ -1,6 +1,6 @@
 # idx-web (SvelteKit)
 
-App produksi. Menggantikan app Next di akar repo (kini arsip, tidak dijalankan).
+App produksi SvelteKit.
 Production: `npm run build` menghasilkan `build/` statis yang disajikan nginx
 (lihat `docs/DEPLOY.md`) atau `node deploy/serve.mjs 3000 build`.
 
@@ -35,7 +35,7 @@ src/app.css              port dari app/globals.css (717 baris)
 src/app.html             lang="id", skrip anti-FOUC tema
 src/lib/nav.ts           NAV_GROUPS: 5 grup, 14 item
 src/lib/components/      shell: Sidebar, Topbar, MobileNav, CommandPalette, Footer, dll
-src/routes/              19 rute (14 statis, 5 dinamis)
+src/routes/              3 rute (2 statis, 1 dinamis)
 docs/TASKS.md            status per fase (arsip)
 docs/PARITAS.md          peta rute ke berkas + deviasi yang disengaja
 docs/HASIL-UKUR.md       byte Next vs SvelteKit (arsip)

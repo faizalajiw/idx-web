@@ -204,8 +204,8 @@
 		<div class="ml-line stock">
 			<TickerLogo {code} size={34} />
 			<div>
-				{#if compact}<h2>{code}</h2>{:else}<h1>{code}</h1>{/if}<a href={'/stock/' + code}
-					>{entry?.name ?? 'Detail emiten'}</a
+				{#if compact}<h2>{code}</h2>{:else}<h1>{code}</h1>{/if}<span class="company"
+					>{entry?.name ?? code}</span
 				>
 			</div>
 			<Bookmark {code} />
@@ -253,7 +253,8 @@
 					/><span>Candle</span>{/if}</button
 			>
 			<select class="ml-select" aria-label="Rentang grafik" bind:value={options.sessions}>
-				{#each [20, 60, 120, 250, 500] as sessions}<option value={sessions}>{sessions} sesi</option
+				{#each [20, 60, 120, 250, 500] as sessions (sessions)}<option value={sessions}
+						>{sessions} sesi</option
 					>{/each}
 			</select>
 			<button
@@ -273,7 +274,7 @@
 				>
 				{#if layers.cone}
 					<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
-						{#each [5, 10, 20, 60] as n}<option value={n}>+{n}</option>{/each}
+						{#each [5, 10, 20, 60] as n (n)}<option value={n}>+{n}</option>{/each}
 					</select>
 				{/if}
 				<button
@@ -428,21 +429,18 @@
 	.toolbar {
 		border-bottom: 1px solid var(--border);
 	}
-	.stock a,
+	.company,
 	.stamp,
 	.values,
 	.note {
 		color: var(--muted);
 		font-size: 12px;
 	}
-	.stock a {
+	.company {
 		display: block;
 		max-width: 230px;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-	.stock a:hover {
-		color: var(--mint);
 	}
 	h1,
 	h2 {
@@ -554,7 +552,7 @@
 		.stock {
 			width: 100%;
 		}
-		.stock a {
+		.company {
 			max-width: 190px;
 		}
 		.price strong {

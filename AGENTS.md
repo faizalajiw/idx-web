@@ -3,15 +3,11 @@
 # App produksi ada di `web/`
 
 Frontend yang dipakai adalah **SvelteKit 3 + `adapter-static`** di `web/`; SSR
-mati, rute dinamis dilayani fallback SPA `index.html`. App Next di akar repo
-diarsipkan sebagai rujukan paritas: jangan menambah fitur di sana, dan jangan
-menjalankan dev/build app Next. Blok aturan Next yang dulu ditulis ulang
-otomatis oleh `next dev` sudah dihapus bersama app-nya.
+mati, rute dinamis dilayani fallback SPA `index.html`.
 
-- Data hanya dari FastAPI (`PUBLIC_API_BASE_URL`, di-*inline* saat build). Nol
+- Data hanya dari FastAPI (`PUBLIC_API_BASE_URL`, di-inline saat build). Nol
   kalkulasi bisnis di web.
-- Bentuk URL mengikuti app Next: `/flow/<kode>`, `/keputusan/<kode>`,
-  `/radar/<kode>`, `/stock/<kode>`, `/dossier/<kode>`.
+- Rute aplikasi: `/`, `/chart/<kode>`, dan `/pantau`.
 - Hook query: `web/src/lib/hooks.svelte.ts`. Klien fetch: `web/src/lib/api.ts`.
   Tipe mirror backend: `web/src/lib/types.ts`.
 - Gerbang sebelum menyatakan selesai, dijalankan di `web/`: `npm run check`

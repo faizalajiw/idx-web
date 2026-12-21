@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Ruang Keputusan (`/keputusan`, `/keputusan/[code]`)
 
 ## 1. Ringkasan Fungsi

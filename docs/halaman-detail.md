@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Halaman Detail Emiten (`/stock/[code]`)
 
 ## 1. Ringkasan Fungsi

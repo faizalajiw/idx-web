@@ -1,7 +1,6 @@
 name: CI
 
-# App produksi ada di web/ (SvelteKit 3 + adapter-static). App Next di akar repo
-# dipertahankan sebagai rujukan dan tidak lagi dibangun di sini.
+# App produksi ada di web/ (SvelteKit 3 + adapter-static).
 
 on:
   push:

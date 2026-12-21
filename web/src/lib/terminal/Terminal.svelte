@@ -9,7 +9,6 @@
 		Bookmark,
 		ChartCandlestick,
 		ScanSearch,
-		LayoutDashboard,
 		Terminal,
 		X,
 		FlaskConical,
@@ -20,6 +19,7 @@
 	import { initResearch, percent, chartUrl, read, save } from './research.svelte.ts';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import FibSettings from './FibSettings.svelte';
+	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import MarketRail from './MarketRail.svelte';
 	let { children }: { children: Snippet } = $props();
 	const lab = initResearch(),
@@ -30,7 +30,6 @@
 		chartUrl(lab.recent[0] ?? (lab.ready ? lab.query.data?.rows[0]?.code : undefined) ?? 'BBCA')
 	);
 	const links = $derived([
-		['Ringkasan', '/pasar', LayoutDashboard],
 		['Screener', '/', ScanSearch],
 		['Chart', chart, ChartCandlestick],
 		['Watchlist', '/pantau', Bookmark]
@@ -141,7 +140,7 @@
 		>
 		<a href="/" class="ml-brand"><FlaskConical size={22} />Market Labs</a>
 		<nav aria-label="Navigasi utama">
-			{#each links as [label, href, Icon]}
+			{#each links as [label, href, Icon] (label)}
 				<a
 					{href}
 					aria-current={href === page.url.pathname ||
@@ -172,13 +171,13 @@
 		>
 	</header>
 	<div class="ml-tape ml-num">
-		{#if index}<a href="/pasar" title={'IHSG ' + (index.captured_at ?? '')}
+		{#if index}<span class="ml-tape-index" title={'IHSG ' + (index.captured_at ?? '')}
 				><b>IHSG</b>
 				{fmtNum(index.current ?? index.close, 2)}
 				<span class={trendClass(index.percent)}>{percent(index.percent)}</span>
 				{#if index.captured_at?.slice(0, 10) !== lab.fresh.data?.panel_latest}<small
 						class="text-warn">{fmtDateStr(index.captured_at)}</small
-					>{/if}</a
+					>{/if}</span
 			>{/if}
 		{#each leaders.data?.rows ?? [] as item (item.code)}<a href={chartUrl(item.code)}
 				><b>{item.code}</b>{fmtNum(item.close)}<span class={trendClass(item.percent)}
@@ -250,7 +249,9 @@
 				><X size={17} /></button
 			>
 		</header>
-		{#each [['BBCA', 'Buka riset dan grafik'], ['BBCA CHART', 'Grafik harian'], ['BBCA FIB', 'Grafik dengan Fibonacci'], ['MARKET', 'Ringkasan pasar'], ['SCREEN', 'Screener'], ['WATCH', 'Watchlist'], ['Ctrl + K', 'Cari emiten atau halaman'], ['F', 'Layar penuh pada chart'], ['Esc', 'Tutup panel']] as pair}
+		{#each [['BBCA', 'Buka riset dan grafik'], ['BBCA CHART', 'Grafik harian'], ['BBCA FIB', 'Grafik dengan Fibonacci'], ['SCREEN', 'Screener'], ['WATCH', 'Watchlist'], ['Ctrl + K', 'Cari emiten atau halaman'], ['F', 'Layar penuh pada chart'], ['Esc', 'Tutup panel']] as pair (pair[0])}
 			<p class="flex justify-between py-1"><kbd>{pair[0]}</kbd>{pair[1]}</p>{/each}
 	</dialog>
 </div>
+
+<CommandPalette />

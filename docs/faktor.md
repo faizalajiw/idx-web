@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Faktor & Kalibrasi (`/faktor`)
 
 ## 1. Ringkasan Fungsi

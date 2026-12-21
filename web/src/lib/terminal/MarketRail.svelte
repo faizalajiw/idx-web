@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChartNoAxesCombined, ArrowLeftRight, Bookmark, History } from '@lucide/svelte';
+	import { ChartNoAxesCombined, ArrowLeftRight, History } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import { useForeignFlow, useMarketLeaders, useMarketOverview } from '#lib/hooks.svelte.ts';
 	import { fmtCompact, fmtDateStr, fmtNum, trendClass } from '#lib/format.ts';
@@ -50,7 +50,7 @@
 <section>
 	<h2><ChartNoAxesCombined size={17} />Aktivitas pasar</h2>
 	<div class="ml-tabs">
-		{#each ['Nilai', 'Naik', 'Turun'] as item}<button
+		{#each ['Nilai', 'Naik', 'Turun'] as item (item)}<button
 				aria-pressed={metric === item}
 				onclick={() => (metric = item)}>{item}</button
 			>{/each}
@@ -80,10 +80,6 @@
 		'net',
 		foreign.error
 	)}
-</section>
-<section>
-	<h2><Bookmark size={16} />Watchlist</h2>
-	{@render rows(lab.watch.data, 'close', lab.watch.error)}
 </section>
 {#if lab.recent.length}<section>
 		<h2><History size={16} />Terakhir dilihat</h2>

@@ -268,7 +268,7 @@ export function plot(
 				lineWidth: 2,
 				autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } })
 			},
-			pane++
+			pane
 		);
 		rsi.setData(bars.filter((b) => b.rsi != null).map((b) => ({ time: b.date, value: b.rsi! })));
 		for (const price of [30, 70])

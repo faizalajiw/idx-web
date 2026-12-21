@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Jejak Sinyal (`/jejak-sinyal`)
 
 ## 1. Ringkasan Fungsi

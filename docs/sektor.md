@@ -1,3 +1,5 @@
+<!-- arsip -->
+
 # Sektor (`/sectors`)
 
 ## 1. Ringkasan Fungsi

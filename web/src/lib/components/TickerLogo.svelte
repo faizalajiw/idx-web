@@ -52,12 +52,14 @@
 		code,
 		size = 24,
 		class: className = '',
-		basePath = '/logos'
+		basePath = '/logos',
+		loading
 	}: {
 		code: string;
 		size?: number;
 		class?: string;
 		basePath?: string;
+		loading?: 'eager' | 'lazy';
 	} = $props();
 
 	const upper = $derived(code.toUpperCase());
@@ -79,6 +81,7 @@
 {#if src}
 	<img
 		{src}
+		{loading}
 		alt=""
 		width={size}
 		height={size}

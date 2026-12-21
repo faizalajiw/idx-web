@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { research, chartUrl } from '../terminal/research.svelte.ts';
 	import { searchStocks } from '#lib/api.ts';
 	import TickerLogo from './TickerLogo.svelte';
 	import type { StockSearchResult } from '#lib/types.ts';
@@ -20,58 +21,17 @@
 		  }
 		| { kind: 'stock'; id: string; code: string; name: string | null; header: string | null };
 
-	const NAV_ACTIONS: Action[] = [
+	const lab = research();
+	const NAV_ACTIONS: Action[] = $derived([
 		{ id: 'home', label: 'Screener', href: '/', keywords: 'beranda saham valuasi fibonacci' },
-		{ id: 'pantau', label: 'Watchlist', href: '/pantau', keywords: 'pantau alert notifikasi' },
-		{ id: 'pasar', label: 'Ringkasan Pasar', href: '/pasar', keywords: 'pasar ihsg dashboard' },
 		{
-			id: 'screener',
-			label: 'Screener Strategi',
-			href: '/screener',
-			keywords: 'screener filter scan cari'
+			id: 'chart',
+			label: 'Chart',
+			href: chartUrl(lab.recent[0] ?? 'BBCA'),
+			keywords: 'grafik teknikal'
 		},
-		{
-			id: 'rekomendasi',
-			label: 'Rekomendasi Beli',
-			href: '/rekomendasi',
-			keywords: 'rekomendasi beli sinyal'
-		},
-		{
-			id: 'keputusan',
-			label: 'Ruang Keputusan',
-			href: '/keputusan',
-			keywords: 'keputusan decision'
-		},
-		{
-			id: 'jejak-sinyal',
-			label: 'Jejak Sinyal',
-			href: '/jejak-sinyal',
-			keywords: 'jejak sinyal history'
-		},
-		{
-			id: 'backtest',
-			label: 'Backtest',
-			href: '/backtest',
-			keywords: 'backtest simulasi strategi'
-		},
-		{ id: 'faktor', label: 'Faktor & Kalibrasi', href: '/faktor', keywords: 'faktor kalibrasi ic' },
-		{
-			id: 'radar',
-			label: 'Radar Smart Money',
-			href: '/radar',
-			keywords: 'radar smart money bandarmologi'
-		},
-		{ id: 'foreign', label: 'Foreign Flow', href: '/foreign', keywords: 'foreign asing net' },
-		{ id: 'flow', label: 'Aliran Dana Emiten', href: '/flow', keywords: 'aliran dana flow' },
-		{ id: 'sentimen', label: 'Sentimen', href: '/sentimen', keywords: 'sentimen berita' },
-		{
-			id: 'broker-activity',
-			label: 'Aktivitas Broker',
-			href: '/broker-activity',
-			keywords: 'broker bandar'
-		},
-		{ id: 'sectors', label: 'Sektor', href: '/sectors', keywords: 'sektor sector rotasi' }
-	];
+		{ id: 'pantau', label: 'Watchlist', href: '/pantau', keywords: 'pantau' }
+	]);
 
 	const STOCK_DEBOUNCE_MS = 250;
 
@@ -298,7 +258,7 @@
 							>
 								{#if item.kind === 'stock'}
 									<span class="flex min-w-0 items-center gap-2">
-										<TickerLogo code={item.code} size={24}/>
+										<TickerLogo code={item.code} size={24} />
 										<span class="font-semibold">{item.code}</span>
 										{#if item.name}
 											<span class="truncate text-xs text-[var(--muted)]">{item.name}</span>

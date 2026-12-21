@@ -60,6 +60,7 @@ kbd {
 .ml-search,
 .ml-tape,
 .ml-tape a,
+.ml-tape-index,
 .ml-cmd,
 .ml-tabs,
 .ml-btn,
@@ -83,6 +84,7 @@ kbd {
 .ml-header a,
 .ml-search,
 .ml-tape a,
+.ml-tape-index,
 .ml-btn,
 .ml-line {
 	gap: 8px;
@@ -184,7 +186,8 @@ kbd {
 	border-bottom: 1px solid var(--border);
 	background: var(--bg-card);
 }
-.ml-tape a {
+.ml-tape a,
+.ml-tape-index {
 	border-right: 1px solid var(--border);
 	padding: 0 17px;
 	font-size: 12px;

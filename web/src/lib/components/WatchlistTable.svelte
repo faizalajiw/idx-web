@@ -171,11 +171,11 @@
 			<span class="h-1.5 w-1.5 shrink-0 rounded-full {up ? 'bg-[var(--up)]' : 'bg-[var(--down)]'}"
 			></span>
 			<a
-				href="/stock/{r.code}"
+				href="/chart/{r.code}"
 				onclick={(e) => e.stopPropagation()}
 				class="flex items-center gap-2 text-sm font-semibold hover:underline"
 			>
-				<TickerLogo code={r.code} size={22} />
+				<TickerLogo code={r.code} size={22} loading="lazy" />
 				{r.code}
 			</a>
 			<span class="ml-auto text-sm font-semibold tabular-nums">{fmtNum(r.close)}</span>
