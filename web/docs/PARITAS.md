@@ -9,6 +9,8 @@
 Pencarian dan navigasi membuka tiga halaman tersebut. Sidebar menampilkan
 aktivitas pasar, arus asing, dan emiten terakhir dilihat. Daftar pantauan lengkap
 tersedia di halaman Watchlist.
+Data arus asing dimuat saat sidebar dibuka. Ticker tetap memperbarui ringkasan
+pasar dan daftar pemimpin transaksi saat sidebar tertutup.
 Watchlist menampilkan 25 saham per halaman. Filter berlaku untuk seluruh daftar,
 dan logo dimuat saat mendekati area yang terlihat. Pratinjau chart di Screener
 dimuat setelah pengguna memilih kode emiten.
@@ -23,6 +25,7 @@ aktif secara default di halaman chart. Panel tetap memuat uji historis.
 Smart Money menambahkan histogram net asing, sedangkan titik emas menandai
 lonjakan nilai transaksi. Radar dan Confluence merangkum sesi EOD di atas chart.
 Data per emiten berasal dari `/api/chart-tools/{code}` untuk 5, 10, 20 atau 60 sesi.
+Pola Smart Money dimuat saat panel Radar dibuka atau Radar aktif di chart.
 
 Pada `/chart/[code]`, chart dan panel pasar mengisi ruang antara ticker dan
 bilah perintah atau navigasi bawah. Daftar panjang di panel pasar dan Alat

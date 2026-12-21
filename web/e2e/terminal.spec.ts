@@ -113,6 +113,57 @@ test.beforeEach(async ({ page }) => {
 		return route.fulfill({ headers, json: watching ? [{ code: 'TEST', close: 75 }] : [] });
 	});
 });
+test('ponsel memuat arus asing setelah panel pasar dibuka', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	let foreignRequests = 0;
+	await page.route('**/api/foreign-flow?*', (route) => {
+		foreignRequests++;
+		return route.fulfill({
+			headers,
+			json: { date: day, top_net_in: [{ code: 'FLOW', net: 500 }] }
+		});
+	});
+	await page.route('**/api/market/overview', (route) =>
+		route.fulfill({ headers, json: { index: { close: 7000, percent: 0 } } })
+	);
+	await page.goto('/');
+	await expect(page.locator('.ml-tape').getByText('IHSG')).toBeVisible();
+	await expect(page.getByRole('table', { name: 'Hasil screener' })).toBeVisible();
+	const toggle = page.getByRole('button', { name: 'Panel pasar', exact: true });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	expect(foreignRequests).toBe(0);
+	await toggle.click();
+	const rail = page.getByRole('complementary', { name: 'Ringkasan pasar' });
+	await expect(rail.getByRole('link', { name: /FLOW/ })).toBeVisible();
+	expect(foreignRequests).toBe(1);
+	await page.keyboard.press('Escape');
+	await expect(rail).toBeHidden();
+});
+
+test('chart menunda pola Smart Money sampai Radar dipakai', async ({ page }) => {
+	let radarRequests = 0;
+	await page.route('**/api/smart-money/patterns', (route) => {
+		radarRequests++;
+		return route.fulfill({
+			headers,
+			json: { date: day, groups: [{ label: 'Akumulasi diam-diam', emitters: [{ code: 'TEST' }] }] }
+		});
+	});
+	await page.goto('/chart/TEST');
+	await expect(page.locator('.canvas canvas').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Smart Money', exact: true }).click();
+	await expect(page.getByText('Net asing 10 sesi')).toBeVisible();
+	expect(radarRequests).toBe(0);
+	await page.getByRole('button', { name: 'Predictive Market Radar' }).click();
+	await expect(page.locator('.legend')).toContainText('Akumulasi diam-diam');
+	await expect(page.getByLabel('Pola radar').locator('option').last()).toHaveText(
+		'Akumulasi diam-diam'
+	);
+	expect(radarRequests).toBe(1);
+	await page.getByRole('button', { name: 'Tutup alat' }).click();
+	await expect(page.locator('.legend')).toContainText('Akumulasi diam-diam');
+});
+
 test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) => {
 	const requests: string[] = [];
 	page.on('request', (request) => {

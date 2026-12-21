@@ -41,7 +41,9 @@
 	let input = $state(''),
 		error = $state(''),
 		clock = $state('');
-	let mobile = $state(false);
+	let viewportWidth = $state<number>();
+	const mobile = $derived((viewportWidth ?? 0) < 1100);
+	const railOpen = $derived(mobile ? drawer : !collapsed);
 	const today = new Intl.DateTimeFormat('id-ID', {
 		timeZone: 'Asia/Jakarta',
 		hour: '2-digit',
@@ -125,18 +127,15 @@
 	}
 </script>
 
-<svelte:window onkeydown={keys} bind:innerWidth={null, (v) => (mobile = v < 1100)} />
+<svelte:window onkeydown={keys} bind:innerWidth={viewportWidth} />
 <div
 	class="terminal"
 	class:chart-page={page.url.pathname.startsWith('/chart/')}
 	style:--rail={width + 'px'}
 >
 	<header class="ml-header">
-		<button
-			class="ml-icon"
-			aria-label="Panel pasar"
-			aria-expanded={mobile ? drawer : !collapsed}
-			onclick={toggle}><PanelLeft size={18} /></button
+		<button class="ml-icon" aria-label="Panel pasar" aria-expanded={railOpen} onclick={toggle}
+			><PanelLeft size={18} /></button
 		>
 		<a href="/" class="ml-brand"><FlaskConical size={22} />Market Labs</a>
 		<nav aria-label="Navigasi utama">
@@ -195,7 +194,7 @@
 				onclick={() => (drawer = false)}
 			></button>{/if}
 		<aside class="ml-rail" class:drawer aria-label="Ringkasan pasar">
-			<MarketRail />
+			<MarketRail {market} {leaders} open={railOpen} />
 		</aside>
 		<div
 			class="ml-work"

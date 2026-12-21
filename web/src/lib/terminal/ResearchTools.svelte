@@ -41,7 +41,7 @@
 	let active = $state(-1),
 		pattern = $state('Sweep bawah'),
 		search = $state('');
-	const board = useSmartMoneyPatternsBoard();
+	const board = useSmartMoneyPatternsBoard(() => modules[active]?.layer === 'radar');
 	const groups = $derived(
 		board.data?.date === lab.query.data?.price_date ? (board.data?.groups ?? []) : []
 	);

@@ -1,14 +1,23 @@
 <script lang="ts">
 	import { ChartNoAxesCombined, ArrowLeftRight, History } from '@lucide/svelte';
 	import { page } from '$app/state';
-	import { useForeignFlow, useMarketLeaders, useMarketOverview } from '#lib/hooks.svelte.ts';
+	import { useForeignFlow } from '#lib/hooks.svelte.ts';
+	import type { QueryResult } from '#lib/query.svelte.ts';
+	import type { MarketLeaders, MarketOverview } from '#lib/types.ts';
 	import { fmtCompact, fmtDateStr, fmtNum, trendClass } from '#lib/format.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { research, chartUrl, percent } from './research.svelte.ts';
+	let {
+		market,
+		leaders,
+		open
+	}: {
+		market: QueryResult<MarketOverview>;
+		leaders: QueryResult<MarketLeaders>;
+		open: boolean;
+	} = $props();
 	const lab = research();
-	const leaders = useMarketLeaders('value', 12),
-		market = useMarketOverview(),
-		foreign = useForeignFlow();
+	const foreign = useForeignFlow(20, () => open);
 	let metric = $state('Nilai');
 	let buy = $state(true);
 	type Quote = {

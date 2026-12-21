@@ -90,8 +90,8 @@ export function useChartResearch(code: () => string | null, horizon: () => numbe
 	);
 }
 
-export function useForeignFlow(days: MaybeGetter<number> = 20) {
-	return useQuery<ForeignFlow>(() => `/api/foreign-flow?days=${read(days)}`, {
+export function useForeignFlow(days: MaybeGetter<number> = 20, enabled = () => true) {
+	return useQuery<ForeignFlow>(() => (enabled() ? `/api/foreign-flow?days=${read(days)}` : null), {
 		refreshInterval: REFRESH
 	});
 }
@@ -114,8 +114,8 @@ export function useRemoveFromWatchlist() {
 	};
 }
 
-export function useSmartMoneyPatternsBoard() {
-	return useQuery<SmartMoneyPatternsBoard>('/api/smart-money/patterns', {
+export function useSmartMoneyPatternsBoard(enabled = () => true) {
+	return useQuery<SmartMoneyPatternsBoard>(() => (enabled() ? '/api/smart-money/patterns' : null), {
 		refreshInterval: 1_800_000
 	});
 }
