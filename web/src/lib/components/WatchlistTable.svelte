@@ -10,6 +10,7 @@
 	import LastUpdated from '#lib/components/LastUpdated.svelte';
 
 	const CODE_RE = /^[A-Z]{4}$/; // IDX tickers: four letters
+	const PAGE_SIZE = 25;
 
 	type MoveFilter = 'up' | 'down';
 
@@ -37,9 +38,17 @@
 	let newCode = $state('');
 	let mutateError = $state<string | null>(null);
 	let busy = $state(false);
+	let pageIndex = $state(0);
+	let list = $state<HTMLDivElement>();
+
+	function goToPage(index: number) {
+		pageIndex = index;
+		if (list) list.scrollTop = 0;
+	}
 
 	function toggleMove(f: MoveFilter) {
 		moveFilter = moveFilter === f ? null : f;
+		goToPage(0);
 	}
 
 	function tally(rows: WatchlistRow[]) {
@@ -70,6 +79,10 @@
 		else if (moveFilter === 'down') filtered = filtered.filter((r) => (r.percent ?? 0) < 0);
 		return [...filtered].sort((a, b) => a.code.localeCompare(b.code));
 	});
+	const pageCount = $derived(Math.ceil(rows.length / PAGE_SIZE));
+	const currentPage = $derived(Math.min(pageIndex, Math.max(0, pageCount - 1)));
+	const start = $derived(currentPage * PAGE_SIZE);
+	const pageRows = $derived(rows.slice(start, start + PAGE_SIZE));
 
 	const inputCode = $derived(newCode.trim().toUpperCase());
 	const inputValid = $derived(CODE_RE.test(inputCode));
@@ -105,6 +118,7 @@
 		mutateError = null;
 		try {
 			await removeFromWatchlist(code);
+			if (pageIndex !== currentPage) goToPage(currentPage);
 		} catch (e) {
 			mutateError = e instanceof Error ? e.message : 'Gagal menghapus emiten';
 		} finally {
@@ -257,8 +271,12 @@
 			</div>
 			<input
 				value={filter}
-				oninput={(e) => (filter = e.currentTarget.value)}
+				oninput={(e) => {
+					filter = e.currentTarget.value;
+					goToPage(0);
+				}}
 				placeholder="Filter kode…"
+				aria-label="Filter kode Watchlist"
 				class="input w-28 uppercase placeholder:normal-case"
 			/>
 			{#if inputMessage && newCode}
@@ -276,8 +294,32 @@
 						: undefined}
 			/>
 		{:else}
-			<div class="grid max-h-[560px] grid-cols-1 gap-2 overflow-y-auto pr-1">
-				{#each rows as r (r.code)}
+			{#if pageCount > 1}
+				<nav
+					aria-label="Halaman Watchlist"
+					class="mb-2 flex flex-wrap items-center justify-between gap-2"
+				>
+					<span class="text-muted text-xs tabular-nums" aria-live="polite">
+						{start + 1}–{start + pageRows.length} dari {rows.length} saham
+					</span>
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							class="btn btn-ghost min-h-11"
+							disabled={currentPage === 0}
+							onclick={() => goToPage(currentPage - 1)}>Sebelumnya</button
+						>
+						<button
+							type="button"
+							class="btn btn-ghost min-h-11"
+							disabled={currentPage + 1 === pageCount}
+							onclick={() => goToPage(currentPage + 1)}>Berikutnya</button
+						>
+					</div>
+				</nav>
+			{/if}
+			<div bind:this={list} class="grid max-h-[560px] grid-cols-1 gap-2 overflow-y-auto pr-1">
+				{#each pageRows as r (r.code)}
 					{@render watchRow(r)}
 				{/each}
 			</div>

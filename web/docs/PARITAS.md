@@ -9,8 +9,9 @@
 Pencarian dan navigasi membuka tiga halaman tersebut. Sidebar menampilkan
 aktivitas pasar, arus asing, dan emiten terakhir dilihat. Daftar pantauan lengkap
 tersedia di halaman Watchlist.
-Logo di Watchlist dimuat saat mendekati area yang terlihat. Pratinjau chart
-di Screener dimuat setelah pengguna memilih kode emiten.
+Watchlist menampilkan 25 saham per halaman. Filter berlaku untuk seluruh daftar,
+dan logo dimuat saat mendekati area yang terlihat. Pratinjau chart di Screener
+dimuat setelah pengguna memilih kode emiten.
 
 Di panel Alat pada chart, ML Detector menandai kandidat dari 30 sesi terakhir.
 Smart Money dan Transaction Intelligence memakai agregat harian. Predictive

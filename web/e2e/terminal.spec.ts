@@ -130,7 +130,7 @@ test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) 
 	expect(requests[0]).toMatch(/\/stocks\/TEST\/technical$/);
 });
 
-test('Watchlist menunda logo di luar area yang terlihat', async ({ page }) => {
+test('Watchlist memuat logo pada halaman yang dibuka', async ({ page }) => {
 	const codes = Array.from({ length: 120 }, (_, i) => 'A' + (100 + i));
 	const requests = new Set<string>();
 	await page.route('**/api/watchlist', (route) =>
@@ -152,11 +152,53 @@ test('Watchlist menunda logo di luar area yang terlihat', async ({ page }) => {
 	const first = page.locator('main img[src="/logos/A100.svg"]');
 	const last = page.locator('main img[src="/logos/A219.svg"]');
 	await expect(first).toHaveJSProperty('naturalWidth', 22);
-	await expect(last).toHaveAttribute('loading', 'lazy');
+	await expect(first).toHaveAttribute('loading', 'lazy');
+	await expect(last).toHaveCount(0);
 	expect(requests.has('/logos/A219.svg')).toBe(false);
 	expect(requests.size).toBeLessThan(codes.length);
+	const pager = page.getByRole('navigation', { name: 'Halaman Watchlist' });
+	for (let i = 0; i < 4; i++) await pager.getByRole('button', { name: 'Berikutnya' }).click();
 	await last.scrollIntoViewIfNeeded();
 	await expect(last).toHaveJSProperty('naturalWidth', 22);
+});
+
+test('Watchlist menyaring seluruh daftar dan kembali saat halaman terakhir kosong', async ({
+	page
+}) => {
+	let stocks = Array.from({ length: 26 }, (_, i) => ({
+		code: 'A' + (100 + i),
+		close: 75,
+		percent: i === 25 ? -1 : 1
+	}));
+	await page.route('**/api/watchlist**', (route) => {
+		if (route.request().method() === 'DELETE') stocks = stocks.slice(0, -1);
+		return route.fulfill({ headers, json: stocks });
+	});
+	await page.goto('/pantau');
+	const main = page.getByRole('main');
+	const pager = main.getByRole('navigation', { name: 'Halaman Watchlist' });
+	const next = pager.getByRole('button', { name: 'Berikutnya' });
+	const last = main.getByRole('link', { name: 'A125', exact: true });
+	await expect(main.locator('a[href^="/chart/"]')).toHaveCount(25);
+	await next.click();
+	await expect(pager).toContainText('26–26 dari 26 saham');
+	await expect(next).toBeDisabled();
+	await expect(last).toBeVisible();
+	const filter = main.getByRole('textbox', { name: 'Filter kode Watchlist' });
+	await filter.fill('A100');
+	await expect(main.getByRole('link', { name: 'A100', exact: true })).toBeVisible();
+	await expect(pager).toHaveCount(0);
+	await filter.clear();
+	await expect(pager).toContainText('1–25 dari 26 saham');
+	await main.getByRole('button', { name: /^Turun/ }).click();
+	await expect(last).toBeVisible();
+	await expect(pager).toHaveCount(0);
+	await main.getByRole('button', { name: /^Turun/ }).click();
+	await next.click();
+	await main.getByRole('button', { name: 'Hapus A125 dari watchlist', exact: true }).click();
+	await expect(pager).toHaveCount(0);
+	await expect(main.locator('a[href^="/chart/"]')).toHaveCount(25);
+	await expect(last).toHaveCount(0);
 });
 
 test('filter mandiri, sortir, preset dan perubahan watchlist', async ({ page }) => {
