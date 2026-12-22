@@ -12,6 +12,7 @@
 		ChevronRight,
 		Info
 	} from '@lucide/svelte';
+	import { tick } from 'svelte';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { fmtDateStr, fmtNum, fmtCompact, trendClass } from '#lib/format.ts';
 	import type { ResearchStock } from '#lib/types.ts';
@@ -136,6 +137,14 @@
 	const start = $derived(offset >= matching.length ? 0 : offset);
 	const rows = $derived(matching.slice(start, start + size));
 	const focus = $derived(rows.find((r) => r.code === selected));
+	let preview = $state<HTMLDivElement>();
+
+	async function selectStock(code: string) {
+		selected = code;
+		await tick();
+		preview?.scrollIntoView({ block: 'start' });
+	}
+
 	function sortBy(k: Key) {
 		asc = k === sort ? !asc : k === 'code' || k === 'distance';
 		sort = k;
@@ -333,7 +342,7 @@
 														class="ticker"
 														aria-label={'Pratinjau ' + row.code}
 														aria-pressed={row === focus}
-														onclick={() => (selected = row.code)}>{row.code}</button
+														onclick={() => void selectStock(row.code)}>{row.code}</button
 													>
 													<a
 														href={chartUrl(row.code)}
@@ -394,7 +403,7 @@
 				</div>{/if}
 		{/if}{/if}
 </section>
-{#if focus && lab.ready && !lab.query.error}<div class="preview">
+{#if focus && lab.ready && !lab.query.error}<div class="preview" bind:this={preview}>
 		{#await import('#lib/terminal/Workspace.svelte')}
 			<p class="ml-empty" role="status">Memuat pratinjau {focus.code}…</p>
 		{:then { default: Workspace }}
@@ -509,6 +518,10 @@
 <style>
 	.screen {
 		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 360px;
 	}
 	.titlebar,
 	.controls,
@@ -563,8 +576,9 @@
 		font-weight: 600;
 	}
 	.table-scroll {
+		flex: 1;
+		min-height: 0;
 		overflow: auto;
-		max-height: clamp(315px, 46vh, 600px);
 		border-radius: 0 0 9px 9px;
 	}
 	table {
@@ -656,6 +670,7 @@
 	}
 	.preview {
 		margin-top: 12px;
+		min-height: min(100%, 28rem);
 	}
 	.small {
 		display: none;
@@ -740,9 +755,6 @@
 		}
 		h1 {
 			font-size: 15px;
-		}
-		.table-scroll {
-			max-height: 55dvh;
 		}
 		table,
 		tbody {

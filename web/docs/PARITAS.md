@@ -11,9 +11,11 @@ aktivitas pasar, arus asing, dan emiten terakhir dilihat. Daftar pantauan lengka
 tersedia di halaman Watchlist.
 Data arus asing dimuat saat sidebar dibuka. Ticker tetap memperbarui ringkasan
 pasar dan daftar pemimpin transaksi saat sidebar tertutup.
-Watchlist menampilkan 25 saham per halaman. Filter berlaku untuk seluruh daftar,
-dan logo dimuat saat mendekati area yang terlihat. Pratinjau chart di Screener
-dimuat setelah pengguna memilih kode emiten.
+Card Screener dan Watchlist sejajar dengan tepi bawah sidebar. Daftar saham
+bisa digulir di dalam masing-masing card. Watchlist menampilkan 25 saham per
+halaman, filternya berlaku untuk seluruh daftar, dan logo dimuat saat mendekati
+area yang terlihat. Pratinjau chart di Screener dimuat setelah pengguna memilih
+kode emiten.
 
 Di panel Alat pada chart, ML Detector menandai kandidat dari 30 sesi terakhir.
 Smart Money dan Transaction Intelligence memakai agregat harian. Predictive

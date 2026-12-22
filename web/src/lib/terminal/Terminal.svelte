@@ -131,6 +131,9 @@
 <div
 	class="terminal"
 	class:chart-page={page.url.pathname.startsWith('/chart/')}
+	class:viewport-page={page.url.pathname === '/' ||
+		page.url.pathname.startsWith('/chart/') ||
+		page.url.pathname === '/pantau'}
 	style:--rail={width + 'px'}
 >
 	<header class="ml-header">
@@ -198,7 +201,10 @@
 		</aside>
 		<div
 			class="ml-work"
-			class:primary={page.url.pathname === '/' || page.url.pathname.startsWith('/chart/')}
+			class:screener={page.url.pathname === '/'}
+			class:primary={page.url.pathname === '/' ||
+				page.url.pathname.startsWith('/chart/') ||
+				page.url.pathname === '/pantau'}
 		>
 			{@render children()}
 		</div>

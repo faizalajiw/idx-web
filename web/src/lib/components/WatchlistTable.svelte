@@ -223,6 +223,7 @@
 
 <Card
 	title="Watchlist"
+	class="flex min-h-0 flex-1 flex-col"
 	subtitle="Snapshot terakhir per emiten · klik untuk chart"
 	info="Daftar saham yang kamu pantau. Tambahkan kode saham favoritmu di sini agar harga dan sinyalnya mudah dicek sekali lihat. Klik kartu untuk melihat grafik detailnya."
 >
@@ -240,7 +241,7 @@
 			message="Gagal memuat watchlist: {error instanceof Error ? error.message : String(error)}"
 		/>
 	{:else if isLoading || !data}
-		<div class="grid grid-cols-1 gap-2">
+		<div class="grid min-h-0 content-start gap-2 overflow-hidden">
 			{#each Array.from({ length: 6 }) as _, i (i)}
 				<Skeleton class="h-[76px]" />
 			{/each}
@@ -318,7 +319,7 @@
 					</div>
 				</nav>
 			{/if}
-			<div bind:this={list} class="grid max-h-[560px] grid-cols-1 gap-2 overflow-y-auto pr-1">
+			<div bind:this={list} class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1">
 				{#each pageRows as r (r.code)}
 					{@render watchRow(r)}
 				{/each}

@@ -172,11 +172,23 @@ test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) 
 	await page.goto('/');
 	const preview = page.getByRole('button', { name: 'Pratinjau TEST' });
 	await expect(preview).toBeVisible();
+	const card = page.locator('section.screen');
+	const sidebar = page.getByRole('complementary', { name: 'Ringkasan pasar' });
+	for (const height of [864, 1000]) {
+		await page.setViewportSize({ width: 1920, height });
+		await expect
+			.poll(async () => {
+				const cardBottom = await card.evaluate((el) => el.getBoundingClientRect().bottom);
+				const sidebarBottom = await sidebar.evaluate((el) => el.getBoundingClientRect().bottom);
+				return Math.abs(cardBottom - sidebarBottom);
+			})
+			.toBeLessThanOrEqual(1);
+	}
 	await expect(page.locator('.preview')).toHaveCount(0);
 	expect(requests).toEqual([]);
 	await preview.click();
 	await expect(preview).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.preview canvas').first()).toBeVisible();
+	await expect(page.locator('.preview canvas').first()).toBeInViewport();
 	expect(requests).toHaveLength(1);
 	expect(requests[0]).toMatch(/\/stocks\/TEST\/technical$/);
 });
@@ -211,6 +223,42 @@ test('Watchlist memuat logo pada halaman yang dibuka', async ({ page }) => {
 	for (let i = 0; i < 4; i++) await pager.getByRole('button', { name: 'Berikutnya' }).click();
 	await last.scrollIntoViewIfNeeded();
 	await expect(last).toHaveJSProperty('naturalWidth', 22);
+});
+
+test('Card Watchlist mengisi ruang sidebar dan pratinjau chart tetap bisa dibuka', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1920, height: 864 });
+	await page.route('**/api/watchlist', (route) =>
+		route.fulfill({
+			headers,
+			json: Array.from({ length: 25 }, (_, i) => ({ code: 'A' + (100 + i), close: 75 }))
+		})
+	);
+	await page.goto('/pantau');
+	const main = page.getByRole('main');
+	const card = main.locator('section').first();
+	const sidebar = page.getByRole('complementary', { name: 'Ringkasan pasar' });
+	const first = card.getByRole('link', { name: 'A100', exact: true });
+	const last = card.getByRole('link', { name: 'A124', exact: true });
+	await expect(first).toBeInViewport();
+	await expect(last).not.toBeInViewport();
+
+	for (const height of [864, 1000]) {
+		await page.setViewportSize({ width: 1920, height });
+		await expect
+			.poll(async () => {
+				const cardBottom = await card.evaluate((el) => el.getBoundingClientRect().bottom);
+				const sidebarBottom = await sidebar.evaluate((el) => el.getBoundingClientRect().bottom);
+				return Math.abs(cardBottom - sidebarBottom);
+			})
+			.toBeLessThanOrEqual(1);
+	}
+	await last.scrollIntoViewIfNeeded();
+	await expect(last).toBeInViewport();
+	await expect(page.locator('html')).toHaveJSProperty('scrollTop', 0);
+	await last.locator('..').getByText('75', { exact: true }).click();
+	await expect(main.locator('canvas').first()).toBeInViewport();
 });
 
 test('Watchlist menyaring seluruh daftar dan kembali saat halaman terakhir kosong', async ({

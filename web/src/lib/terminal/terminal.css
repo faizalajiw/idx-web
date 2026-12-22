@@ -237,33 +237,37 @@ kbd {
 	font-size: 20px;
 	line-height: 1.4;
 }
-body:has(.chart-page) {
+body:has(.viewport-page) {
 	min-height: 100dvh;
 }
-.chart-page {
+.viewport-page {
 	display: flex;
 	flex-direction: column;
 	height: 100dvh;
 }
-.chart-page > :is(.ml-header, .ml-tape, .ml-alert, .ml-cmd) {
+.viewport-page > :is(.ml-header, .ml-tape, .ml-alert, .ml-cmd) {
 	flex: none;
 }
-.chart-page .ml-desk {
+.viewport-page .ml-desk {
 	flex: 1;
 	min-height: 0;
 	grid-template-rows: minmax(0, 1fr);
 	align-items: stretch;
 	padding-bottom: 12px;
 }
-.chart-page .ml-rail:not(.drawer) {
+.viewport-page .ml-rail:not(.drawer) {
 	position: static;
 	max-height: none;
 	overscroll-behavior: contain;
 }
-.chart-page .ml-work {
+.viewport-page .ml-work {
 	min-height: 0;
 }
-.chart-page .ml-cmd {
+.ml-work.screener {
+	overflow: auto;
+	scrollbar-width: thin;
+}
+.viewport-page .ml-cmd {
 	position: static;
 }
 @media (max-height: 540px) {
@@ -413,7 +417,7 @@ body:has(.chart-page) {
 	}
 }
 @media (max-width: 800px) {
-	.chart-page .ml-desk {
+	.viewport-page .ml-desk {
 		padding-bottom: calc(65px + env(safe-area-inset-bottom));
 	}
 	.ml-header {
