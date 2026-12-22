@@ -8,7 +8,7 @@
 		ChartSpline,
 		ChevronDown
 	} from '@lucide/svelte';
-	import { research, chartUrl, amount, percent } from './research.svelte.ts';
+	import { research, chartUrl, amount, percent, coneHorizons } from './research.svelte.ts';
 	import { fmtCompact, fmtDateStr } from '#lib/format.ts';
 	import { useSmartMoneyPatternsBoard } from '#lib/hooks.svelte.ts';
 	import type { ResearchStock, ChartResearch } from '#lib/types.ts';
@@ -194,7 +194,7 @@
 				</p>
 			{:else}
 				<select class="ml-select" aria-label="Horizon proyeksi" bind:value={horizon}
-					>{#each [5, 10, 20, 60] as n (n)}<option value={n}>{n} sesi</option>{/each}</select
+					>{#each coneHorizons as n (n)}<option value={n}>{n} sesi</option>{/each}</select
 				>
 				<label><input type="checkbox" bind:checked={layers.setup} />Auto Setup</label>
 				<p>

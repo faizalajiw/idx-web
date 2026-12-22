@@ -25,6 +25,7 @@ export function save(key: string, value: unknown) {
 	}
 }
 export const bands = ['61.8-78.6', '50-61.8', '38.2-50'];
+export const coneHorizons = [5, 10];
 export const valuation = {
 	cheap: 'Di bawah median',
 	fair: 'Setara median',

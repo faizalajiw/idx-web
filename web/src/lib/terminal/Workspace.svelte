@@ -24,7 +24,16 @@
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import Bookmark from './Bookmark.svelte';
 	import Analysis from './Analysis.svelte';
-	import { research, chartUrl, amount, percent, read, save, position } from './research.svelte.ts';
+	import {
+		research,
+		chartUrl,
+		amount,
+		percent,
+		read,
+		save,
+		position,
+		coneHorizons
+	} from './research.svelte.ts';
 	import { plot, type Options, type Layers } from './chart.ts';
 	import ChartLegend from './ChartLegend.svelte';
 	let { code, compact = false }: { code: string; compact?: boolean } = $props();
@@ -82,7 +91,9 @@
 			'Volume > rata-rata'
 		])
 	);
-	let horizon = $state(read('horizon', 20));
+	const defaultHorizon = coneHorizons[0];
+	const savedHorizon = read('horizon', defaultHorizon);
+	let horizon = $state(coneHorizons.includes(savedHorizon) ? savedHorizon : defaultHorizon);
 	const needsHistory = $derived(
 		layers.detector || layers.cone || layers.setup || layers.transactions || layers.flow
 	);
@@ -274,7 +285,7 @@
 				>
 				{#if layers.cone}
 					<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
-						{#each [5, 10, 20, 60] as n (n)}<option value={n}>+{n}</option>{/each}
+						{#each coneHorizons as n (n)}<option value={n}>+{n}</option>{/each}
 					</select>
 				{/if}
 				<button

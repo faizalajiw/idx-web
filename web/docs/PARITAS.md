@@ -26,7 +26,8 @@ Auto Setup menandai Entry dari harga penutupan, TP1 dan SL simulasi. Keduanya
 aktif secara default di halaman chart. Panel tetap memuat uji historis.
 Smart Money menambahkan histogram net asing, sedangkan titik emas menandai
 lonjakan nilai transaksi. Radar dan Confluence merangkum sesi EOD di atas chart.
-Data per emiten berasal dari `/api/chart-tools/{code}` untuk 5, 10, 20 atau 60 sesi.
+Chart memuat data per emiten dari `/api/chart-tools/{code}`. Cone memakai +5 sesi
+sebagai default dan menyediakan opsi +10 sesi.
 Pola Smart Money dimuat saat panel Radar dibuka atau Radar aktif di chart.
 
 Pada `/chart/[code]`, chart dan panel pasar mengisi ruang antara ticker dan

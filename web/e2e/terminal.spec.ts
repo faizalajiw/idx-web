@@ -440,6 +440,13 @@ test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar be
 	await fullscreen.click();
 	await fits();
 });
+test('cone memakai +5 sesi saat preferensi lama tidak tersedia lagi', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('ml:horizon', '60'));
+	await page.goto('/chart/TEST');
+	await expect(page.getByLabel('Sesi simulasi')).toHaveValue('5');
+	await expect(page.locator('.legend')).toContainText('Simulasi +5 sesi');
+});
+
 test('overlay chart mengikuti horizon dan tetap aktif saat panel ditutup', async ({ page }) => {
 	await page.addInitScript(() => {
 		const original = CanvasRenderingContext2D.prototype.fillText;
@@ -461,7 +468,15 @@ test('overlay chart mengikuti horizon dan tetap aktif saat panel ditutup', async
 	const cone = page.locator('.canvas canvas[data-p10][data-p50][data-p90]');
 	await expect(cone).toBeVisible();
 	await expect(legend).toContainText('TP1 85');
-	await page.getByLabel('Sesi simulasi').selectOption({ label: '+10' });
+	const horizon = page.getByLabel('Sesi simulasi');
+	await expect(horizon).toHaveValue('5');
+	await expect(horizon.locator('option')).toHaveText(['+5', '+10']);
+	await expect(legend).toContainText('Simulasi +5 sesi');
+	await page.getByRole('button', { name: 'Predictive Intelligence' }).click();
+	const panelHorizon = page.getByLabel('Horizon proyeksi');
+	await expect(panelHorizon.locator('option')).toHaveText(['5 sesi', '10 sesi']);
+	await horizon.selectOption('10');
+	await expect(panelHorizon).toHaveValue('10');
 	await expect(legend).toContainText('Simulasi +10 sesi');
 	await expect(legend).toContainText('P90 80');
 	for (const name of [
