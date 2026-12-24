@@ -352,6 +352,18 @@
 												</div>
 											</div>
 										{:else if k === 'close'}<b>{fmtNum(row.close)}</b>
+											{#if data?.intraday?.[row.code]}
+												{@const quote = data.intraday[row.code]}
+												<div class="text-muted" title="Harga snapshot intraday, diambil dalam WIB">
+													Snapshot {fmtNum(quote.price)} · {new Date(
+														quote.captured_at
+													).toLocaleTimeString('id-ID', {
+														timeZone: 'Asia/Jakarta',
+														hour: '2-digit',
+														minute: '2-digit'
+													})} WIB{quote.stale ? ' · Tertunda' : ''}
+												</div>
+											{/if}
 										{:else if k === 'percent'}<span class={trendClass(row.percent)}
 												>{percent(row.percent)}</span
 											>

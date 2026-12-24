@@ -1539,6 +1539,10 @@ export type ResearchStock = Pick<
 	>;
 
 export interface ValueScreenerResponse {
+	intraday?: Record<
+		string,
+		{ price: number; percent: number | null; captured_at: string; stale: boolean }
+	>;
 	universe?: ResearchStock[];
 	price_date: string | null;
 	fundamentals_date: string | null;
