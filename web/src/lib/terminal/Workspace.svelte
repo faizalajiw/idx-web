@@ -56,11 +56,9 @@
 		tech.data?.code === code
 			? tech.data.bars.filter(
 					(b) =>
-						b.open != null &&
-						b.high != null &&
-						b.low != null &&
 						b.close != null &&
-						b.low > 0 &&
+						Number.isFinite(b.close) &&
+						b.close > 0 &&
 						(!lab.fresh.data?.panel_latest || b.date <= lab.fresh.data.panel_latest)
 				)
 			: []
@@ -372,6 +370,9 @@
 						<span>{fmtDateStr(active.date)} · 1D</span><span>O <b>{fmtNum(active.open)}</b></span
 						><span>H <b>{fmtNum(active.high)}</b></span><span>L <b>{fmtNum(active.low)}</b></span
 						><span>C <b>{fmtNum(active.close)}</b></span>
+						{#if active.open == null}
+							<span>Open tidak tersedia</span>
+						{/if}
 						{#if options.volume}<span>Vol <b>{fmtCompact(active.volume).replace('.', ',')}</b></span
 							>{/if}
 						{#if options.ma}<span style="color:#dfa64c">MA20 {amount(active.ma_short)}</span><span

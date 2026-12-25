@@ -164,6 +164,32 @@ test('chart menunda pola Smart Money sampai Radar dipakai', async ({ page }) => 
 	await expect(page.locator('.legend')).toContainText('Akumulasi diam-diam');
 });
 
+test('chart mempertahankan penutupan dan Cone saat Open sesi terakhir kosong', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	await page.route('**/api/stocks/TEST/technical', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: 'TEST',
+				bars: [
+					{ date: '2026-12-17', open: 70, high: 73, low: 69, close: 72, volume: 18000 },
+					{ date: day, open: null, high: 75, low: 72, close: 75, volume: 22000 }
+				]
+			}
+		})
+	);
+	await page.goto('/chart/TEST');
+	await expect(page.locator('.canvas canvas').first()).toBeVisible();
+	await expect(page.getByText('Open tidak tersedia')).toBeVisible();
+	await expect(page.locator('.values')).toContainText(/C\s+75/);
+	await expect(page.locator('.legend')).toContainText('Simulasi +5 sesi');
+	await expect(page.getByText('Harga dan sesi riset belum cocok.', { exact: false })).toHaveCount(
+		0
+	);
+	expect(errors).toEqual([]);
+});
+
 test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) => {
 	const requests: string[] = [];
 	page.on('request', (request) => {

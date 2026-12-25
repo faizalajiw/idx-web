@@ -35,6 +35,11 @@ interface Studies {
 	projection?: Projection;
 	scenario?: ChartScenario;
 }
+
+export function hasCandle(bar: IndicatorBar) {
+	return bar.open != null && bar.high != null && bar.low != null && bar.low > 0;
+}
+
 export function plot(
 	node: HTMLElement,
 	bars: IndicatorBar[],
@@ -75,6 +80,8 @@ export function plot(
 		minMove: 0.01,
 		formatter: (v: number) => fmtNum(v, Number.isInteger(v) ? 0 : 2)
 	};
+	const partial = new Map(bars.filter((b) => !hasCandle(b)).map((b) => [b.date, b]));
+	const useClose = opt.line || partial.size > 0;
 	const candles = chart.addSeries(CandlestickSeries, {
 		upColor: mint,
 		downColor: red,
@@ -82,26 +89,28 @@ export function plot(
 		wickDownColor: red,
 		borderVisible: false,
 		visible: !opt.line,
+		priceLineVisible: !useClose,
+		lastValueVisible: !useClose,
 		priceFormat
 	});
 	const closeLine = chart.addSeries(LineSeries, {
 		color: mint,
 		lineWidth: 2,
-		visible: opt.line,
+		visible: useClose,
+		lineVisible: opt.line,
+		crosshairMarkerVisible: opt.line,
 		priceFormat
 	});
-	if (opt.line) closeLine.setData(bars.map((b) => ({ time: b.date, value: b.close! })));
-	else
+	if (useClose) closeLine.setData(bars.map((b) => ({ time: b.date, value: b.close! })));
+	if (!opt.line)
 		candles.setData(
-			bars.map((b) => ({
-				time: b.date,
-				open: b.open!,
-				high: b.high!,
-				low: b.low!,
-				close: b.close!
-			}))
+			bars.map((b) =>
+				hasCandle(b)
+					? { time: b.date, open: b.open!, high: b.high!, low: b.low!, close: b.close! }
+					: { time: b.date }
+			)
 		);
-	const main = opt.line ? closeLine : candles;
+	const main = useClose ? closeLine : candles;
 	const scale = chart.timeScale();
 	const last = bars.length - 1;
 	const future = projection?.horizon ?? 0;
@@ -149,10 +158,27 @@ export function plot(
 				});
 		}
 	}
-	createSeriesMarkers(
-		main,
-		markers.sort((a, b) => String(a.time).localeCompare(String(b.time)))
-	);
+	const byTime = (a: SeriesMarker<Time>, b: SeriesMarker<Time>) =>
+		String(a.time).localeCompare(String(b.time));
+	if (opt.line) {
+		createSeriesMarkers(closeLine, markers.sort(byTime));
+	} else {
+		createSeriesMarkers(candles, markers.filter((m) => !partial.has(String(m.time))).sort(byTime));
+		if (partial.size) {
+			const closeMarkers = markers.filter((m) => partial.has(String(m.time)));
+			for (const bar of partial.values()) {
+				closeMarkers.push({
+					time: bar.date,
+					position: 'atPriceMiddle',
+					price: bar.close!,
+					color: color('--muted'),
+					shape: 'circle',
+					size: 0.8
+				});
+			}
+			createSeriesMarkers(closeLine, closeMarkers.sort(byTime));
+		}
+	}
 	function horizontal(
 		price: number | null,
 		title: string,
@@ -230,7 +256,7 @@ export function plot(
 				.map((b) => ({
 					time: b.date,
 					value: b.volume!,
-					color: b.close! >= b.open! ? '#23946f99' : '#d64d6099'
+					color: b.open == null ? color('--muted') : b.close! >= b.open ? '#23946f99' : '#d64d6099'
 				}))
 		);
 	}
