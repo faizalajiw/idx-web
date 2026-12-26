@@ -343,6 +343,67 @@ test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) 
 	expect(requests[0]).toMatch(/\/stocks\/TEST\/technical$/);
 });
 
+test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async ({ page }) => {
+	let withhold = false;
+	await page.route('**/api/freshness', (route) =>
+		route.fulfill({ headers, json: { withhold, panel_latest: day, expected: day } })
+	);
+	await page.route('**/api/watchlist**', (route) =>
+		route.fulfill({
+			headers,
+			json: [
+				{ code: 'TEST', close: 75 },
+				{ code: 'ZONE', close: 75 }
+			]
+		})
+	);
+	await page.route('**/api/screener/value*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				price_date: day,
+				rows: [],
+				universe: [
+					{ ...stock, change: 5, tags: ['BOS naik', 'CHoCH naik'] },
+					{ ...stock, code: 'ZONE', change: -5, fib_high: 85, tags: ['BOS turun'] },
+					{ ...stock, code: 'NONE', tags: ['BOS naik'] }
+				]
+			}
+		})
+	);
+	await page.goto('/pantau');
+	const open = page.getByRole('button', { name: 'Alert Watchlist', exact: true });
+	const panel = page.getByRole('region', { name: 'Alert Watchlist' });
+	await open.click();
+	await expect(
+		panel.getByText('Masuk zona Fibonacci 72–77 · Tembus resistance 20 sesi')
+	).toBeVisible();
+	await expect(panel.getByText('Tembus support 20 sesi')).toBeVisible();
+	await expect(panel.getByRole('link', { name: 'NONE' })).toHaveCount(0);
+	await panel.getByLabel('Emiten').selectOption('TEST');
+	await panel.getByLabel('Batas harga').fill('75');
+	await panel.getByRole('button', { name: 'Simpan batas' }).click();
+	await expect(panel).toContainText('Mencapai batas atas 75');
+	await panel.getByLabel('Emiten').selectOption('ZONE');
+	await panel.getByLabel('Arah').selectOption('below');
+	await panel.getByLabel('Batas harga').fill('75');
+	await panel.getByRole('button', { name: 'Simpan batas' }).click();
+	await expect(panel).toContainText('Mencapai batas bawah 75');
+	await page.reload();
+	await open.click();
+	await expect(panel).toContainText('Mencapai batas atas 75');
+	await panel.getByLabel('Emiten').selectOption('TEST');
+	await panel.getByRole('button', { name: 'Hapus batas' }).click();
+	await expect(panel).not.toContainText('Mencapai batas atas 75');
+	await expect(panel).toContainText('Mencapai batas bawah 75');
+	withhold = true;
+	await page.reload();
+	await open.click();
+	await expect(panel).toContainText('Menunggu data penutupan yang terverifikasi.');
+	await expect(panel).not.toContainText('Mencapai batas bawah 75');
+	await expect(panel).not.toContainText('Tembus support 20 sesi');
+});
+
 test('Watchlist memuat logo pada halaman yang dibuka', async ({ page }) => {
 	const codes = Array.from({ length: 120 }, (_, i) => 'A' + (100 + i));
 	const requests = new Set<string>();
@@ -590,6 +651,81 @@ test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar be
 	await fullscreen.click();
 	await fits();
 });
+test('Replay Chart mengikuti sesi perdagangan tanpa membocorkan data penutupan berikutnya', async ({
+	page
+}) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	await page.route('**/api/stocks/TEST/technical', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: 'TEST',
+				bars: ['2026-12-10', '2026-12-11', '2026-12-14', day].map((date, i) => ({
+					date,
+					open: i === 2 ? null : 60,
+					high: 76,
+					low: 59,
+					close: [61, 62, 65, 75][i],
+					volume: 100,
+					ma_short: 56 + i,
+					ma_long: 54,
+					rsi: 50 + i
+				}))
+			}
+		})
+	);
+	await page.goto('/chart/TEST');
+	await expect(page.locator('.legend')).toContainText('Simulasi +5 sesi');
+	await page.getByRole('button', { name: 'Replay Chart' }).click();
+	const replay = page.getByRole('dialog', { name: 'Replay Chart' });
+	await expect(replay.locator('canvas').first()).toBeVisible();
+	await replay.getByLabel('Sesi awal replay').selectOption('2026-12-11');
+	await expect(replay.locator('.quotes')).toContainText('C 62');
+	await expect(replay).not.toContainText('C 75');
+	await expect(replay).not.toContainText('P90');
+	await replay.getByRole('button', { name: 'Sesi berikutnya' }).click();
+	await expect(replay).toContainText('Open tidak tersedia');
+	await expect(replay.locator('.quotes')).toContainText('14 Des 2026');
+	await expect(replay.locator('.timeline')).toContainText('+4,84%');
+	await replay.getByRole('button', { name: 'Sesi sebelumnya' }).click();
+	await expect(replay.locator('.quotes')).toContainText('C 62');
+	await replay.getByLabel('Kecepatan replay').selectOption({ label: '2×' });
+	await replay.getByRole('button', { name: 'Putar replay' }).click();
+	await expect(replay).toContainText('Sesi terakhir');
+	await expect(replay.locator('.quotes')).toContainText('C 75');
+	await expect(replay.getByRole('button', { name: 'Sesi berikutnya' })).toBeDisabled();
+	await replay.getByRole('button', { name: 'Ulangi dari awal' }).click();
+	await expect(replay.locator('.quotes')).toContainText('C 62');
+	await page.keyboard.press('Escape');
+	await expect(replay).toHaveCount(0);
+	await expect(page.locator('.legend')).toContainText('Simulasi +5 sesi');
+	expect(errors).toEqual([]);
+});
+
+test('Replay Chart di ponsel menjaga pengaturan chart dan berhenti saat dijeda', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/chart/TEST');
+	await page.getByRole('button', { name: 'Replay Chart' }).click();
+	const replay = page.getByRole('dialog', { name: 'Replay Chart' });
+	await expect(replay.locator('canvas').first()).toBeVisible();
+	expect(
+		await replay.evaluate(
+			(node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight
+		)
+	).toBe(true);
+	await replay.getByRole('button', { name: 'MA 20/50' }).click();
+	await expect(replay.locator('.quotes')).not.toContainText('MA20');
+	await replay.getByRole('button', { name: 'Putar replay' }).click();
+	await replay.getByRole('button', { name: 'Jeda replay' }).click();
+	await page.keyboard.press('ArrowRight');
+	await expect(replay.locator('.timeline')).toContainText('+1 sesi');
+	await replay.getByRole('button', { name: 'Keluar dari replay' }).click();
+	await expect(page.locator('.values')).toContainText('MA20');
+});
+
 test('cone memakai +5 sesi saat preferensi lama tidak tersedia lagi', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('ml:horizon', '60'));
 	await page.goto('/chart/TEST');

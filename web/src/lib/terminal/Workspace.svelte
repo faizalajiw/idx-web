@@ -14,6 +14,7 @@
 		Maximize,
 		Minimize,
 		RotateCcw,
+		History,
 		Minus,
 		Eraser,
 		Expand
@@ -36,6 +37,7 @@
 	} from './research.svelte.ts';
 	import { plot, type Options, type Layers } from './chart.ts';
 	import ChartLegend from './ChartLegend.svelte';
+	import Replay from './Replay.svelte';
 	let {
 		code,
 		compact = false,
@@ -52,6 +54,7 @@
 	let hovered = $state<IndicatorBar>(),
 		node = $state<HTMLDivElement>(),
 		canvas = $state<ReturnType<typeof plot>>();
+	let replay = $state.raw<IndicatorBar[]>();
 	let options = $state<Options>({
 		...{ fib: true, sr: false, ma: true, rsi: true, volume: true, line: false, sessions: 120 },
 		...read<Partial<Options>>('chart', {})
@@ -272,6 +275,19 @@
 						>{sessions} sesi</option
 					>{/each}
 			</select>
+			{#if !compact}
+				<button
+					class="ml-btn replay"
+					aria-label="Replay Chart"
+					aria-haspopup="dialog"
+					disabled={bars.length < 2}
+					title={bars.length < 2 ? 'Replay membutuhkan dua sesi penutupan' : 'Replay Chart'}
+					onclick={() => {
+						more = false;
+						replay = bars;
+					}}><History size={16} /><span>Replay</span></button
+				>
+			{/if}
 			<button
 				class="ml-btn more"
 				aria-label="Opsi chart"
@@ -422,6 +438,9 @@
 		</div>
 	{/if}
 </div>
+{#if replay}
+	<Replay {code} history={replay} {options} close={() => (replay = undefined)} />
+{/if}
 
 <style>
 	.workspace {
@@ -639,7 +658,12 @@
 			gap: 2px 8px;
 		}
 	}
-	@container (max-width:365px) {
+	@container (max-width:570px) {
+		.replay span {
+			display: none;
+		}
+	}
+	@container (max-width:410px) {
 		.chart-type span {
 			display: none;
 		}

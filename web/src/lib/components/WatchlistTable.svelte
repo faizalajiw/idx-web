@@ -8,6 +8,7 @@
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import LastUpdated from '#lib/components/LastUpdated.svelte';
+	import WatchlistAlerts from '#lib/terminal/WatchlistAlerts.svelte';
 
 	const CODE_RE = /^[A-Z]{4}$/; // IDX tickers: four letters
 	const PAGE_SIZE = 25;
@@ -17,11 +18,13 @@
 	let {
 		codes,
 		onSelect,
-		selected
+		selected,
+		showAlerts = false
 	}: {
 		codes?: string;
 		onSelect?: (code: string) => void;
 		selected?: string | null;
+		showAlerts?: boolean;
 	} = $props();
 
 	const watchlist = useWatchlist(() => codes);
@@ -40,6 +43,7 @@
 	let busy = $state(false);
 	let pageIndex = $state(0);
 	let list = $state<HTMLDivElement>();
+	let alertsOpen = $state(false);
 
 	function goToPage(index: number) {
 		pageIndex = index;
@@ -280,21 +284,24 @@
 				aria-label="Filter kode Watchlist"
 				class="input w-28 uppercase placeholder:normal-case"
 			/>
+			{#if showAlerts && data.length}
+				<button
+					type="button"
+					class="ml-btn"
+					aria-expanded={alertsOpen}
+					onclick={() => {
+						alertsOpen = !alertsOpen;
+						if (alertsOpen && list) list.scrollTop = 0;
+					}}>Alert Watchlist</button
+				>
+			{/if}
 			{#if inputMessage && newCode}
 				<span class="text-muted text-xs">{inputMessage}</span>
 			{/if}
 			{#if mutateError}<ErrorState message={mutateError} />{/if}
 		</div>
 
-		{#if rows.length === 0}
-			<EmptyState
-				message={filtering
-					? `Tidak ada emiten yang cocok dengan "${filter.trim()}".`
-					: moveFilter
-						? `Tidak ada emiten yang ${moveFilter === 'up' ? 'naik' : 'turun'}.`
-						: undefined}
-			/>
-		{:else}
+		{#if rows.length > 0}
 			{#if pageCount > 1}
 				<nav
 					aria-label="Halaman Watchlist"
@@ -319,11 +326,22 @@
 					</div>
 				</nav>
 			{/if}
-			<div bind:this={list} class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1">
-				{#each pageRows as r (r.code)}
-					{@render watchRow(r)}
-				{/each}
-			</div>
 		{/if}
+		<div bind:this={list} class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1">
+			{#if showAlerts && alertsOpen && data.length}
+				<WatchlistAlerts codes={data.map((row) => row.code)} />
+			{/if}
+			{#each pageRows as r (r.code)}
+				{@render watchRow(r)}
+			{:else}
+				<EmptyState
+					message={filtering
+						? `Tidak ada emiten yang cocok dengan "${filter.trim()}".`
+						: moveFilter
+							? `Tidak ada emiten yang ${moveFilter === 'up' ? 'naik' : 'turun'}.`
+							: undefined}
+				/>
+			{/each}
+		</div>
 	{/if}
 </Card>

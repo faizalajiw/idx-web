@@ -18,7 +18,7 @@
 <main class="watchlist-workspace">
 	<div class="watchlist-panel">
 		<h1 class="text-xl font-bold tracking-tight">Watchlist</h1>
-		<WatchlistTable onSelect={selectStock} {selected} />
+		<WatchlistTable onSelect={selectStock} {selected} showAlerts />
 	</div>
 	{#if selected}
 		<div class="watchlist-preview" bind:this={preview}>
