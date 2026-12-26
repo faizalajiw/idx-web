@@ -40,6 +40,7 @@
 	const lab = research(),
 		tech = useTechnical(() => code);
 	let panel = $state(false),
+		insightOpen = $state(false),
 		more = $state(false),
 		full = $state(false),
 		drawing = $state(false),
@@ -96,27 +97,24 @@
 		layers.detector || layers.cone || layers.setup || layers.transactions || layers.flow
 	);
 	const tools = useChartResearch(
-		() => (stock?.checks && needsHistory ? code : null),
+		() => (stock?.checks && (needsHistory || (panel && insightOpen)) ? code : null),
 		() => horizon
 	);
-	const result = $derived(
-		!tools.error && tools.data?.code === code && tools.data.date === latest?.date && stock
-			? tools.data
-			: null
-	);
+	const result = $derived.by(() => {
+		const data = tools.data;
+		if (tools.error || !stock || data?.code !== code || data.date !== latest?.date) return null;
+		return {
+			...data,
+			projection:
+				data.projection?.horizon === horizon && data.projection.base === stock.close
+					? data.projection
+					: null,
+			scenario: data.scenario?.entry_ref === stock.close ? data.scenario : null
+		};
+	});
 	const failed = $derived(!!tools.error || tools.data === null || (!!tools.data && !result));
-	const projection = $derived(
-		layers.cone &&
-			result?.projection?.horizon === horizon &&
-			result.projection.base === latest?.close
-			? result.projection
-			: undefined
-	);
-	const scenario = $derived(
-		layers.setup && result?.scenario && result.scenario.entry_ref === latest?.close
-			? result.scenario
-			: undefined
-	);
+	const projection = $derived(layers.cone ? (result?.projection ?? undefined) : undefined);
+	const scenario = $derived(layers.setup ? (result?.scenario ?? undefined) : undefined);
 	$effect(() => {
 		if (!compact) {
 			save('studies', layers);
@@ -351,10 +349,11 @@
 			>
 		</div>
 		<div class="plot">
-			{#if panel}<aside>
+			{#if panel}<aside class:insight={insightOpen}>
 					<Analysis
 						{stock}
 						bar={latest}
+						bind:insightOpen
 						bind:options
 						bind:layers
 						bind:selected
@@ -503,6 +502,11 @@
 		min-width: 235px;
 		background: var(--bg-card);
 		border-right: 1px solid var(--border);
+	}
+	@container (width > 860px) {
+		aside.insight {
+			width: 340px;
+		}
 	}
 	.graph {
 		flex: 1;

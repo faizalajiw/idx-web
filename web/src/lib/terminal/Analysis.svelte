@@ -10,6 +10,7 @@
 	let {
 		stock: s,
 		bar,
+		insightOpen = $bindable(),
 		options = $bindable(),
 		layers = $bindable(),
 		selected = $bindable(),
@@ -20,6 +21,7 @@
 	}: {
 		stock?: ResearchStock;
 		bar: IndicatorBar;
+		insightOpen: boolean;
 		options: Options;
 		close: () => void;
 		layers: ChartLayers;
@@ -50,7 +52,16 @@
 			onclick={close}><X size={15} /></button
 		>
 	</header>
-	<ResearchTools stock={s} bind:layers bind:selected bind:horizon {result} {failed} />
+	<ResearchTools
+		stock={s}
+		{bar}
+		bind:insightOpen
+		bind:layers
+		bind:selected
+		bind:horizon
+		{result}
+		{failed}
+	/>
 	<section>
 		<h3 class="ml-line"><Layers size={15} />Indikator</h3>
 		{#each keys as key (key)}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		BookOpen,
 		ScanLine,
 		Activity,
 		ChartNoAxesCombined,
@@ -11,11 +12,14 @@
 	import { research, chartUrl, amount, percent, coneHorizons } from './research.svelte.ts';
 	import { fmtCompact, fmtDateStr } from '#lib/format.ts';
 	import { useSmartMoneyPatternsBoard } from '#lib/hooks.svelte.ts';
-	import type { ResearchStock, ChartResearch } from '#lib/types.ts';
+	import type { ResearchStock, ChartResearch, IndicatorBar } from '#lib/types.ts';
+	import ChartInsight from './ChartInsight.svelte';
 	import Forecast from './Forecast.svelte';
 	import type { Layers } from './chart.ts';
 	let {
 		stock,
+		bar,
+		insightOpen = $bindable(),
 		layers = $bindable(),
 		selected = $bindable(),
 		horizon = $bindable(),
@@ -23,6 +27,8 @@
 		failed
 	}: {
 		stock?: ResearchStock;
+		bar: IndicatorBar;
+		insightOpen: boolean;
 		layers: Layers;
 		selected: string[];
 		horizon: number;
@@ -80,6 +86,7 @@
 	const compact = (v: number | null | undefined) =>
 		v == null ? '—' : fmtCompact(v).replace('.', ',');
 	function choose(i: number) {
+		insightOpen = false;
 		active = active === i ? -1 : i;
 		if (active >= 0) layers[modules[active].layer] = true;
 		search = '';
@@ -89,6 +96,29 @@
 {#snippet stat(label: string, value: string)}
 	<div class="row"><span>{label}</span><b>{value}</b></div>
 {/snippet}
+<button
+	class="module"
+	aria-expanded={insightOpen}
+	onclick={() => {
+		active = -1;
+		insightOpen = !insightOpen;
+	}}
+>
+	<BookOpen size={16} />Chart Insight<ChevronDown size={14} />
+</button>
+{#if insightOpen}
+	<div class="content">
+		{#if stock}
+			<ChartInsight {stock} {bar} {result} {failed} {horizon} />
+		{:else}
+			<p>
+				{lab.query.isLoading
+					? 'Memuat riset…'
+					: 'Insight menunggu harga dan sesi riset yang sesuai.'}
+			</p>
+		{/if}
+	</div>
+{/if}
 {#each modules as module, i (module.layer)}
 	{@const Icon = module.icon}
 	<button class="module" aria-expanded={active === i} onclick={() => choose(i)}>

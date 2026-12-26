@@ -187,7 +187,109 @@ test('chart mempertahankan penutupan dan Cone saat Open sesi terakhir kosong', a
 	await expect(page.getByText('Harga dan sesi riset belum cocok.', { exact: false })).toHaveCount(
 		0
 	);
+	await page.getByRole('button', { name: 'Chart Insight' }).click();
+	const insight = page.getByRole('region', { name: 'Chart Insight' });
+	await expect(insight).toContainText('Open tidak tersedia');
+	await expect(insight).toContainText('Data MA belum lengkap');
+	await expect(insight).toContainText('72,50');
+	await expect(insight).not.toContainText(/NaN|undefined/);
 	expect(errors).toEqual([]);
+});
+
+test('Chart Insight membaca penutupan, menjelaskan konflik dan mengikuti horizon', async ({
+	page
+}) => {
+	await page.goto('/chart/TEST');
+	await page.getByRole('button', { name: 'Chart Insight' }).click();
+	const insight = page.getByRole('region', { name: 'Chart Insight' });
+	await expect(insight.getByRole('button', { name: 'Ringkas' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(insight).toContainText('MA20 masih di bawah MA50');
+	await expect(insight).toContainText('3 dari 4 terpenuhi');
+	await expect(insight).toContainText('72,50');
+	await expect(insight).toContainText('85,00 (+13,33%)');
+	await expect(insight.getByText(/P50 adalah median/)).toBeHidden();
+	await insight.getByRole('button', { name: 'Belajar' }).click();
+	await expect(insight.getByText(/P50 adalah median/)).toBeVisible();
+	await expect(insight.getByText('Sweep bawah')).toBeVisible();
+	await expect(insight.getByText('Rp 500')).toBeVisible();
+	await expect(insight.getByText('5,00× / 10,00×')).toBeVisible();
+	await page.getByLabel('Sesi simulasi').selectOption('10');
+	await expect(insight).toContainText('Simulasi Cone · +10 sesi');
+	await expect(insight.locator('.bands')).toContainText('80,00');
+	await expect(insight.locator('.bands')).not.toContainText('72,50');
+	await page.getByRole('button', { name: 'Smart Money', exact: true }).click();
+	await expect(insight).toHaveCount(0);
+});
+
+test('Chart Insight memisahkan arus lengkap, data kosong dan simulasi dengan acuan berbeda', async ({
+	page
+}) => {
+	await page.route('**/api/chart-tools/*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: 'TEST',
+				date: day,
+				events: [{ date: '2026-12-17', label: 'Sweep atas', level: 78, side: -1, end: null }],
+				activity: Array.from({ length: 10 }, (_, i) => ({
+					date: '2026-12-' + String(i + 9).padStart(2, '0'),
+					net: i === 0 ? null : -100
+				})),
+				scenario: { entry_ref: 76, stop: 71, target: 86, rr: 2 },
+				projection: { base: 76, horizon: 5, bands: [[71], [76], [81]] }
+			}
+		})
+	);
+	await page.goto('/chart/TEST');
+	await page.getByRole('button', { name: 'Chart Insight' }).click();
+	const insight = page.getByRole('region', { name: 'Chart Insight' });
+	await insight.getByRole('button', { name: 'Belajar' }).click();
+	await expect(insight).toContainText('asing menjual bersih dalam 5 sesi');
+	await expect(insight).toContainText('3 dari 5 terpenuhi');
+	await expect(insight.getByText('Rp -500')).toBeVisible();
+	await expect(insight.locator('.pair').filter({ hasText: 'Net 10 sesi' })).toContainText('—');
+	await expect(insight).not.toContainText('Sweep atas');
+	await expect(insight).toContainText('Cone belum tersedia');
+	await expect(insight).not.toContainText('Target simulasi');
+});
+
+test('Chart Insight menahan riset jika penutupan berbeda', async ({ page }) => {
+	await page.goto('/chart/VALU');
+	await page.getByRole('button', { name: 'Chart Insight' }).click();
+	await expect(page.getByText('Insight menunggu harga dan sesi riset yang sesuai.')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Chart Insight' })).toHaveCount(0);
+});
+
+test('Chart Insight di ponsel bisa dibuka tanpa menyalakan overlay', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.addInitScript(() =>
+		localStorage.setItem('ml:studies', JSON.stringify({ cone: false, setup: false }))
+	);
+	let requests = 0;
+	page.on('request', (request) => {
+		if (request.url().includes('/api/chart-tools/')) requests++;
+	});
+	await page.goto('/chart/TEST');
+	await expect(page.locator('.canvas canvas').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Alat', exact: true }).click();
+	const toggle = page.getByRole('button', { name: 'Chart Insight' });
+	await expect(toggle).toBeVisible();
+	expect(requests).toBe(0);
+	await toggle.click();
+	const insight = page.getByRole('region', { name: 'Chart Insight' });
+	await expect(insight).toContainText('72,50');
+	expect(requests).toBe(1);
+	await insight.getByRole('button', { name: 'Belajar' }).click();
+	expect(await insight.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+	await expect(page.locator('.legend')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Opsi chart' }).click();
+	await expect(page.getByRole('button', { name: 'Cone', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 });
 
 test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) => {
@@ -545,6 +647,10 @@ test('hasil dari sesi lain tidak digambar di chart', async ({ page }) => {
 	await page.goto('/chart/TEST');
 	await expect(page.locator('.legend')).toContainText('Data indikator tidak tersedia');
 	await expect(page.locator('.legend')).not.toContainText('TP1');
+	await page.getByRole('button', { name: 'Chart Insight' }).click();
+	const insight = page.getByRole('region', { name: 'Chart Insight' });
+	await expect(insight).toContainText('simulasi belum tersedia');
+	await expect(insight).not.toContainText('Target simulasi');
 });
 test('sesi basi menahan hasil', async ({ page }) => {
 	await page.route('**/api/freshness', (route) =>
