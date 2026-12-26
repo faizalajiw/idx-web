@@ -36,11 +36,14 @@
 	} from './research.svelte.ts';
 	import { plot, type Options, type Layers } from './chart.ts';
 	import ChartLegend from './ChartLegend.svelte';
-	let { code, compact = false }: { code: string; compact?: boolean } = $props();
+	let {
+		code,
+		compact = false,
+		insightOpen = $bindable(false)
+	}: { code: string; compact?: boolean; insightOpen?: boolean } = $props();
 	const lab = research(),
 		tech = useTechnical(() => code);
 	let panel = $state(false),
-		insightOpen = $state(false),
 		more = $state(false),
 		full = $state(false),
 		drawing = $state(false),
@@ -123,7 +126,7 @@
 		}
 	});
 	onMount(() => {
-		panel = !compact && window.innerWidth >= 1050;
+		panel = insightOpen || (!compact && window.innerWidth >= 1050);
 		const update = () => (dark = !document.documentElement.classList.contains('light'));
 		const watcher = new MutationObserver(update);
 		watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -192,13 +195,17 @@
 			hovered = undefined;
 		};
 	});
+	function closePanel() {
+		panel = false;
+		insightOpen = false;
+	}
 	function keys(e: KeyboardEvent) {
 		if (document.querySelector('dialog[open],[role="dialog"]')) return;
 		if (e.key === 'Escape') {
 			if (more) more = false;
 			else if (drawing) drawing = false;
 			else if (full) full = false;
-			else panel = false;
+			else closePanel();
 		}
 		if (e.key === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target === document.body)
 			full = !full;
@@ -248,7 +255,8 @@
 				aria-pressed={panel}
 				onclick={() => {
 					more = false;
-					panel = !panel;
+					if (panel) closePanel();
+					else panel = true;
 				}}><PanelLeft size={15} />Alat</button
 			>
 			<button
@@ -360,7 +368,7 @@
 						bind:horizon
 						{result}
 						{failed}
-						close={() => (panel = false)}
+						close={closePanel}
 					/>
 				</aside>{/if}
 			<div class="graph">

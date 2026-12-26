@@ -256,6 +256,28 @@ test('Chart Insight memisahkan arus lengkap, data kosong dan simulasi dengan acu
 	await expect(insight).not.toContainText('Target simulasi');
 });
 
+test('Chart Insight tetap terbuka dan mengikuti emiten saat berganti chart', async ({ page }) => {
+	await page.route('**/api/market/leaders?*', (route) =>
+		route.fulfill({ headers, json: { date: day, rows: [universe[2]] } })
+	);
+	await page.goto('/chart/TEST');
+	const toggle = page.getByRole('button', { name: 'Chart Insight' });
+	const insight = page.getByRole('region', { name: 'Chart Insight' });
+	const zone = page
+		.getByRole('complementary', { name: 'Ringkasan pasar' })
+		.getByRole('link', { name: /ZONE/ });
+	await toggle.click();
+	await expect(insight).toContainText('TEST ·');
+	await zone.click();
+	await expect(page).toHaveURL(/\/chart\/ZONE$/);
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(insight).toContainText('ZONE ·');
+	await expect(insight).not.toContainText('TEST ·');
+	await page.getByRole('button', { name: 'Tutup alat' }).click();
+	await page.goBack();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('Chart Insight menahan riset jika penutupan berbeda', async ({ page }) => {
 	await page.goto('/chart/VALU');
 	await page.getByRole('button', { name: 'Chart Insight' }).click();
