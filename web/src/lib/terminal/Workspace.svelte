@@ -24,6 +24,7 @@
 	import type { IndicatorBar } from '#lib/types.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import Bookmark from './Bookmark.svelte';
+	import StockNote from './StockNote.svelte';
 	import Analysis from './Analysis.svelte';
 	import {
 		research,
@@ -226,6 +227,7 @@
 				>
 			</div>
 			<Bookmark {code} />
+			{#if !compact}<StockNote {code} />{/if}
 		</div>
 		{#if latest}
 			<div class="price ml-line">
@@ -479,6 +481,12 @@
 		max-width: 230px;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	.stock {
+		min-width: 0;
+	}
+	.stock > div {
+		min-width: 0;
 	}
 	h1,
 	h2 {

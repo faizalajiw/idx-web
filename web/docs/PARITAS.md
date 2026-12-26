@@ -35,3 +35,5 @@ bilah perintah atau navigasi bawah. Daftar panjang di panel pasar dan Alat
 bisa digulir terpisah. Tombol layar penuh memperluas chart hingga tepi layar.
 Pada layar sempit atau pendek, tombol Opsi chart membuka kontrol tambahan.
 Ticker disembunyikan jika tinggi layar tidak melebihi 540 px.
+Tombol Catatan di samping kode saham membuka satu catatan riset per emiten.
+Catatan disimpan di browser dan bisa dihapus dengan menyimpan kolom kosong.

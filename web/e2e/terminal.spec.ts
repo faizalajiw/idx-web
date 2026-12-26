@@ -651,6 +651,34 @@ test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar be
 	await fullscreen.click();
 	await fits();
 });
+test('Catatan saham tersimpan per emiten dan draf bisa dibuang', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/chart/TEST');
+	const open = page.getByRole('button', { name: 'Catatan', exact: true });
+	await open.click();
+	const draft = page.getByLabel('Catatan riset');
+	await draft.fill('Pantau volume saat menguji resistance.');
+	await page.getByRole('button', { name: 'Simpan catatan' }).click();
+	await expect(draft).toBeHidden();
+	await page.goto('/chart/ZONE');
+	await open.click();
+	await expect(draft).toHaveValue('');
+	await page.goto('/chart/TEST');
+	await open.click();
+	await expect(draft).toHaveValue('Pantau volume saat menguji resistance.');
+	await draft.fill('Draf baru');
+	await page.keyboard.press('Escape');
+	await expect(draft).toBeVisible();
+	await page.getByRole('button', { name: 'Buang perubahan' }).click();
+	await open.click();
+	await expect(draft).toHaveValue('Pantau volume saat menguji resistance.');
+	await draft.fill('');
+	await page.getByRole('button', { name: 'Simpan catatan' }).click();
+	await page.reload();
+	await open.click();
+	await expect(draft).toHaveValue('');
+});
+
 test('Replay Chart mengikuti sesi perdagangan tanpa membocorkan data penutupan berikutnya', async ({
 	page
 }) => {
