@@ -6,8 +6,9 @@
 | `/chart/[code]` | Grafik harian dan Market Labs Tools |
 | `/pantau` | Tambah, hapus, dan pantau saham |
 | `/academy` | Buku pedoman interaktif dengan pencarian topik, tautan dari alat chart, dan PDF |
+| `/fundamental/[code]` | Histori laporan keuangan per emiten melalui Chart atau pencarian. Data awal tersedia untuk BBCA. |
 
-Pencarian dan navigasi membuka keempat halaman tersebut. Sidebar menampilkan
+Sidebar menampilkan
 aktivitas pasar, arus asing, dan emiten terakhir dilihat. Daftar pantauan lengkap
 tersedia di halaman Watchlist.
 Data arus asing dimuat saat sidebar dibuka. Ticker tetap memperbarui ringkasan

@@ -227,7 +227,10 @@
 				>
 			</div>
 			<Bookmark {code} />
-			{#if !compact}<StockNote {code} />{/if}
+			{#if !compact}
+				<StockNote {code} />
+				<a class="ml-btn" href={'/fundamental/' + encodeURIComponent(code)}>Fundamental</a>
+			{/if}
 		</div>
 		{#if latest}
 			<div class="price ml-line">

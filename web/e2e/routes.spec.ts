@@ -35,3 +35,54 @@ test('Academy mencari bab dan menyediakan PDF', async ({ page, request }) => {
 	expect(pdf.ok()).toBeTruthy();
 	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
+
+test('Fundamental menampilkan laporan kumulatif dan sumber tiap periode', async ({ page }) => {
+	const filing = {
+		id: 1,
+		period_start: '2025-01-01',
+		period_end: '2025-12-31',
+		period_kind: 'annual',
+		scope: 'consolidated',
+		currency: 'IDR',
+		audit_status: 'audited',
+		published_at: '2026-01-27T16:59:59.999999Z',
+		publication_precision: 'date',
+		source: 'issuer',
+		source_url: 'https://example.com/annual.pdf',
+		facts: { total_assets: '1000000000000', net_income_attributable_to_parent: '50000000000' }
+	};
+	await page.route('**/api/stocks/BBCA/fundamentals', (route) =>
+		route.fulfill({
+			headers: { 'Access-Control-Allow-Origin': '*' },
+			json: {
+				code: 'BBCA',
+				filings: [
+					{
+						...filing,
+						id: 2,
+						period_start: '2026-01-01',
+						period_end: '2026-09-30',
+						period_kind: '9m',
+						audit_status: 'unaudited',
+						published_at: '2026-10-27T16:59:59.999999Z',
+						source_url: 'https://example.com/q3.pdf'
+					},
+					filing
+				]
+			}
+		})
+	);
+	await page.goto('/fundamental/BBCA');
+	await expect(page.getByRole('heading', { name: 'Fundamental BBCA' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Buka laporan 2025' })).toHaveAttribute(
+		'href',
+		filing.source_url
+	);
+	await page.getByRole('button', { name: 'Kuartalan', exact: true }).click();
+	await expect(page.getByRole('columnheader', { name: /Q3 2026.*9 bulan/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Buka laporan Q4 2025' })).toHaveAttribute(
+		'href',
+		filing.source_url
+	);
+	await expect(page.getByText('27 Jan 2026', { exact: true })).toBeVisible();
+});

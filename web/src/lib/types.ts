@@ -1668,3 +1668,22 @@ export interface JournalGateState {
 	gaps: JournalGap[];
 	note: string | null;
 }
+export interface FinancialFiling {
+	id: number;
+	period_start: string;
+	period_end: string;
+	period_kind: 'q1' | 'h1' | '9m' | 'annual';
+	scope: 'consolidated' | 'standalone';
+	currency: string;
+	audit_status: 'audited' | 'reviewed' | 'unaudited' | 'unknown';
+	published_at: string;
+	publication_precision: 'date' | 'timestamp';
+	source: 'idx' | 'issuer';
+	source_url: string;
+	facts: Record<string, string>;
+}
+
+export interface FinancialHistory {
+	code: string;
+	filings: FinancialFiling[];
+}

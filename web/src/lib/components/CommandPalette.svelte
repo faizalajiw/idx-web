@@ -31,7 +31,13 @@
 			keywords: 'grafik teknikal'
 		},
 		{ id: 'pantau', label: 'Watchlist', href: '/pantau', keywords: 'pantau' },
-		{ id: 'academy', label: 'Buku Pedoman', href: '/academy', keywords: 'academy belajar panduan' }
+		{ id: 'academy', label: 'Buku Pedoman', href: '/academy', keywords: 'academy belajar panduan' },
+		{
+			id: 'fundamental',
+			label: 'Fundamental BBCA',
+			href: '/fundamental/BBCA',
+			keywords: 'laporan keuangan'
+		}
 	]);
 
 	const STOCK_DEBOUNCE_MS = 250;
