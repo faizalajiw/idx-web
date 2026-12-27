@@ -540,7 +540,7 @@ test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) =>
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/');
 	const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
-	await expect(nav.getByRole('link')).toHaveText(['Screener', 'Chart', 'Watchlist']);
+	await expect(nav.getByRole('link')).toHaveText(['Screener', 'Chart', 'Watchlist', 'Academy']);
 	const sidebar = page.getByRole('complementary', { name: 'Ringkasan pasar' });
 	await expect(sidebar.getByRole('heading', { name: 'Aktivitas pasar' })).toBeVisible();
 	await expect(sidebar.getByRole('heading', { name: 'Watchlist' })).toHaveCount(0);

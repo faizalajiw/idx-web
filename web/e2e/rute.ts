@@ -1,1 +1,1 @@
-export const RUTE = ['/', '/chart/BBCA', '/pantau'] as const;
+export const RUTE = ['/', '/chart/BBCA', '/pantau', '/academy'] as const;

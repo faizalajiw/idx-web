@@ -30,7 +30,8 @@
 			href: chartUrl(lab.recent[0] ?? 'BBCA'),
 			keywords: 'grafik teknikal'
 		},
-		{ id: 'pantau', label: 'Watchlist', href: '/pantau', keywords: 'pantau' }
+		{ id: 'pantau', label: 'Watchlist', href: '/pantau', keywords: 'pantau' },
+		{ id: 'academy', label: 'Buku Pedoman', href: '/academy', keywords: 'academy belajar panduan' }
 	]);
 
 	const STOCK_DEBOUNCE_MS = 250;

@@ -1,0 +1,176 @@
+{
+	"title": "Buku Pedoman Market Labs",
+	"edition": "Edisi 1 · Desember 2026",
+	"intro": "Panduan membaca Screener, Chart, Watchlist, dan hasil riset kuantitatif Market Labs.",
+	"fibonacciExample": [
+		{ "label": "Swing high", "price": "Rp1.200", "level": 100 },
+		{ "label": "Batas atas zona", "price": "Rp1.014,60", "level": 38.2 },
+		{ "label": "Harga simulasi", "price": "Rp1.000", "level": 33.33 },
+		{ "label": "Batas bawah zona", "price": "Rp964,20", "level": 21.4 },
+		{ "label": "Swing low", "price": "Rp900", "level": 0 }
+	],
+	"chapters": [
+		{
+			"id": "mulai",
+			"title": "Memulai riset di Market Labs",
+			"concept": "Gunakan Screener untuk mencari kandidat, Chart untuk membaca konteks harga, dan Watchlist untuk menyimpan emiten yang ingin diperiksa lagi.",
+			"use": "Mulai dari tanggal penutupan yang terlihat di Screener. Buka kandidat lewat kode saham, cek apakah chart memakai sesi yang sama, lalu simpan alasan pantauan di catatan Chart. Gunakan Watchlist untuk meninjau perubahan dan alert yang tersedia.",
+			"example": "Jika Screener memakai penutupan 23 Desember dan chart masih menampilkan 22 Desember, tunggu sampai sumber yang relevan selaras. Catat tanggal sebelum membandingkan angka."
+		},
+		{
+			"id": "fundamental",
+			"title": "Membaca laporan keuangan",
+			"concept": "Laporan laba rugi menunjukkan hasil usaha selama periode. Neraca menunjukkan posisi aset, liabilitas, dan ekuitas pada satu tanggal. Laporan arus kas menunjukkan kas operasi, investasi, dan pendanaan.",
+			"use": "Ambil dokumen dari IDX atau situs resmi emiten. Catat periode, tanggal publikasi, satuan, mata uang, dan apakah laporan konsolidasian. Bandingkan kuartal dengan kuartal yang sama tahun sebelumnya. Cek apakah angka interim kumulatif sebelum menghitung kuartal tunggal.",
+			"example": "Laba naik dari Rp100 miliar menjadi Rp120 miliar, sementara arus kas operasi turun dari Rp90 miliar menjadi Rp50 miliar. Periksa piutang, persediaan, dan catatan arus kas sebelum menarik kesimpulan."
+		},
+		{
+			"id": "screener",
+			"title": "Menyaring dan menyimpan kandidat",
+			"concept": "Tab Valuasi Murah mengelompokkan emiten berdasarkan pembanding industri. Zona Fibonacci berfokus pada posisi harga. Valuasi + Fibonacci menampilkan irisan kedua kriteria.",
+			"use": "Pilih sektor, cek tanggal fundamental, lalu lihat kolom Diskon, ROE, dan Jarak. Buka chart kandidat yang informasinya lengkap. Simpan ke Watchlist agar bisa dibandingkan di sesi berikutnya. Ketiadaan median berarti pembanding belum tersedia.",
+			"example": "Jika sebuah saham murah tetapi belum berada di zona Fib, catat alasan pantau terpisah. Tab gabungan mungkin tidak menampilkannya."
+		},
+		{
+			"id": "valuasi",
+			"title": "PER, PBV, dan ROE",
+			"concept": "PER = harga ÷ laba per saham. PBV = harga ÷ nilai buku per saham. ROE = laba bersih ÷ ekuitas yang digunakan sebagai pembagi. Screener membandingkan PER atau PBV dengan median kelompok industri yang tersedia.",
+			"use": "Cek rasio yang tampil pada baris emiten. Periksa laba sekali jalan, ekuitas, dan waktu publikasi laporan. PER dengan laba nol atau negatif kehilangan makna sebagai ukuran murah yang sederhana. ROE tinggi perlu dibaca bersama tingkat utang.",
+			"example": "PER 8× dibanding median industri 12× memberi diskon relatif (1 − 8/12) × 100% = 33,3%. Angka itu selisih multiple dan tidak menentukan target kenaikan harga."
+		},
+		{
+			"id": "candle",
+			"title": "Candlestick dan volume",
+			"concept": "Candle membawa open, high, low, dan close. Badan candle menunjukkan selisih open dan close. Sumbu merekam harga ekstrem. Volume menunjukkan aktivitas yang tercatat selama sesi.",
+			"use": "Cocokkan penutupan dengan rentang candle dan volume dengan beberapa sesi sebelumnya. Penutupan dekat high setelah pengujian level menunjukkan pemulihan dalam sesi itu. Periksa sesi berikutnya sebelum menyimpulkan kelanjutan tren.",
+			"example": "Jika open kosong tetapi close valid, marker penutupan masih bisa ditampilkan. Tanpa open, badan candle dan pola yang bergantung padanya belum bisa dibaca."
+		},
+		{
+			"id": "ma-rsi-atr",
+			"title": "Moving Average, RSI, dan ATR",
+			"concept": "SMA N adalah rata-rata N harga penutupan. RSI = 100 − 100/(1 + RS), dengan RS berupa rasio rata-rata kenaikan terhadap penurunan yang dihaluskan. ATR merata-ratakan true range, yaitu nilai terbesar dari high − low, |high − close sebelumnya|, dan |low − close sebelumnya|.",
+			"use": "Gunakan MA untuk arah tren, RSI untuk momentum, dan ATR untuk besarnya pergerakan. RSI dapat menetap di area ekstrem saat tren kuat. ATR naik menunjukkan rentang makin lebar, sedangkan arah harus dibaca dari harga.",
+			"example": "Harga Rp1.000 dengan ATR Rp40 berarti ATR sekitar 4% dari harga. Jika RSI naik dari 26 ke 34, cek apakah penutupan juga mulai pulih."
+		},
+		{
+			"id": "fibonacci",
+			"title": "Fibonacci Retracement",
+			"concept": "Pada swing naik, level retracement = swing high − rasio × (swing high − swing low). Screener memakai zona 61,8–78,6% dengan pencarian swing pada 90 sesi. Pengaturan chart dapat berbeda.",
+			"use": "Cocokkan tanggal titik swing dan batas zona sebelum membaca posisi harga. Pivot perlu candle sesudahnya agar terkonfirmasi. Swing yang belum memenuhi aturan bisa membuat zona kosong.",
+			"example": "Swing dari Rp900 ke Rp1.200 menghasilkan zona Rp964,20–Rp1.014,60. Harga Rp1.000 ada di dalam zona, sehingga masuk akal untuk mengecek reaksi harga, volume, dan valuasi."
+		},
+		{
+			"id": "support",
+			"title": "Support, resistance, dan bottom",
+			"concept": "Support adalah area yang sebelumnya menahan penurunan. Resistance adalah area yang sebelumnya menahan kenaikan. Bottoming mengacu pada tanda tekanan jual melemah, misalnya setelah harga menguji area bawah dan momentum mulai pulih.",
+			"use": "Pada studi Market Labs, zona berpusat pada median swing low yang berdekatan dengan lebar ±0,5 ATR. Jarak rebound dihitung dari batas atas zona dalam satuan ATR. Gunakan ≤1 ATR untuk pantauan dan >2 ATR untuk menandai harga yang sudah jauh.",
+			"example": "Backtest 10 sesi mencatat median −1,56% pada rebound ≤1 ATR, dibanding −4,61% pada rebound >2 ATR. Hasil studi mendukung penggunaan sebagai konteks pantauan. Chart tidak menampilkan skor Bottom dari studi ini."
+		},
+		{
+			"id": "arus-asing",
+			"title": "Smart Money dan arus asing",
+			"concept": "Net foreign adalah pembelian asing dikurangi penjualan asing. Gunakan satuan yang ditampilkan karena data bisa berupa lembar atau nilai rupiah. Smart Money menampilkan agregat harian.",
+			"use": "Lihat rangkaian beberapa sesi dan bandingkan terhadap likuiditas saham. Net buy positif ketika harga mendatar bisa jadi alasan untuk memantau. Agregat harian tidak mengidentifikasi pihak tertentu atau niat transaksinya.",
+			"example": "Pembelian asing Rp30 miliar dan penjualan Rp22 miliar menghasilkan net buy Rp8 miliar. Periksa apakah arus positif berulang dan apakah harga merespons."
+		},
+		{
+			"id": "detector",
+			"title": "Market Labs Detector dan Radar",
+			"concept": "ML Detector menandai kandidat sweep dan false breakout dari 30 sesi terakhir. Predictive Market Radar merangkum pola yang terdeteksi di pasar pada sesi EOD.",
+			"use": "Buka Alat, pilih ML Detector, lalu baca marker pada candle dan level yang diuji. Di Radar, pilih pola dan periksa tanggal daftar sebelum membuka emiten. Untuk kandidat sweep bawah, lihat apakah harga sempat lewat level lalu kembali menutup di atasnya.",
+			"example": "Perhatikan pantulan yang kembali melemah di sesi berikutnya. Marker mendeskripsikan pola harga yang teramati dan levelnya bisa gagal bertahan."
+		},
+		{
+			"id": "transaksi",
+			"title": "Transaction Intelligence",
+			"concept": "Modul merangkum agregat transaksi harian dan menandai lonjakan nilai pada chart. Nilai transaksi mengukur aktivitas dalam rupiah. Volume mengukur jumlah saham.",
+			"use": "Bandingkan lonjakan dengan arah penutupan dan arus asing di sesi yang sama. Label harian mendeteksi aktivitas yang menonjol. Data itu tidak mengurai ukuran atau pelaku setiap order.",
+			"example": "Nilai transaksi tinggi pada hari breakdown bisa menandakan aktivitas jual yang besar. Lihat posisi close dan kelanjutan harga sebelum menganggap terjadi akumulasi."
+		},
+		{
+			"id": "cone",
+			"title": "Predictive Intelligence dan Cone",
+			"concept": "Cone menunjukkan kuantil hasil simulasi sampai horizon yang dipilih. P10 adalah skenario bawah, P50 median, dan P90 skenario atas. Market Labs default +5 sesi dan menyediakan +10 sesi.",
+			"use": "Baca tiga nilai pada horizon yang sama. Banding yang melebar menunjukkan lebih banyak sebaran dalam simulasi. Jika aplikasi menyembunyikan riset karena sesi atau harga berbeda, cek tanggal chart dan sumbernya. Jangan baca kuantil lama sebagai proyeksi sesi baru.",
+			"example": "P10 Rp950, P50 Rp1.020, dan P90 Rp1.100 adalah contoh distribusi simulasi. Harga aktual bisa di luar rentang. Entry, TP1, dan SL pada Auto Setup juga berupa level simulasi."
+		},
+		{
+			"id": "confluence",
+			"title": "Confluence dan Chart Insight",
+			"concept": "ML Confluence di panel chart menampilkan saham yang memenuhi semua syarat yang dipilih. Chart Insight menyusun ringkasan dari data dan aturan yang tersedia. Studi Confluence ≥70 di scheduler merupakan pemantauan prospektif terpisah.",
+			"use": "Pilih syarat di panel Alat dan cek tiap komponen pada chart. Jika suatu data masih menunggu sesi yang cocok, tunggu sebelum membandingkan. Baca penjelasan Chart Insight dan telusuri indikator sumbernya.",
+			"example": "Harga bisa murah, masuk zona Fib, dan tetap berada dalam tren turun. Catat temuan yang searah serta kondisi yang melemahkan skenario."
+		},
+		{
+			"id": "momentum",
+			"title": "Relative Strength dan Risk-Adjusted Momentum",
+			"concept": "Studi RS memberi bobot 20/40/40 pada return relatif 20/60/120 sesi. Pengurangan return IHSG memiliki nilai sama untuk seluruh saham pada satu tanggal, sehingga urutan lintas saham tetap sama. Risk-Adjusted Momentum = return 60 sesi ÷ simpangan baku return harian 60 sesi.",
+			"use": "Studi Sea One menyimpan 10% teratas dari emiten dengan histori dan likuiditas yang memenuhi syarat. Return dan volatilitas dibaca bersamaan. Perangkingan ini dipantau lewat snapshot closing.",
+			"example": "Pada return 60 sesi 20% dan volatilitas harian 2%, skornya 10. Dengan return 15% dan volatilitas 1%, skornya 15. Angka skor dipakai untuk urutan kandidat."
+		},
+		{
+			"id": "ihsg",
+			"title": "Membaca kondisi IHSG",
+			"concept": "MA50 IHSG adalah rata-rata 50 penutupan indeks. Simulasi Risk-Adjusted Momentum mengizinkan entry ketika IHSG menutup di atas MA50. Saat kondisi gagal, hasil keranjang tetap dicatat dan modal simulasi dengan filter berada di kas.",
+			"use": "Baca status berdasarkan sesi penutupan, lalu cek hasil tanpa filter dan dengan filter pada horizon yang sama. Uji terhadap beberapa periode dan catat berapa banyak tanggal yang dilewatkan.",
+			"example": "Di backtest 10 sesi, rata-rata setelah biaya naik dari +0,61% menjadi +1,39% dengan MA50. Filter mengizinkan 45 dari 76 tanggal. Ini hasil histori penelitian Market Labs."
+		},
+		{
+			"id": "risiko",
+			"title": "Risiko dan ukuran posisi",
+			"concept": "Untuk posisi beli, risiko per saham = harga beli setelah biaya − hasil jual di stop setelah biaya. Estimasi jumlah saham = anggaran risiko ÷ risiko per saham. Periksa juga dana tersedia, lalu bulatkan ke bawah dalam lot.",
+			"use": "Tentukan anggaran risiko sendiri. Estimasikan risiko dan potensi hasil setelah biaya, cek likuiditas, lalu tulis di catatan. IDX memakai 100 saham per lot di pasar reguler. Harga eksekusi stop bisa meleset ketika terjadi gap atau pesanan tidak langsung terisi.",
+			"example": "Dengan anggaran risiko Rp100.000 dan estimasi risiko Rp55 per saham, batas dari risiko sekitar 1.818 saham, dibulatkan menjadi 18 lot. Modal tersedia bisa menurunkan jumlahnya."
+		},
+		{
+			"id": "alur-moderat",
+			"title": "Alur riset untuk trader moderat",
+			"concept": "Mulai dari kondisi IHSG dan likuiditas. Pilih alasan pantau dari Screener, tinjau fundamental, lalu ukur apakah area entry masuk akal terhadap support, resistance, dan batas rugi.",
+			"use": "Catat tanggal, pemicu, area batal, target, dan ukuran yang terjangkau. Jika data belum lengkap atau harga sudah jauh dari rencana, pertahankan kandidat di Watchlist. Gunakan alert yang tersedia untuk meninjau ulang ketika kondisi berubah.",
+			"example": "Catatan singkat dapat berisi alasan pantau, level yang ditunggu, dan kondisi yang membuat rencana batal. Ulangi pemeriksaan setelah closing berikutnya."
+		},
+		{
+			"id": "studi-kasus",
+			"title": "Latihan membaca satu emiten IDX",
+			"concept": "Buka BBCA di Chart sebagai latihan navigasi. Catat EOD, MA, area Fib jika tersedia, dan kondisi arus asing. Cocokkan dengan tanggal laporan keuangan terakhir dari sumber resmi.",
+			"use": "Gunakan Replay untuk mengamati histori beberapa sesi secara bertahap. Tulis dugaan sebelum maju sesi. Hindari memakai indikator yang merangkum data setelah tanggal yang sedang direplay.",
+			"example": "Contoh simulasi tanpa kutipan harga BBCA: entry Rp1.000, area batal Rp950, resistance Rp1.100. Potensi bruto Rp100 dibanding risiko Rp50 per saham memberi rasio 2:1 sebelum biaya dan slippage."
+		},
+		{
+			"id": "backtest",
+			"title": "Membaca hasil backtest",
+			"concept": "Bandingkan jumlah sampel, rata-rata, median, win rate, profit factor, dan drawdown. Profit factor adalah total keuntungan dibagi total kerugian absolut. Drawdown mengukur penurunan dari puncak nilai portofolio.",
+			"use": "Periksa harga entry, biaya, slippage, aksi korporasi, dan apakah sinyal hanya memakai informasi yang tersedia saat itu. Pisahkan hasil antarperiode, catat sampel yang tumpang tindih, lalu cek pemantauan prospektif.",
+			"example": "Rata-rata positif dengan median negatif dapat dipengaruhi beberapa hasil besar. Periksa periode terbaru serta penurunan sebelum menilai konsistensi strategi."
+		},
+		{
+			"id": "glosarium",
+			"title": "Glosarium",
+			"concept": "EOD adalah data akhir hari bursa. TTM berarti dua belas bulan terakhir. YoY membandingkan dengan periode yang sama setahun lalu. Likuiditas berkaitan dengan kemudahan bertransaksi tanpa banyak menggeser harga.",
+			"use": "Slippage adalah selisih antara harga eksekusi dan harga yang diasumsikan. MAE adalah penurunan terburuk dari titik entry selama periode pengamatan. Pivot adalah titik balik lokal yang memenuhi aturan konfirmasi.",
+			"example": "Lookahead bias terjadi ketika simulasi memakai informasi yang baru tersedia setelah tanggal sinyal. Data point-in-time bertujuan membatasi informasi pada yang tersedia saat keputusan."
+		}
+	],
+	"sources": [
+		{
+			"label": "IDX · Mekanisme dan jam perdagangan",
+			"url": "https://www.idx.co.id/id/produk/mekanisme-dan-jam-perdagangan"
+		},
+		{
+			"label": "Fidelity · Average True Range",
+			"url": "https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/atr"
+		},
+		{
+			"label": "Fidelity · Relative Strength Index",
+			"url": "https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/RSI"
+		},
+		{
+			"label": "Investor.gov · Stop dan stop-limit order",
+			"url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15"
+		},
+		{
+			"label": "CME Group · Proper position size",
+			"url": "https://www.cmegroup.com/education/courses/trade-and-risk-management/proper-position-size"
+		}
+	]
+}

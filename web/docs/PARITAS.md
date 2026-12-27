@@ -5,8 +5,9 @@
 | `/` | Screener valuasi dan Fibonacci |
 | `/chart/[code]` | Grafik harian dan Market Labs Tools |
 | `/pantau` | Tambah, hapus, dan pantau saham |
+| `/academy` | Buku pedoman interaktif dengan pencarian topik, tautan dari alat chart, dan PDF |
 
-Pencarian dan navigasi membuka tiga halaman tersebut. Sidebar menampilkan
+Pencarian dan navigasi membuka keempat halaman tersebut. Sidebar menampilkan
 aktivitas pasar, arus asing, dan emiten terakhir dilihat. Daftar pantauan lengkap
 tersedia di halaman Watchlist.
 Data arus asing dimuat saat sidebar dibuka. Ticker tetap memperbarui ringkasan

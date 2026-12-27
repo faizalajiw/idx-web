@@ -7,6 +7,7 @@
 		Search,
 		Settings2,
 		Bookmark,
+		BookOpen,
 		ChartCandlestick,
 		ScanSearch,
 		Terminal,
@@ -32,7 +33,8 @@
 	const links = $derived([
 		['Screener', '/', ScanSearch],
 		['Chart', chart, ChartCandlestick],
-		['Watchlist', '/pantau', Bookmark]
+		['Watchlist', '/pantau', Bookmark],
+		['Academy', '/academy', BookOpen]
 	] as const);
 	let collapsed = $state(read('collapsed', false)),
 		width = $state(read('rail', 262)),

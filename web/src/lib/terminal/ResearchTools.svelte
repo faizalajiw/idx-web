@@ -44,6 +44,14 @@
 		{ label: 'ML Confluence', icon: ListChecks, layer: 'confluence' },
 		{ label: 'Predictive Intelligence', icon: ChartSpline, layer: 'cone' }
 	] as const;
+	const guideTopics = {
+		detector: 'detector',
+		flow: 'arus-asing',
+		transactions: 'transaksi',
+		radar: 'detector',
+		confluence: 'confluence',
+		cone: 'cone'
+	};
 	let active = $state(-1),
 		pattern = $state('Sweep bawah'),
 		search = $state('');
@@ -108,6 +116,7 @@
 </button>
 {#if insightOpen}
 	<div class="content">
+		<a class="ml-btn" href="/academy#confluence">Pelajari Chart Insight</a>
 		{#if stock}
 			<ChartInsight {stock} {bar} {result} {failed} {horizon} />
 		{:else}
@@ -128,6 +137,7 @@
 	</button>
 	{#if active === i}
 		<div class="content">
+			<a class="ml-btn" href={'/academy#' + guideTopics[module.layer]}>Pelajari {module.label}</a>
 			<label><input type="checkbox" bind:checked={layers[module.layer]} />Tampilkan di chart</label>
 			{#if i === 3 || i === 4}
 				{#if i === 3}
