@@ -651,6 +651,46 @@ test('chart mengisi layar tanpa menggulir halaman saat panel dan ukuran layar be
 	await fullscreen.click();
 	await fits();
 });
+test('Bandingkan saham memakai tanggal bersama dan baru memuat emiten saat diminta', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	let compareRequests = 0;
+	await page.route('**/api/stocks/ZONE/technical', (route) => {
+		compareRequests++;
+		return route.fulfill({
+			headers,
+			json: {
+				code: 'ZONE',
+				bars: [
+					{ date: '2026-11-30', close: 999 },
+					{ date: '2026-12-17', close: 150 },
+					{ date: day, close: 180 },
+					{ date: '2026-12-21', close: 999 }
+				]
+			}
+		});
+	});
+	await page.goto('/chart/TEST');
+	await page.getByRole('button', { name: 'Opsi chart' }).click();
+	await page.getByRole('button', { name: 'Bandingkan saham', exact: true }).click();
+	const compare = page.getByRole('dialog', { name: 'Bandingkan saham' });
+	await expect(compare).toBeVisible();
+	expect(compareRequests).toBe(0);
+	await compare.getByLabel('Emiten pembanding').fill('TEST');
+	await expect(compare.getByRole('button', { name: 'Bandingkan', exact: true })).toBeDisabled();
+	await compare.getByLabel('Emiten pembanding').fill('zone');
+	await compare.getByRole('button', { name: 'Bandingkan', exact: true }).click();
+	await expect(compare.getByLabel('Ringkasan perbandingan')).toContainText('ZONE +20,00%');
+	await expect(compare).toContainText('17 Des 2026 – 18 Des 2026 · 2 sesi bersama');
+	await expect(compare.locator('canvas').first()).toBeVisible();
+	expect(await compare.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	expect(compareRequests).toBe(1);
+	await compare.getByRole('button', { name: 'Tutup perbandingan' }).click();
+	await expect(compare).toHaveCount(0);
+	await expect(page.locator('.legend')).toContainText('Simulasi +5 sesi');
+});
+
 test('Catatan saham tersimpan per emiten dan draf bisa dibuang', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/chart/TEST');

@@ -39,3 +39,6 @@ Pada layar sempit atau pendek, tombol Opsi chart membuka kontrol tambahan.
 Ticker disembunyikan jika tinggi layar tidak melebihi 540 px.
 Tombol Catatan di samping kode saham membuka satu catatan riset per emiten.
 Catatan disimpan di browser dan bisa dihapus dengan menyimpan kolom kosong.
+Kontrol Bandingkan menampilkan perubahan harga penutupan dua emiten di sesi
+yang tersedia untuk keduanya. Grafik dimulai dari 0% pada tanggal awal
+rentang terpilih.

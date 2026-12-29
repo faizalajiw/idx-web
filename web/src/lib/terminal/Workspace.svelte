@@ -6,6 +6,7 @@
 		ChartCandlestick,
 		ChartLine,
 		ChartSpline,
+		GitCompareArrows,
 		SlidersHorizontal,
 		Zap,
 		PanelLeft,
@@ -39,6 +40,7 @@
 	import { plot, type Options, type Layers } from './chart.ts';
 	import ChartLegend from './ChartLegend.svelte';
 	import Replay from './Replay.svelte';
+	import StockComparison from './StockComparison.svelte';
 	let {
 		code,
 		compact = false,
@@ -56,6 +58,7 @@
 		node = $state<HTMLDivElement>(),
 		canvas = $state<ReturnType<typeof plot>>();
 	let replay = $state.raw<IndicatorBar[]>();
+	let comparisonOpen = $state(false);
 	let options = $state<Options>({
 		...{ fib: true, sr: false, ma: true, rsi: true, volume: true, line: false, sessions: 120 },
 		...read<Partial<Options>>('chart', {})
@@ -302,6 +305,14 @@
 				<SlidersHorizontal size={16} />
 			</button>
 			<div class="extras" class:open={more}>
+				{#if !compact}
+					<button
+						class="ml-btn"
+						aria-label="Bandingkan saham"
+						aria-haspopup="dialog"
+						onclick={() => (comparisonOpen = true)}><GitCompareArrows size={15} />Bandingkan</button
+					>
+				{/if}
 				<button
 					class="ml-btn"
 					aria-pressed={layers.cone}
@@ -445,6 +456,9 @@
 </div>
 {#if replay}
 	<Replay {code} history={replay} {options} close={() => (replay = undefined)} />
+{/if}
+{#if comparisonOpen}
+	<StockComparison {code} {bars} close={() => (comparisonOpen = false)} />
 {/if}
 
 <style>
