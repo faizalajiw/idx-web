@@ -28,14 +28,17 @@
 	} from '#lib/terminal/research.svelte.ts';
 	import FibSettings from '#lib/terminal/FibSettings.svelte';
 	import Bookmark from '#lib/terminal/Bookmark.svelte';
+	import TopPicksTrial from '#lib/terminal/TopPicksTrial.svelte';
 	const lab = research();
 	const data = $derived(lab.query.data);
+	const topPicksTab = 5;
 	const tabs = [
 		'Semua Saham',
 		'Valuasi Murah',
 		'Zona Fibonacci',
 		'Valuasi + Fibonacci',
-		'Watchlist'
+		'Watchlist',
+		'Top Picks · Uji Coba'
 	];
 	const columns = {
 		code: 'Emiten',
@@ -99,7 +102,7 @@
 	);
 	const active = $derived(Object.values(filter).filter((v) => v !== '' && v != null).length);
 	const matching = $derived.by(() => {
-		if (!lab.ready) return [];
+		if (tab === topPicksTab || !lab.ready) return [];
 		const target = q.trim().toLowerCase();
 		return lab.stocks
 			.filter((r) => {
@@ -193,34 +196,36 @@
 <section class="ml-panel screen">
 	<div class="titlebar">
 		<h1 class="ml-line"><ScanSearch size={19} class="mint" />Screener Saham</h1>
-		{#if data?.price_date}<span class="text-muted">Penutupan {fmtDateStr(data.price_date)}</span
-			>{/if}
-		<button
-			class="ml-icon"
-			aria-label="Cara penyaringan"
-			title="Cara penyaringan"
-			onclick={() => method.showModal()}><Info size={16} /></button
-		>
-		<div class="tools">
-			<label class="ml-line ml-input"
-				><Search size={15} /><input
-					type="search"
-					placeholder="Cari di hasil"
-					aria-label="Cari di hasil"
-					bind:value={q}
-					oninput={() => (offset = 0)}
-				/></label
-			>
-			<button class="ml-btn" onclick={() => filters.showModal()}
-				><SlidersHorizontal size={15} />Filter {active || ''}</button
-			>
+		{#if tab !== topPicksTab}
+			{#if data?.price_date}<span class="text-muted">Penutupan {fmtDateStr(data.price_date)}</span
+				>{/if}
 			<button
-				class="ml-btn col-btn"
-				aria-label="Pilih kolom"
-				title="Pilih kolom"
-				onclick={() => chooser.showModal()}><Columns3 size={15} /></button
+				class="ml-icon"
+				aria-label="Cara penyaringan"
+				title="Cara penyaringan"
+				onclick={() => method.showModal()}><Info size={16} /></button
 			>
-		</div>
+			<div class="tools">
+				<label class="ml-line ml-input"
+					><Search size={15} /><input
+						type="search"
+						placeholder="Cari di hasil"
+						aria-label="Cari di hasil"
+						bind:value={q}
+						oninput={() => (offset = 0)}
+					/></label
+				>
+				<button class="ml-btn" onclick={() => filters.showModal()}
+					><SlidersHorizontal size={15} />Filter {active || ''}</button
+				>
+				<button
+					class="ml-btn col-btn"
+					aria-label="Pilih kolom"
+					title="Pilih kolom"
+					onclick={() => chooser.showModal()}><Columns3 size={15} /></button
+				>
+			</div>
+		{/if}
 	</div>
 	<div class="controls">
 		<div class="ml-tabs">
@@ -239,34 +244,39 @@
 			onchange={() => (offset = 0)}
 			>{#each tabs as label, i (label)}<option value={i}>{label}</option>{/each}</select
 		>
-		<select
-			class="ml-select"
-			aria-label="Sektor"
-			bind:value={filter.sector}
-			onchange={() => {
-				filter.industry = '';
-				offset = 0;
-			}}
-		>
-			<option value="">Semua sektor</option>{#each data?.sectors ?? [] as s (s)}<option>{s}</option
-				>{/each}</select
-		>
-		{#if active || q}<button class="mint" onclick={reset}>Reset</button>{/if}
-		<div class="small ml-line">
+		{#if tab !== topPicksTab}
 			<select
 				class="ml-select"
-				aria-label="Urutkan"
-				bind:value={sort}
-				onchange={() => (offset = 0)}
+				aria-label="Sektor"
+				bind:value={filter.sector}
+				onchange={() => {
+					filter.industry = '';
+					offset = 0;
+				}}
 			>
-				{#each keys as k (k)}<option value={k}>Urutkan · {columns[k]}</option>{/each}
-			</select>
-			<button class="ml-btn" aria-label="Balik urutan" onclick={() => sortBy(sort)}
-				>{#if asc}<ArrowUp size={15} />{:else}<ArrowDown size={15} />{/if}</button
+				<option value="">Semua sektor</option>{#each data?.sectors ?? [] as s (s)}<option
+						>{s}</option
+					>{/each}</select
 			>
-		</div>
+			{#if active || q}<button class="mint" onclick={reset}>Reset</button>{/if}
+			<div class="small ml-line">
+				<select
+					class="ml-select"
+					aria-label="Urutkan"
+					bind:value={sort}
+					onchange={() => (offset = 0)}
+				>
+					{#each keys as k (k)}<option value={k}>Urutkan · {columns[k]}</option>{/each}
+				</select>
+				<button class="ml-btn" aria-label="Balik urutan" onclick={() => sortBy(sort)}
+					>{#if asc}<ArrowUp size={15} />{:else}<ArrowDown size={15} />{/if}</button
+				>
+			</div>
+		{/if}
 	</div>
-	{#if lab.query.error || lab.fresh.error}
+	{#if tab === topPicksTab}
+		<TopPicksTrial />
+	{:else if lab.query.error || lab.fresh.error}
 		<p role="alert" class="ml-empty">
 			Data sesi belum bisa diverifikasi. <button
 				class="mint"
@@ -415,7 +425,10 @@
 				</div>{/if}
 		{/if}{/if}
 </section>
-{#if focus && lab.ready && !lab.query.error}<div class="preview" bind:this={preview}>
+{#if tab !== topPicksTab && focus && lab.ready && !lab.query.error}<div
+		class="preview"
+		bind:this={preview}
+	>
 		{#await import('#lib/terminal/Workspace.svelte')}
 			<p class="ml-empty" role="status">Memuat pratinjau {focus.code}…</p>
 		{:then { default: Workspace }}
