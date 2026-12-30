@@ -62,3 +62,27 @@ export async function removeFromWatchlist(code: string): Promise<WatchlistRow[]>
 	if (!res.ok) throw await parseError(res);
 	return res.json() as Promise<WatchlistRow[]>;
 }
+
+export type WatchlistPriceRule = { level: number; direction: 'above' | 'below' };
+
+export function getWatchlistPriceRules(signal?: AbortSignal) {
+	return get<Record<string, WatchlistPriceRule>>('/api/watchlist/alerts', signal);
+}
+
+export async function setWatchlistPriceRule(
+	code: string,
+	rule?: WatchlistPriceRule
+): Promise<void> {
+	const path = `/api/watchlist/alerts/${encodeURIComponent(code)}`;
+	const res = await fetch(
+		`${API_BASE}${path}`,
+		rule
+			? {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(rule)
+				}
+			: { method: 'DELETE' }
+	);
+	if (!res.ok) throw await parseError(res);
+}

@@ -1,22 +1,36 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import {
+		getWatchlistPriceRules,
+		setWatchlistPriceRule,
+		type WatchlistPriceRule
+	} from '#lib/api.ts';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import type { ResearchStock } from '#lib/types.ts';
-	import { chartUrl, read, research, save } from './research.svelte.ts';
+	import { chartUrl, research } from './research.svelte.ts';
 
-	type Direction = 'above' | 'below';
-	type PriceRule = { level: number; direction: Direction };
-	const key = 'watchlist-price-alerts';
+	type Direction = WatchlistPriceRule['direction'];
 	let { codes }: { codes: string[] } = $props();
 	const lab = research();
 
-	let rules = $state<Record<string, PriceRule>>({});
+	let rules = $state<Record<string, WatchlistPriceRule>>({});
 	let selected = $state('');
 	let level = $state<number | undefined>();
 	let direction = $state<Direction>('above');
 	let message = $state('');
+	let loaded = $state(false);
+	let saving = $state(false);
 	onMount(() => {
-		rules = read(key, {});
+		const controller = new AbortController();
+		void getWatchlistPriceRules(controller.signal)
+			.then((data) => {
+				rules = data;
+				loaded = true;
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) message = 'Batas harga gagal dimuat. Buka ulang panel.';
+			});
+		return () => controller.abort();
 	});
 
 	const symbols = $derived([...new Set(codes)].sort());
@@ -39,7 +53,7 @@
 	);
 	const price = (value: number) => fmtNum(value, Number.isInteger(value) ? 0 : 2);
 
-	function signals(stock: ResearchStock, rule?: PriceRule): string[] {
+	function signals(stock: ResearchStock, rule?: WatchlistPriceRule): string[] {
 		const labels: string[] = [];
 		const { close, change, fib_low: low, fib_high: high, tags = [] } = stock;
 		const previous = change == null ? null : close - change;
@@ -70,18 +84,25 @@
 		message = '';
 	}
 
-	function update(remove = false) {
-		if (!symbols.includes(selected) || (!remove && !valid)) return;
-		const next = { ...rules };
-		if (remove) delete next[selected];
-		else if (level != null) next[selected] = { level, direction };
-		if (!save(key, next)) {
-			message = 'Batas harga gagal disimpan di browser ini.';
-			return;
+	async function update(remove = false) {
+		if (!loaded || saving || !symbols.includes(selected) || (!remove && !valid)) return;
+		const code = selected;
+		const rule = remove || level == null ? undefined : { level, direction };
+		saving = true;
+		message = '';
+		try {
+			await setWatchlistPriceRule(code, rule);
+			const next = { ...rules };
+			if (rule) next[code] = rule;
+			else delete next[code];
+			rules = next;
+			select(code);
+			message = remove ? 'Batas harga dihapus.' : 'Batas harga disimpan.';
+		} catch {
+			message = remove ? 'Batas harga gagal dihapus.' : 'Batas harga gagal disimpan.';
+		} finally {
+			saving = false;
 		}
-		rules = next;
-		select(selected);
-		message = remove ? 'Batas harga dihapus.' : 'Batas harga disimpan.';
 	}
 </script>
 
@@ -122,7 +143,7 @@
 		class="mt-3 flex flex-wrap items-end gap-2"
 		onsubmit={(event) => {
 			event.preventDefault();
-			update();
+			void update();
 		}}
 	>
 		<label
@@ -130,6 +151,7 @@
 			<select
 				class="ml-select"
 				value={selected}
+				disabled={!loaded || saving}
 				onchange={(event) => select(event.currentTarget.value)}
 			>
 				<option value="">Pilih saham</option>
@@ -140,7 +162,7 @@
 		</label>
 		<label
 			>Arah
-			<select class="ml-select" bind:value={direction} disabled={!selected}>
+			<select class="ml-select" bind:value={direction} disabled={!selected || saving}>
 				<option value="above">Naik ke batas</option>
 				<option value="below">Turun ke batas</option>
 			</select>
@@ -153,17 +175,20 @@
 				min="0.01"
 				step="0.01"
 				bind:value={level}
-				disabled={!selected}
+				disabled={!selected || saving}
 			/>
 		</label>
-		<button class="ml-btn" type="submit" disabled={!valid}>Simpan batas</button>
+		<button class="ml-btn" type="submit" disabled={!loaded || !valid || saving}>Simpan batas</button
+		>
 		{#if rules[selected]}
-			<button class="ml-btn" type="button" onclick={() => update(true)}>Hapus batas</button>
+			<button class="ml-btn" type="button" disabled={saving} onclick={() => void update(true)}>
+				Hapus batas
+			</button>
 		{/if}
 	</form>
 	<p class="text-muted mt-2">
-		Satu batas per saham, tersimpan di browser ini. Alert harga dan Fibonacci membandingkan dua
-		penutupan terakhir.
+		Satu batas per saham di akun ini. Alert harga dan Fibonacci membandingkan dua penutupan
+		terakhir.
 	</p>
 	{#if message}<p class="mt-2" role="status">{message}</p>{/if}
 </section>
