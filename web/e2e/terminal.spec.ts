@@ -6,6 +6,26 @@ const headers = {
 	'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
 	'access-control-allow-headers': 'content-type'
 };
+
+test('Pengaturan menampilkan akun terverifikasi dan dapat memuat ulang setelah gagal', async ({
+	page
+}) => {
+	let attempt = 0;
+	await page.route('**/api/account', async (route) => {
+		attempt++;
+		await route.fulfill({
+			status: attempt === 1 ? 503 : 200,
+			headers,
+			json: attempt === 1 ? { detail: 'Unavailable' } : { email: 'trader@example.com' }
+		});
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Pengaturan' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByText('Info akun gagal dimuat.')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Coba lagi' }).click();
+	await expect(dialog.getByText('trader@example.com')).toBeVisible();
+});
 const stock = {
 	code: 'TEST',
 	name: 'Emiten uji',

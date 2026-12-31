@@ -16,6 +16,7 @@
 		RefreshCw
 	} from '@lucide/svelte';
 	import { useMarketOverview, useMarketLeaders } from '#lib/hooks.svelte.ts';
+	import { ApiError, fetcher } from '#lib/api.ts';
 	import { fmtDateStr, fmtNum, trendClass } from '#lib/format.ts';
 	import { initResearch, percent, chartUrl, read, save } from './research.svelte.ts';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
@@ -40,6 +41,22 @@
 		width = $state(read('rail', 262)),
 		drawer = $state(false);
 	let settings: HTMLDialogElement, help: HTMLDialogElement, command: HTMLInputElement;
+	let account = $state<Promise<string | null>>();
+
+	function openSettings() {
+		settings.showModal();
+		loadAccount();
+	}
+
+	function loadAccount() {
+		account = fetcher<{ email: string | null }>('/api/account')
+			.then(({ email }) => email)
+			.catch((error: unknown) => {
+				if (error instanceof ApiError && error.status === 401) return null;
+				throw error;
+			});
+	}
+
 	let input = $state(''),
 		error = $state(''),
 		clock = $state('');
@@ -170,7 +187,7 @@
 			disabled={lab.query.isValidating}
 			><RefreshCw size={16} class={lab.query.isValidating ? 'animate-spin' : ''} /></button
 		>
-		<button class="ml-icon" aria-label="Pengaturan" onclick={() => settings.showModal()}
+		<button class="ml-icon" aria-label="Pengaturan" onclick={openSettings}
 			><Settings2 size={18} /></button
 		>
 	</header>
@@ -237,6 +254,17 @@
 				><X size={17} /></button
 			>
 		</header>
+		<section class="ml-account" aria-labelledby="ml-account-title">
+			<h2 id="ml-account-title">Akun</h2>
+			{#await account}
+				<p role="status" class="text-muted">Memuat akun…</p>
+			{:then email}
+				<p class={email ? '' : 'text-muted'}>{email ?? 'Belum masuk.'}</p>
+			{:catch}
+				<p role="status" class="text-muted">Info akun gagal dimuat.</p>
+				<button class="ml-account-retry" onclick={loadAccount}>Coba lagi</button>
+			{/await}
+		</section>
 		<div class="ml-fields">
 			<label>Tema<ThemeToggle /></label><label
 				>Lebar panel pasar · {width}px<input

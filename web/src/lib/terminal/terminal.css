@@ -343,6 +343,23 @@ body:has(.viewport-page) {
 	font-weight: 600;
 	margin-bottom: 14px;
 }
+.ml-account {
+	padding-bottom: 14px;
+	margin-bottom: 14px;
+	border-bottom: 1px solid var(--border-strong);
+	overflow-wrap: anywhere;
+}
+.ml-account h2 {
+	margin-bottom: 4px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted);
+}
+.ml-account-retry {
+	min-height: 44px;
+	color: var(--mint);
+	text-decoration: underline;
+}
 .ml-fields {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
