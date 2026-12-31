@@ -7,6 +7,38 @@ const headers = {
 	'access-control-allow-headers': 'content-type'
 };
 
+test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', async ({ page }) => {
+	await page.route('**/api/screener/top-picks-trial', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				complete: false,
+				market_sessions: [day],
+				rows: ['BBCA', 'TEST'].map((code) => ({
+					code,
+					day,
+					buffer: '0.375',
+					max_entry: '100',
+					stop: '90',
+					target: '120',
+					status: 'awaiting_entry_data',
+					net: null
+				}))
+			}
+		})
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Top Picks · Uji Coba' }).click();
+	const trial = page.locator('article');
+	const logo = trial.getByRole('link', { name: 'BBCA', exact: true }).locator('img');
+	await expect(logo).toHaveAttribute('src', '/logos/BBCA.png');
+	await expect(logo).toHaveJSProperty('complete', true);
+	expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+	const fallback = trial.getByRole('link', { name: 'TEST', exact: true });
+	await expect(fallback.locator('[aria-hidden="true"]')).toHaveText('TE');
+	await expect(fallback).toHaveAttribute('href', '/chart/TEST');
+});
+
 test('Profil menampilkan akun terverifikasi dan dapat memuat ulang setelah gagal', async ({
 	page
 }) => {

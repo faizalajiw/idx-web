@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fetcher } from '#lib/api.ts';
+	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import { chartUrl, percent } from './research.svelte.ts';
 
@@ -76,7 +77,10 @@
 		{#each rows as row (`${row.day}/${row.code}`)}
 			<article>
 				<div class="ticker">
-					<a class="mint" href={chartUrl(row.code)}>{row.code}</a>
+					<a class="mint" href={chartUrl(row.code)}>
+						<TickerLogo code={row.code} size={27} loading="lazy" />
+						{row.code}
+					</a>
 					<small class="text-muted">Sinyal {fmtDateStr(row.day)}</small>
 				</div>
 				<dl>
@@ -155,6 +159,9 @@
 		gap: 4px;
 	}
 	.ticker a {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		font-weight: 700;
 		width: fit-content;
 	}
