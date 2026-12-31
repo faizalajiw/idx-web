@@ -36,8 +36,16 @@ test('Profil menampilkan akun terverifikasi dan dapat memuat ulang setelah gagal
 		const box = (await profile.boundingBox())!;
 		expect(box.x + box.width).toBeLessThanOrEqual(width);
 		expect(box.x).toBeGreaterThan(width - 70);
+		await expect(dialog.getByRole('button', { name: 'Keluar' })).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Escape');
 	}
+	const origin = new URL(page.url()).origin;
+	await page.route('**/cdn-cgi/access/logout?*', (route) => route.fulfill({ body: 'Keluar' }));
+	await profile.click();
+	await dialog.getByRole('button', { name: 'Keluar' }).click();
+	await expect(page).toHaveURL(
+		`${origin}/cdn-cgi/access/logout?returnTo=${encodeURIComponent(origin + '/')}`
+	);
 });
 const stock = {
 	code: 'TEST',

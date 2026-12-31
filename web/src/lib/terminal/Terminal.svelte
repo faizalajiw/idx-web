@@ -5,6 +5,7 @@
 	import {
 		PanelLeft,
 		UserRound,
+		LogOut,
 		Search,
 		Settings2,
 		Bookmark,
@@ -43,6 +44,12 @@
 		drawer = $state(false);
 	let settings: HTMLDialogElement, help: HTMLDialogElement, command: HTMLInputElement;
 	let account = $state<Promise<string | null>>();
+
+	function logout() {
+		const url = new URL('/cdn-cgi/access/logout', window.location.origin);
+		url.searchParams.set('returnTo', window.location.origin + '/');
+		window.location.replace(url.href);
+	}
 
 	function loadAccount() {
 		account = fetcher<{ email: string | null }>('/api/account')
@@ -209,6 +216,9 @@
 				<p role="status" class="text-muted">Memuat akun…</p>
 			{:then email}
 				<p class={email ? '' : 'text-muted'}>{email ?? 'Belum masuk.'}</p>
+				{#if email}
+					<button class="ml-logout" onclick={logout}><LogOut size={16} />Keluar</button>
+				{/if}
 			{:catch}
 				<p role="status" class="text-muted">Info akun gagal dimuat.</p>
 				<button class="ml-account-retry" onclick={loadAccount}>Coba lagi</button>

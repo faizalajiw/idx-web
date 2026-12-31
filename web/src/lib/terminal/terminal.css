@@ -378,6 +378,20 @@ body:has(.viewport-page) {
 	font-weight: 600;
 	color: var(--muted);
 }
+.ml-logout {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 44px;
+	margin-top: 12px;
+	border-top: 1px solid var(--border-strong);
+	font-weight: 600;
+}
+.ml-logout:hover,
+.ml-logout:focus-visible {
+	color: var(--mint);
+}
 .ml-account-retry {
 	min-height: 44px;
 	color: var(--mint);
