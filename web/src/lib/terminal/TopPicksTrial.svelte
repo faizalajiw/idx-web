@@ -16,6 +16,14 @@
 		net: number | null;
 		last_session: string;
 		missing_sessions: string[];
+		target_timing?: {
+			as_of: string;
+			samples: number;
+			hits: number;
+			start?: string;
+			median?: string;
+			end?: string;
+		} | null;
 	};
 	type Trial = { complete: boolean; market_sessions: string[]; rows: Row[] };
 
@@ -74,6 +82,21 @@
 				) ?? '—'}
 			</p>
 		</div>
+		{#if rows.some((row) => row.target_timing)}
+			<details>
+				<summary>Cara baca estimasi target</summary>
+				<p>
+					Dari penutupan terakhir, kami menguji jarak persentase ke target dan stop pada riwayat
+					saham yang sama sebelum sinyal, sepanjang sisa sesi uji. Jika keduanya tersentuh dalam
+					satu sesi, stop dihitung lebih dulu.
+				</p>
+				<p>
+					Tanggal tengah dan rentang kuartil hanya memakai periode yang mencapai target lebih dulu.
+					Minimal 100 periode dan 20 kejadian diperlukan. Periode bisa tumpang tindih, jadi
+					frekuensi historis belum tentu mencerminkan peluang saat ini.
+				</p>
+			</details>
+		{/if}
 		{#each rows as row (`${row.day}/${row.code}`)}
 			<article>
 				<div class="ticker">
@@ -101,6 +124,32 @@
 					<span>{statuses[row.status] ?? 'Status belum tersedia'}</span>
 					{#if row.net !== null}<strong>{percent(row.net * 100)} bersih</strong>{/if}
 				</div>
+				{#if row.status === 'filled_waiting_for_sessions'}
+					{@const timing = row.target_timing}
+					<div class="timing">
+						{#if timing?.median}
+							<span>Jika target tercapai, estimasi <b>{fmtDateStr(timing.median)}</b> (median)</span
+							>
+							{#if timing.start !== timing.end}
+								<span>Rentang tengah {fmtDateStr(timing.start)} – {fmtDateStr(timing.end)}</span>
+							{/if}
+						{:else}
+							<span
+								>{timing
+									? 'Sampel belum cukup untuk estimasi tanggal'
+									: 'Estimasi tanggal belum tersedia'}</span
+							>
+						{/if}
+						{#if timing && timing.samples > 0}
+							<span
+								>Target lebih dulu pada {timing.hits} dari {timing.samples} periode ({fmtNum(
+									(100 * timing.hits) / timing.samples,
+									2
+								)}%)</span
+							>
+						{/if}
+					</div>
+				{/if}
 			</article>
 		{:else}
 			<p role="status">Belum ada kandidat untuk varian ini.</p>
@@ -113,6 +162,22 @@
 		min-height: 0;
 		overflow: auto;
 		padding: 15px;
+	}
+	summary {
+		cursor: pointer;
+		color: var(--mint);
+		margin-bottom: 10px;
+	}
+	.timing {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+	.timing b {
+		color: var(--fg);
 	}
 	h2 {
 		display: flex;

@@ -21,7 +21,13 @@ test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', a
 					max_entry: '100',
 					stop: '90',
 					target: '120',
-					status: 'awaiting_entry_data',
+					status: 'filled_waiting_for_sessions',
+					target_timing: {
+						as_of: day,
+						samples: 200,
+						hits: code === 'BBCA' ? 25 : 1,
+						median: code === 'BBCA' ? '2027-01-06' : undefined
+					},
 					net: null
 				}))
 			}
@@ -30,6 +36,8 @@ test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', a
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Top Picks · Uji Coba' }).click();
 	const trial = page.locator('article');
+	await expect(trial.getByText(/Jika target tercapai/)).toContainText('06 Jan 2027');
+	await expect(trial.getByText(/Sampel belum cukup/)).toBeVisible();
 	const logo = trial.getByRole('link', { name: 'BBCA', exact: true }).locator('img');
 	await expect(logo).toHaveAttribute('src', '/logos/BBCA.png');
 	await expect(logo).toHaveJSProperty('complete', true);
