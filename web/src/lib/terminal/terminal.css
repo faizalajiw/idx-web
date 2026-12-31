@@ -343,11 +343,34 @@ body:has(.viewport-page) {
 	font-weight: 600;
 	margin-bottom: 14px;
 }
+.ml-profile-trigger span {
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: var(--mint);
+	color: var(--bg-card);
+	font-weight: 700;
+	font-size: 14px;
+}
 .ml-account {
-	padding-bottom: 14px;
-	margin-bottom: 14px;
-	border-bottom: 1px solid var(--border-strong);
+	position: fixed;
+	inset: 60px 12px auto auto;
+	margin: 0;
+	width: min(298px, calc(100vw - 24px));
+	padding: 16px;
+	border: 1px solid var(--border-strong);
+	border-radius: 10px;
+	background: var(--bg-card);
+	color: var(--fg);
+	box-shadow: 0 8px 24px #0002;
 	overflow-wrap: anywhere;
+}
+@media (max-width: 375px) {
+	.ml-brand span {
+		display: none;
+	}
 }
 .ml-account h2 {
 	margin-bottom: 4px;

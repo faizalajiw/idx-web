@@ -7,7 +7,7 @@ const headers = {
 	'access-control-allow-headers': 'content-type'
 };
 
-test('Pengaturan menampilkan akun terverifikasi dan dapat memuat ulang setelah gagal', async ({
+test('Profil menampilkan akun terverifikasi dan dapat memuat ulang setelah gagal', async ({
 	page
 }) => {
 	let attempt = 0;
@@ -20,11 +20,24 @@ test('Pengaturan menampilkan akun terverifikasi dan dapat memuat ulang setelah g
 		});
 	});
 	await page.goto('/');
-	await page.getByRole('button', { name: 'Pengaturan' }).click();
-	const dialog = page.getByRole('dialog');
+	const profile = page.getByRole('button', { name: 'Profil saya' });
+	await profile.click();
+	const dialog = page.locator('#ml-profile');
 	await expect(dialog.getByText('Info akun gagal dimuat.')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Coba lagi' }).click();
 	await expect(dialog.getByText('trader@example.com')).toBeVisible();
+	await expect(profile).toHaveText('T');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	for (const width of [320, 375, 390, 801, 1100, 1440]) {
+		await page.setViewportSize({ width, height: 740 });
+		await profile.click();
+		await expect(dialog).toBeInViewport({ ratio: 1 });
+		const box = (await profile.boundingBox())!;
+		expect(box.x + box.width).toBeLessThanOrEqual(width);
+		expect(box.x).toBeGreaterThan(width - 70);
+		await page.keyboard.press('Escape');
+	}
 });
 const stock = {
 	code: 'TEST',

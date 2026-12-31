@@ -4,6 +4,7 @@
 	import { goto, afterNavigate } from '$app/navigation';
 	import {
 		PanelLeft,
+		UserRound,
 		Search,
 		Settings2,
 		Bookmark,
@@ -43,11 +44,6 @@
 	let settings: HTMLDialogElement, help: HTMLDialogElement, command: HTMLInputElement;
 	let account = $state<Promise<string | null>>();
 
-	function openSettings() {
-		settings.showModal();
-		loadAccount();
-	}
-
 	function loadAccount() {
 		account = fetcher<{ email: string | null }>('/api/account')
 			.then(({ email }) => email)
@@ -71,6 +67,7 @@
 		hourCycle: 'h23'
 	});
 	onMount(() => {
+		loadAccount();
 		clock = today.format(new Date());
 		const timer = setInterval(() => (clock = today.format(new Date())), 1000);
 		return () => clearInterval(timer);
@@ -159,7 +156,9 @@
 		<button class="ml-icon" aria-label="Panel pasar" aria-expanded={railOpen} onclick={toggle}
 			><PanelLeft size={18} /></button
 		>
-		<a href="/" class="ml-brand"><FlaskConical size={22} />Market Labs</a>
+		<a href="/" class="ml-brand" aria-label="Market Labs"
+			><FlaskConical size={22} /><span>Market Labs</span></a
+		>
 		<nav aria-label="Navigasi utama">
 			{#each links as [label, href, Icon] (label)}
 				<a
@@ -187,9 +186,34 @@
 			disabled={lab.query.isValidating}
 			><RefreshCw size={16} class={lab.query.isValidating ? 'animate-spin' : ''} /></button
 		>
-		<button class="ml-icon" aria-label="Pengaturan" onclick={openSettings}
+		<button class="ml-icon" aria-label="Pengaturan" onclick={() => settings.showModal()}
 			><Settings2 size={18} /></button
 		>
+		<button
+			class="ml-icon ml-profile-trigger"
+			aria-label="Profil saya"
+			title="Profil saya"
+			popovertarget="ml-profile"
+		>
+			<span aria-hidden="true">
+				{#await account then email}
+					{#if email}{Array.from(email)[0].toUpperCase()}{:else}<UserRound size={17} />{/if}
+				{:catch}
+					<UserRound size={17} />
+				{/await}
+			</span>
+		</button>
+		<section id="ml-profile" popover="auto" class="ml-account" aria-labelledby="ml-account-title">
+			<h2 id="ml-account-title">Akun aktif</h2>
+			{#await account}
+				<p role="status" class="text-muted">Memuat akun…</p>
+			{:then email}
+				<p class={email ? '' : 'text-muted'}>{email ?? 'Belum masuk.'}</p>
+			{:catch}
+				<p role="status" class="text-muted">Info akun gagal dimuat.</p>
+				<button class="ml-account-retry" onclick={loadAccount}>Coba lagi</button>
+			{/await}
+		</section>
 	</header>
 	<div class="ml-tape ml-num">
 		{#if index}<span class="ml-tape-index" title={'IHSG ' + (index.captured_at ?? '')}
@@ -254,17 +278,6 @@
 				><X size={17} /></button
 			>
 		</header>
-		<section class="ml-account" aria-labelledby="ml-account-title">
-			<h2 id="ml-account-title">Akun</h2>
-			{#await account}
-				<p role="status" class="text-muted">Memuat akun…</p>
-			{:then email}
-				<p class={email ? '' : 'text-muted'}>{email ?? 'Belum masuk.'}</p>
-			{:catch}
-				<p role="status" class="text-muted">Info akun gagal dimuat.</p>
-				<button class="ml-account-retry" onclick={loadAccount}>Coba lagi</button>
-			{/await}
-		</section>
 		<div class="ml-fields">
 			<label>Tema<ThemeToggle /></label><label
 				>Lebar panel pasar · {width}px<input
