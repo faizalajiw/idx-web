@@ -11,6 +11,7 @@
 	} from '#lib/api.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
+	import PaperPerformance from '#lib/components/PaperPerformance.svelte';
 	import PaperPositionMonitor from '#lib/components/PaperPositionMonitor.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
 	import { paperPrice, TOP_PICKS_PAPER_NOTE } from '#lib/paper-plan.ts';
@@ -340,6 +341,7 @@
 
 	{#if !loading && !loadError}
 		<PaperPortfolioRisk positions={open} entry={price} {stop} {lots} />
+		<PaperPerformance positions={closed} />
 	{/if}
 	<section class="ml-panel card">
 		<h2>Jurnal posisi</h2>

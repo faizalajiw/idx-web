@@ -7,6 +7,48 @@ const headers = {
 	'access-control-allow-headers': 'content-type'
 };
 
+test('Kurva Kinerja mengelompokkan hasil per hari WIB dan menghitung drawdown', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	const position = {
+		opened_at: day + 'T10:00:00Z',
+		code: 'BBCA',
+		lots: 1,
+		entry_price: 1000,
+		entry_cost_cents: 10020000,
+		exit_price: 1100,
+		stop: 950,
+		note: ''
+	};
+	const rows = [
+		{ id: '1', closed_at: '2026-12-21T10:00:00Z', net_pnl_cents: 1000000 },
+		{ id: '2', closed_at: '2026-12-21T18:00:00Z', net_pnl_cents: -500000 },
+		{ id: '3', closed_at: '2026-12-22T10:00:00Z', net_pnl_cents: 200000 },
+		{ id: '4', closed_at: '2026-12-23T10:00:00Z', net_pnl_cents: -900000 },
+		{ id: '5', closed_at: null, net_pnl_cents: 100 },
+		{ id: '6', closed_at: null, net_pnl_cents: null, exit_price: null }
+	];
+	await page.route('**/api/paper/positions', (route) =>
+		route.fulfill({ headers, json: [...rows].reverse().map((row) => ({ ...position, ...row })) })
+	);
+	await page.goto('/paper');
+	const curve = page.getByRole('region', { name: 'Kurva Kinerja Paper Trading' });
+	await expect(curve.locator('canvas').first()).toBeVisible();
+	await expect(curve.getByText('Rp -2.000,00', { exact: true })).toBeVisible();
+	await expect(curve.getByText('Rp 10.000,00', { exact: true })).toBeVisible();
+	await expect(curve.getByText('Rp 12.000,00', { exact: true })).toBeVisible();
+	await expect(curve.getByText(/Dari 4 posisi tertutup/)).toBeVisible();
+	await expect(curve.getByText(/belum valid pada 1 posisi tertutup/)).toBeVisible();
+	const slider = curve.getByRole('slider', { name: 'Tanggal penutupan' });
+	await slider.press('ArrowLeft');
+	await expect(slider).toHaveAttribute('aria-valuetext', '22 Des 2026');
+	await expect(curve.getByText(/22 Des 2026.*Rp 7.000,00/)).toBeVisible();
+	await curve.getByRole('button', { name: 'Drawdown', exact: true }).click();
+	await expect(curve.getByText(/22 Des 2026.*Rp 3.000,00/)).toBeVisible();
+	expect(await page.locator('main.paper').evaluate((e) => e.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('Jurnal Top Picks memisahkan tanggal, varian dan return transaksi selesai', async ({
 	page
 }) => {
