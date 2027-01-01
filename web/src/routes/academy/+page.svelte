@@ -14,7 +14,7 @@
 	<meta name="description" content={guide.intro} />
 </svelte:head>
 
-<main class="academy" id="awal">
+<main class="academy ml-panel" id="awal">
 	<header>
 		<div>
 			<p class="edition">{guide.edition}</p>
@@ -82,8 +82,11 @@
 
 <style>
 	.academy {
-		max-width: 76rem;
-		margin-inline: auto;
+		height: 100%;
+		overflow: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		padding-inline: clamp(0.75rem, 2vw, 1.5rem);
 		color: var(--fg);
 	}
 	header {
@@ -114,7 +117,7 @@
 	}
 	nav {
 		position: sticky;
-		top: 4.3rem;
+		top: 0;
 		align-self: start;
 		max-height: calc(100dvh - 6rem);
 		overflow: auto;

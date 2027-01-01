@@ -34,6 +34,10 @@
 	const chart = $derived(
 		chartUrl(lab.recent[0] ?? (lab.ready ? lab.query.data?.rows[0]?.code : undefined) ?? 'BBCA')
 	);
+	const fullHeightPage = $derived(
+		['/', '/pantau', '/academy'].includes(page.url.pathname) ||
+			page.url.pathname.startsWith('/chart/')
+	);
 	const links = $derived([
 		['Screener', '/', ScanSearch],
 		['Chart', chart, ChartCandlestick],
@@ -156,9 +160,7 @@
 <div
 	class="terminal"
 	class:chart-page={page.url.pathname.startsWith('/chart/')}
-	class:viewport-page={page.url.pathname === '/' ||
-		page.url.pathname.startsWith('/chart/') ||
-		page.url.pathname === '/pantau'}
+	class:viewport-page={fullHeightPage}
 	style:--rail={width + 'px'}
 >
 	<header class="ml-header">
@@ -254,13 +256,7 @@
 		<aside class="ml-rail" class:drawer aria-label="Ringkasan pasar">
 			<MarketRail {market} {leaders} open={railOpen} />
 		</aside>
-		<div
-			class="ml-work"
-			class:screener={page.url.pathname === '/'}
-			class:primary={page.url.pathname === '/' ||
-				page.url.pathname.startsWith('/chart/') ||
-				page.url.pathname === '/pantau'}
-		>
+		<div class="ml-work" class:screener={page.url.pathname === '/'} class:primary={fullHeightPage}>
 			{@render children()}
 		</div>
 	</div>

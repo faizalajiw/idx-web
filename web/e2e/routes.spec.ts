@@ -31,6 +31,20 @@ test('Academy mencari bab dan menyediakan PDF', async ({ page, request }) => {
 	await nav.getByRole('link', { name: 'Fibonacci Retracement', exact: true }).click();
 	await expect(page).toHaveURL(/\/academy#fibonacci$/);
 	await expect(page.locator('#fibonacci').getByRole('heading', { level: 2 })).toBeInViewport();
+	const desktop = (page.viewportSize()?.width ?? 0) >= 1100;
+	const academy = page.locator('.academy');
+	await expect.poll(() => academy.evaluate((card) => card.scrollTop)).toBeGreaterThan(0);
+	expect(await page.evaluate(() => window.scrollY)).toBe(0);
+	if (desktop) {
+		const [card, sidebar] = await Promise.all([
+			academy.boundingBox(),
+			page.getByRole('complementary', { name: 'Ringkasan pasar' }).boundingBox()
+		]);
+		expect(card).not.toBeNull();
+		expect(sidebar).not.toBeNull();
+		expect(Math.abs(card!.y - sidebar!.y)).toBeLessThanOrEqual(1);
+		expect(Math.abs(card!.y + card!.height - sidebar!.y - sidebar!.height)).toBeLessThanOrEqual(1);
+	}
 	const pdf = await request.get('/buku-pedoman-market-labs.pdf');
 	expect(pdf.ok()).toBeTruthy();
 	expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
