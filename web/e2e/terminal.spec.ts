@@ -112,6 +112,48 @@ test('Paper Trading membuka dan menutup posisi simulasi dari chart', async ({ pa
 	await expect(page.getByRole('button', { name: 'Tutup posisi TEST' })).toHaveCount(0);
 });
 
+test('Ringkasan risiko membedakan posisi terbuka, tanpa stop, dan rencana baru', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	const position = {
+		opened_at: day + 'T10:00:00Z',
+		lots: 1,
+		entry_price: 1000,
+		entry_cost_cents: 10020000,
+		exit_price: null,
+		stop: 950
+	};
+	await page.route('**/api/paper/positions', (route) =>
+		route.fulfill({
+			headers,
+			json: [
+				{ ...position, id: '1', code: 'BBCA' },
+				{ ...position, id: '2', code: 'BBRI', stop: null },
+				{ ...position, id: '3', code: 'BMRI', exit_price: 1100 }
+			]
+		})
+	);
+	await page.goto('/paper');
+	const summary = page.getByRole('region', { name: 'Ringkasan Risiko Portofolio' });
+	await summary.getByLabel('Modal portofolio (Rp)').fill('1000000');
+	await summary.getByLabel('Batas risiko portofolio (%)').fill('1');
+	await expect(summary.getByText('Rp 200.400,00', { exact: true })).toBeVisible();
+	await expect(summary.getByText('Rp 799.600,00', { exact: true })).toBeVisible();
+	await expect(summary.getByText('Rp 5.485,00 (0,55%)', { exact: true })).toBeVisible();
+	await expect(summary.getByText('1 posisi tanpa stop valid belum dihitung (BBRI).')).toBeVisible();
+	await page.getByLabel('Harga masuk (Rp)').fill('1000');
+	await expect(
+		summary.getByText('Tambahkan stop yang valid untuk menghitung risiko rencana ini.')
+	).toBeVisible();
+	await page.getByLabel('Stop (opsional)').fill('950');
+	await expect(summary.getByText('Rp 10.970,00 (1,10%)', { exact: true })).toBeVisible();
+	await expect(summary.getByText('Risiko terhitung setelah masuk melewati batas.')).toBeVisible();
+	await summary.getByLabel('Modal portofolio (Rp)').fill('250000');
+	await expect(summary.getByText('Modal portofolio tidak cukup untuk rencana ini.')).toBeVisible();
+	expect(await summary.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', async ({ page }) => {
 	await page.route('**/api/screener/top-picks-trial', (route) =>
 		route.fulfill({

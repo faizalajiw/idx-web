@@ -1,6 +1,29 @@
 export const MAX_PAPER_LOTS = 10_000;
 export const MAX_PAPER_CAPITAL = 100_000_000_000;
 
+export function paperEntryCostCents(entry: number, lots: number) {
+	return entry * lots * 10_020;
+}
+
+export function paperStopLossCents(entry: number, stop: number | null | undefined, lots: number) {
+	if (stop == null || !Number.isInteger(stop) || stop < 1 || stop >= entry) return null;
+	return paperEntryCostCents(entry, lots) - stop * lots * 9_970;
+}
+
+export function paperRiskBudgetCents(capital: number, riskPercent: number) {
+	const riskBps = Math.round(riskPercent * 100);
+	if (
+		!Number.isInteger(capital) ||
+		capital < 1 ||
+		capital > MAX_PAPER_CAPITAL ||
+		riskBps < 1 ||
+		riskBps > 10_000 ||
+		riskBps / 100 !== riskPercent
+	)
+		return null;
+	return Math.floor((capital * riskBps) / 100);
+}
+
 export function calculatePaperRisk(
 	capital: number | undefined,
 	riskPercent: number | undefined,
@@ -15,34 +38,16 @@ export function calculatePaperRisk(
 	) {
 		return { message: 'Isi modal, batas risiko, harga masuk, dan harga stop.' };
 	}
-	const riskBps = Math.round(riskPercent * 100);
-	if (
-		!Number.isInteger(capital) ||
-		capital < 1 ||
-		capital > MAX_PAPER_CAPITAL ||
-		riskBps < 1 ||
-		riskBps > 10_000 ||
-		riskBps / 100 !== riskPercent
-	) {
+	const riskBudgetCents = paperRiskBudgetCents(capital, riskPercent);
+	if (riskBudgetCents === null) {
 		return { message: 'Isi modal dalam rupiah bulat dan batas risiko 0,01–100%.' };
 	}
-	if (
-		!Number.isInteger(entry) ||
-		!Number.isInteger(stop) ||
-		entry > 10_000_000 ||
-		stop < 1 ||
-		stop >= entry
-	) {
+	const lossPerLotCents = paperStopLossCents(entry, stop, 1);
+	if (!Number.isInteger(entry) || entry > 10_000_000 || lossPerLotCents === null) {
 		return { message: 'Gunakan harga rupiah bulat dan tempatkan stop di bawah harga masuk.' };
 	}
 
-	const sharesPerLot = 100;
-	const buyBps = 20;
-	const sellBps = 30;
-	const entryCostCents = (entry * sharesPerLot * (10_000 + buyBps)) / 100;
-	const stopProceedsCents = (stop * sharesPerLot * (10_000 - sellBps)) / 100;
-	const lossPerLotCents = entryCostCents - stopProceedsCents;
-	const riskBudgetCents = Math.floor((capital * riskBps) / 100);
+	const entryCostCents = paperEntryCostCents(entry, 1);
 	const lots = Math.min(
 		Math.floor((capital * 100) / entryCostCents),
 		Math.floor(riskBudgetCents / lossPerLotCents),

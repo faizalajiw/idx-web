@@ -4,6 +4,7 @@
 	import { NotebookPen } from '@lucide/svelte';
 	import { ApiError, paperPositions, savePaperPosition, type PaperPosition } from '#lib/api.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
+	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
 	import { calculatePaperRisk, MAX_PAPER_CAPITAL, MAX_PAPER_LOTS } from '#lib/paper-risk.ts';
 
@@ -245,6 +246,9 @@
 		</details>
 	</section>
 
+	{#if !loading && !loadError}
+		<PaperPortfolioRisk positions={open} entry={price} {stop} {lots} />
+	{/if}
 	<section class="ml-panel card">
 		<h2>Jurnal posisi</h2>
 		{#if loading}
