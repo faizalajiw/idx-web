@@ -58,6 +58,50 @@ test('Jurnal Top Picks memisahkan tanggal, varian dan return transaksi selesai',
 	);
 });
 
+test('Review Jurnal membandingkan hasil R dan mencatat cakupan stop', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	const position = {
+		opened_at: day + 'T10:00:00Z',
+		lots: 1,
+		entry_price: 1000,
+		entry_cost_cents: 10020000,
+		exit_price: 1100,
+		stop: 950,
+		note: ''
+	};
+	await page.route('**/api/paper/positions', (route) =>
+		route.fulfill({
+			headers,
+			json: [
+				{
+					...position,
+					id: '1',
+					code: 'BBCA',
+					net_pnl_cents: 1097000,
+					note: 'Rencana dari Top Picks (Uji Coba) · Sinyal 2026-12-18'
+				},
+				{ ...position, id: '2', code: 'BBRI', exit_price: 950, net_pnl_cents: -548500 },
+				{ ...position, id: '3', code: 'BMRI', stop: null, net_pnl_cents: 947000 },
+				{ ...position, id: '4', code: 'ASII', exit_price: null, net_pnl_cents: null }
+			]
+		})
+	);
+	await page.goto('/paper');
+	await page.getByText('Review Jurnal', { exact: true }).click();
+	const all = page.getByRole('region', { name: 'Semua posisi' });
+	await expect(all).toContainText('66,67%');
+	await expect(all).toContainText('0,50 R');
+	await expect(all).toContainText('2 dari 3 posisi punya hasil R');
+	await expect(page.getByRole('region', { name: 'Top Picks', exact: true })).toContainText(
+		'2,00 R'
+	);
+	await expect(page.getByRole('region', { name: 'Lainnya' })).toContainText('-1,00 R');
+	await expect(
+		page.getByRole('article').filter({ has: page.getByRole('link', { name: 'BBCA', exact: true }) })
+	).toContainText('2,00 R');
+	expect(await all.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('Paper Trading membuka dan menutup posisi simulasi dari chart', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 820 });
 	let body: Record<string, unknown> | undefined;

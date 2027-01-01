@@ -1,3 +1,5 @@
+export const TOP_PICKS_PAPER_NOTE = 'Rencana dari Top Picks (Uji Coba)';
+
 export function paperPrice(value: number) {
 	return Number.isInteger(value) && value >= 1 && value <= 10_000_000 ? value : undefined;
 }

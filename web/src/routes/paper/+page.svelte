@@ -6,7 +6,8 @@
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
-	import { paperPrice } from '#lib/paper-plan.ts';
+	import { paperPrice, TOP_PICKS_PAPER_NOTE } from '#lib/paper-plan.ts';
+	import { paperResultR, summarizePaperReview } from '#lib/paper-review.ts';
 	import { calculatePaperRisk, MAX_PAPER_CAPITAL, MAX_PAPER_LOTS } from '#lib/paper-risk.ts';
 
 	let positions = $state<PaperPosition[]>([]);
@@ -33,6 +34,19 @@
 		notice = $state('');
 	const open = $derived(positions.filter((row) => row.exit_price === null));
 	const closed = $derived(positions.filter((row) => row.exit_price !== null));
+	const reviewGroups = $derived(
+		[
+			{ name: 'Semua posisi', rows: closed },
+			{
+				name: 'Top Picks',
+				rows: closed.filter((row) => row.note?.trimStart().startsWith(TOP_PICKS_PAPER_NOTE))
+			},
+			{
+				name: 'Lainnya',
+				rows: closed.filter((row) => !row.note?.trimStart().startsWith(TOP_PICKS_PAPER_NOTE))
+			}
+		].map(({ name, rows }) => ({ name, ...summarizePaperReview(rows) }))
+	);
 	const pnl = $derived(closed.reduce((sum, row) => sum + (row.net_pnl_cents ?? 0), 0) / 100);
 	const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });
 	const money = (value: number) => 'Rp ' + fmtNum(value, 2);
@@ -62,7 +76,7 @@
 				target = planTarget;
 				const day = params.get('day') ?? '';
 				const buffer = params.get('buffer');
-				note = 'Rencana dari Top Picks (Uji Coba)';
+				note = TOP_PICKS_PAPER_NOTE;
 				if (/^\d{4}-\d{2}-\d{2}$/.test(day)) note += ` · Sinyal ${day}`;
 				if (buffer === '0.375' || buffer === '0.250')
 					note += ` · ${buffer === '0.375' ? '0,375' : '0,25'} ATR`;
@@ -288,7 +302,46 @@
 		{:else if !positions.length}
 			<p class="text-muted">Belum ada posisi simulasi.</p>
 		{:else}
+			<details class="journal-review">
+				<summary>Review Jurnal</summary>
+				{#if !closed.length}
+					<p class="text-muted">Tutup posisi di jurnal untuk melihat hasil review.</p>
+				{:else}
+					<p class="text-muted">
+						Hasil R membagi P/L bersih dengan estimasi rugi di stop awal. Posisi tanpa stop valid
+						tetap masuk hitungan persentase untung jika P/L tersedia.
+					</p>
+					<div class="fields review-groups">
+						{#each reviewGroups as group (group.name)}
+							<section aria-label={group.name}>
+								<h3>{group.name}</h3>
+								<dl>
+									<div>
+										<dt>Posisi dengan hasil</dt>
+										<dd>{group.withResult}</dd>
+									</div>
+									<div>
+										<dt>Posisi untung</dt>
+										<dd>{group.winRate === null ? '—' : `${fmtNum(group.winRate, 2)}%`}</dd>
+									</div>
+									<div>
+										<dt>Rata-rata hasil</dt>
+										<dd>{group.averageR === null ? '—' : `${fmtNum(group.averageR, 2)} R`}</dd>
+									</div>
+								</dl>
+								<p class="text-muted">
+									{group.withRisk} dari {group.withResult} posisi punya hasil R
+								</p>
+							</section>
+						{/each}
+					</div>
+					<p class="text-muted">
+						Grup Top Picks mengikuti catatan yang diawali “{TOP_PICKS_PAPER_NOTE}”.
+					</p>
+				{/if}
+			</details>
 			{#each [...open, ...closed] as row (row.id)}
+				{@const resultR = paperResultR(row)}
 				<article class="position">
 					<div class="position-head">
 						<a href={'/chart/' + row.code}><TickerLogo code={row.code} size={25} />{row.code}</a>
@@ -303,6 +356,11 @@
 							<span
 								>P/L bersih <strong class={trendClass(row.net_pnl_cents ?? 0)}
 									>{money((row.net_pnl_cents ?? 0) / 100)}</strong
+								></span
+							>
+							<span
+								>Hasil R <strong class={trendClass(resultR ?? 0)}
+									>{resultR === null ? '—' : `${fmtNum(resultR, 2)} R`}</strong
 								></span
 							>
 							{#if row.closed_at}<span
@@ -416,6 +474,47 @@
 		padding: 12px 0;
 		cursor: pointer;
 		font-weight: 650;
+	}
+	.journal-review {
+		margin-bottom: 12px;
+	}
+	.journal-review summary {
+		padding: 12px 0;
+		min-height: 44px;
+		cursor: pointer;
+		font-weight: 650;
+	}
+	.review-groups {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+		margin: 10px 0;
+	}
+	.review-groups section {
+		padding: 10px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+	}
+	.review-groups h3 {
+		font-size: 0.9rem;
+		font-weight: 650;
+	}
+	.review-groups dl {
+		margin: 6px 0;
+	}
+	.review-groups dl div {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 2px 8px;
+	}
+	.review-groups dt,
+	.review-groups p {
+		font-size: 0.84rem;
+		color: var(--muted);
+	}
+	.review-groups dd {
+		margin: 0;
+		font-weight: 650;
+		font-variant-numeric: tabular-nums;
 	}
 	.risk-results {
 		margin: 12px 0;
