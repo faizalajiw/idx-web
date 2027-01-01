@@ -79,9 +79,18 @@
 		value: undefined as number | undefined,
 		minLiquidityBillions: undefined as number | undefined
 	});
-	type Preset = { filter: ReturnType<typeof blank>; band: string; lookback: number; tab: number };
+	type Preset = {
+		filter: ReturnType<typeof blank>;
+		band: string;
+		lookback: number;
+		tab: number;
+		sort?: Key;
+		asc?: boolean;
+	};
 	let presets = $state(read<Record<string, Preset>>('presets', {}));
 	let name = $state(''),
+		presetName = $state(''),
+		presetNotice = $state(''),
 		storageError = $state('');
 	let visible = $state(read<Key[]>('columns', defaults)),
 		tab = $state(3),
@@ -91,7 +100,10 @@
 		asc = $state(false),
 		offset = $state(0),
 		selected = $state('');
-	let filters: HTMLDialogElement, chooser: HTMLDialogElement, method: HTMLDialogElement;
+	let filters: HTMLDialogElement,
+		presetDialog: HTMLDialogElement,
+		chooser: HTMLDialogElement,
+		method: HTMLDialogElement;
 	const industries = $derived(
 		[
 			...new Set(
@@ -176,24 +188,52 @@
 		lab.band = '61.8-78.6';
 		lab.lookback = 90;
 	}
-	function storePreset() {
-		const key = name.trim();
-		if (!key) return;
-		presets = {
-			...presets,
-			[key]: { filter: { ...filter }, band: lab.band, lookback: lab.lookback, tab }
-		};
-		storageError = save('presets', presets) ? '' : 'Penyimpanan tidak tersedia.';
-		name = '';
+	function persistPresets(next: Record<string, Preset>, notice: string) {
+		storageError = '';
+		presetNotice = '';
+		if (!save('presets', next)) {
+			storageError = 'Perubahan gagal disimpan di browser ini.';
+			return false;
+		}
+		presets = next;
+		presetNotice = notice;
+		return true;
 	}
-	function loadPreset(p: Preset) {
+	function storePreset(key: string, replace = false) {
+		key = key.trim();
+		if (!key) return;
+		if (!replace && Object.keys(presets).some((item) => item.toLowerCase() === key.toLowerCase())) {
+			presetNotice = '';
+			storageError = 'Nama sudah dipakai. Pilih preset tersebut untuk memperbaruinya.';
+			return;
+		}
+		const next = {
+			...presets,
+			[key]: { filter: { ...filter }, band: lab.band, lookback: lab.lookback, tab, sort, asc }
+		};
+		if (persistPresets(next, replace ? `Preset ${key} diperbarui.` : `Preset ${key} disimpan.`)) {
+			presetName = key;
+			name = '';
+		}
+	}
+	function removePreset() {
+		const next = { ...presets };
+		delete next[presetName];
+		if (persistPresets(next, `Preset ${presetName} dihapus.`)) presetName = '';
+	}
+	function loadPreset() {
+		const p = presets[presetName];
+		if (!p) return;
 		filter = { ...blank(), ...p.filter };
 		lab.band = p.band;
 		lab.lookback = p.lookback;
 		tab = p.tab;
+		sort = p.sort ?? 'discount';
+		asc = p.asc ?? false;
 		q = '';
+		selected = '';
 		offset = 0;
-		filters.close();
+		presetDialog.close();
 	}
 	$effect(() => {
 		save('columns', visible);
@@ -233,6 +273,9 @@
 				>
 				<button class="ml-btn" onclick={() => filters.showModal()}
 					><SlidersHorizontal size={15} />Filter {active || ''}</button
+				>
+				<button class="ml-btn preset-trigger" onclick={() => presetDialog.showModal()}
+					>Preset</button
 				>
 				<button
 					class="ml-btn col-btn"
@@ -497,32 +540,53 @@
 	<p class="text-muted">
 		Filter median mengecualikan saham dengan data transaksi kurang dari 20 sesi terakhir.
 	</p>
-	{#each Object.entries(presets) as [key, p] (key)}<div class="ml-line">
-			<button class="mint" onclick={() => loadPreset(p)}>{key}</button><button
-				class="ml-icon"
-				aria-label={'Hapus ' + key}
-				onclick={() => {
-					delete presets[key];
-					save('presets', presets);
-				}}><X size={14} /></button
-			>
-		</div>{/each}
-	<div class="ml-line">
-		<input
-			class="ml-input grow"
-			aria-label="Nama preset"
-			placeholder="Nama preset"
-			maxlength="32"
-			bind:value={name}
-		/><button class="ml-btn" disabled={!name.trim()} onclick={storePreset}>Simpan</button>
-	</div>
-	{storageError}
 	<div class="ml-line justify-between mt-4">
 		<button onclick={reset}>Reset filter</button><button
 			class="ml-btn mint"
 			onclick={() => filters.close()}>Lihat hasil</button
 		>
 	</div>
+</dialog>
+<dialog class="ml-dialog" bind:this={presetDialog} aria-labelledby="screener-presets-title">
+	<header>
+		<span id="screener-presets-title">Preset Screener</span>
+		<button class="ml-icon" aria-label="Tutup preset" onclick={() => presetDialog.close()}
+			><X size={17} /></button
+		>
+	</header>
+	<p class="text-muted">
+		Simpan kriteria, filter, pengaturan Fibonacci, dan urutan hasil di browser ini.
+	</p>
+	{#if Object.keys(presets).length}
+		<label class="preset-field"
+			>Preset tersimpan
+			<select class="ml-select" bind:value={presetName}>
+				<option value="">Pilih preset</option>
+				{#each Object.keys(presets) as key (key)}<option value={key}>{key}</option>{/each}
+			</select>
+		</label>
+		<div class="preset-actions">
+			<button class="ml-btn mint" disabled={!presetName} onclick={loadPreset}>Terapkan</button>
+			<button class="ml-btn" disabled={!presetName} onclick={() => storePreset(presetName, true)}
+				>Perbarui dari filter saat ini</button
+			>
+			<button class="ml-btn" disabled={!presetName} onclick={removePreset}>Hapus preset</button>
+		</div>
+	{/if}
+	<form
+		class="preset-actions"
+		onsubmit={(event) => {
+			event.preventDefault();
+			storePreset(name);
+		}}
+	>
+		<label class="preset-field"
+			>Nama preset baru<input class="ml-input" maxlength="32" bind:value={name} /></label
+		>
+		<button class="ml-btn" type="submit" disabled={!name.trim()}>Simpan preset baru</button>
+	</form>
+	{#if storageError}<p role="alert" class="text-warn">{storageError}</p>{/if}
+	{#if presetNotice}<p role="status">{presetNotice}</p>{/if}
 </dialog>
 <dialog class="ml-dialog" bind:this={chooser}>
 	<header>
@@ -608,6 +672,32 @@
 	}
 	.tools label {
 		color: var(--muted);
+	}
+	.preset-trigger,
+	.preset-actions button,
+	.preset-field input,
+	.preset-field select {
+		min-height: 44px;
+	}
+	.preset-field {
+		display: grid;
+		gap: 5px;
+		min-width: 0;
+	}
+	.preset-field select,
+	.preset-field input {
+		width: 100%;
+		min-width: 0;
+	}
+	.preset-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 8px;
+		margin: 10px 0;
+	}
+	.preset-actions .preset-field {
+		flex: 1 1 150px;
 	}
 	.tools input {
 		width: 155px;

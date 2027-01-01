@@ -452,6 +452,65 @@ const universe = [
 	{ ...stock, code: 'NONE', valuation: null, position: null, discount: null }
 ];
 
+test('Preset Screener menyimpan, menerapkan, dan memperbarui filter serta urutan', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		if (localStorage.getItem('ml:presets') === null) {
+			localStorage.setItem(
+				'ml:presets',
+				JSON.stringify({
+					Lama: { filter: { sector: 'Energy' }, band: '61.8-78.6', lookback: 90, tab: 1 }
+				})
+			);
+		}
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	const criteria = page.getByLabel('Kriteria', { exact: true });
+	await criteria.selectOption('0');
+	await page.getByLabel('Sektor', { exact: true }).selectOption('Energy');
+	await page.getByLabel('Urutkan', { exact: true }).selectOption('median_value_20');
+	await page.getByRole('button', { name: 'Balik urutan' }).click();
+	await page.getByRole('button', { name: /^Filter/ }).click();
+	const filter = page.getByRole('dialog');
+	await filter.getByLabel('Median transaksi 20 sesi min. (Rp miliar)').fill('5');
+	await filter.getByRole('button', { name: 'Lihat hasil' }).click();
+	const openPresets = () => page.getByRole('button', { name: 'Preset', exact: true }).click();
+	await openPresets();
+	const presets = page.getByRole('dialog', { name: 'Preset Screener' });
+	await presets.getByLabel('Nama preset baru').fill('Likuid');
+	await presets.getByRole('button', { name: 'Simpan preset baru' }).click();
+	await expect(presets.getByRole('status')).toHaveText('Preset Likuid disimpan.');
+	await page.reload();
+	await openPresets();
+	await presets.getByLabel('Preset tersimpan').selectOption('Likuid');
+	await presets.getByRole('button', { name: 'Terapkan' }).click();
+	await expect(criteria).toHaveValue('0');
+	await expect(page.getByLabel('Sektor', { exact: true })).toHaveValue('Energy');
+	await expect(page.getByLabel('Urutkan', { exact: true })).toHaveValue('median_value_20');
+	await page.getByRole('button', { name: /^Filter/ }).click();
+	const liquidity = filter.getByLabel('Median transaksi 20 sesi min. (Rp miliar)');
+	await expect(liquidity).toHaveValue('5');
+	await liquidity.fill('8');
+	await filter.getByRole('button', { name: 'Lihat hasil' }).click();
+	await openPresets();
+	await presets.getByRole('button', { name: 'Perbarui dari filter saat ini' }).click();
+	await expect(presets.getByRole('status')).toHaveText('Preset Likuid diperbarui.');
+	const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ml:presets') ?? '{}'));
+	expect(saved.Likuid).toMatchObject({
+		filter: { minLiquidityBillions: 8 },
+		sort: 'median_value_20',
+		asc: true
+	});
+	await presets.getByRole('button', { name: 'Hapus preset' }).click();
+	await expect(presets.getByRole('option', { name: 'Likuid' })).toHaveCount(0);
+	await presets.getByLabel('Preset tersimpan').selectOption('Lama');
+	await presets.getByRole('button', { name: 'Terapkan' }).click();
+	await expect(criteria).toHaveValue('1');
+	await expect(page.getByLabel('Urutkan', { exact: true })).toHaveValue('discount');
+});
+
 test('filter median transaksi berlaku sebelum paginasi dan mengabaikan data kurang', async ({
 	page
 }) => {
