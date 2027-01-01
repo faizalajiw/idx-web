@@ -7,6 +7,57 @@ const headers = {
 	'access-control-allow-headers': 'content-type'
 };
 
+test('Jurnal Top Picks memisahkan tanggal, varian dan return transaksi selesai', async ({
+	page
+}) => {
+	const row = {
+		code: 'BBCA',
+		buffer: '0.375',
+		status: 'target',
+		net: 0.02,
+		max_entry: '6000',
+		stop: '5700',
+		target: '6600',
+		last_session: '2027-01-14'
+	};
+	await page.route('**/api/screener/top-picks-trial', (route) =>
+		route.fulfill({ status: 404, headers })
+	);
+	await page.route('**/api/screener/top-picks-journal', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				cohorts: [
+					{
+						day: '2026-12-28',
+						through: '2027-01-14',
+						rows: [row, { ...row, code: 'BYAN', status: 'filled_waiting_for_sessions', net: null }]
+					},
+					{
+						day: '2026-12-23',
+						through: '2026-12-28',
+						rows: [{ ...row, code: 'ASSA', buffer: '0.250', status: 'outside_entry', net: null }]
+					}
+				]
+			}
+		})
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Top Picks · Uji Coba' }).click();
+	await page.getByRole('button', { name: 'Jurnal kinerja' }).click();
+	const table = page.getByRole('table', { name: 'Jurnal Top Picks' });
+	await expect(table.getByRole('row', { name: /BBCA/ })).toContainText('Target tercapai');
+	await expect(table.getByRole('row', { name: /BYAN/ })).toContainText('Masuk, masih dipantau');
+	await expect(page.getByText('Return bersih rata-rata').locator('..')).toContainText('+2,00%');
+	await page.getByLabel('Tanggal sinyal').selectOption('2026-12-23');
+	await expect(page.getByText('Tidak ada kandidat untuk varian dan tanggal ini.')).toBeVisible();
+	await page.getByLabel('Varian stop jurnal').selectOption('0.250');
+	await expect(table.getByRole('row', { name: /ASSA/ })).toContainText('Di luar batas masuk');
+	await expect(page.getByText('Return bersih rata-rata').locator('..')).toContainText(
+		'Belum tersedia'
+	);
+});
+
 test('Paper Trading membuka dan menutup posisi simulasi dari chart', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 820 });
 	let body: Record<string, unknown> | undefined;

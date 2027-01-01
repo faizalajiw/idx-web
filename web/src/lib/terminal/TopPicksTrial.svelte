@@ -4,6 +4,8 @@
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import { chartUrl, percent } from './research.svelte.ts';
+	import { pickStatus } from './top-picks.ts';
+	import TopPicksJournal from './TopPicksJournal.svelte';
 
 	type Row = {
 		code: string;
@@ -27,20 +29,10 @@
 	};
 	type Trial = { complete: boolean; market_sessions: string[]; rows: Row[] };
 
-	const statuses: Record<string, string> = {
-		awaiting_entry_data: 'Menunggu data harga masuk',
-		invalid_entry: 'Harga masuk tidak valid',
-		outside_entry: 'Di luar batas masuk',
-		corporate_action: 'Dikecualikan karena aksi korporasi',
-		filled_waiting_for_sessions: 'Masuk, masih dipantau',
-		missing_stock_bar: 'Data harga tidak lengkap',
-		stop: 'Stop tercapai',
-		target: 'Target tercapai',
-		horizon: 'Berakhir setelah 10 sesi'
-	};
 	let trial = $state<Trial>();
 	let unavailable = $state(false);
 	let buffer = $state('0.375');
+	let journal = $state(false);
 	const rows = $derived(
 		(trial?.rows ?? [])
 			.filter((row) => row.buffer === buffer)
@@ -60,100 +52,113 @@
 
 <div class="trial">
 	<h2>Top Picks <span>Uji Coba</span></h2>
-	<p class="text-muted">
-		Simulasi 10 sesi dengan target tetap dan dua jarak stop. Kandidat ditetapkan di awal uji.
-	</p>
-	{#if unavailable}
-		<p role="status">Snapshot Top Picks belum bisa dimuat. Buka ulang tab untuk mencoba lagi.</p>
-	{:else if !trial}
-		<p role="status">Memuat snapshot Top Picks…</p>
+	<div class="switcher" aria-label="Tampilan Top Picks" role="group">
+		<button class="ml-btn" aria-pressed={!journal} onclick={() => (journal = false)}
+			>Pemantauan</button
+		>
+		<button class="ml-btn" aria-pressed={journal} onclick={() => (journal = true)}
+			>Jurnal kinerja</button
+		>
+	</div>
+	{#if journal}
+		<TopPicksJournal />
 	{:else}
-		<div class="toolbar">
-			<label
-				>Jarak stop
-				<select class="ml-select" bind:value={buffer}>
-					<option value="0.375">0,375 ATR</option>
-					<option value="0.250">0,25 ATR</option>
-				</select>
-			</label>
-			<p class="text-muted">
-				{trial.complete ? 'Uji selesai' : 'Pemantauan berjalan'} · Data sampai {fmtDateStr(
-					trial.market_sessions.at(-1)
-				) ?? '—'}
-			</p>
-		</div>
-		{#if rows.some((row) => row.target_timing)}
-			<details>
-				<summary>Cara baca estimasi target</summary>
-				<p>
-					Dari penutupan terakhir, kami menguji jarak persentase ke target dan stop pada riwayat
-					saham yang sama sebelum sinyal, sepanjang sisa sesi uji. Jika keduanya tersentuh dalam
-					satu sesi, stop dihitung lebih dulu.
-				</p>
-				<p>
-					Tanggal tengah dan rentang kuartil hanya memakai periode yang mencapai target lebih dulu.
-					Minimal 100 periode dan 20 kejadian diperlukan. Periode bisa tumpang tindih, jadi
-					frekuensi historis belum tentu mencerminkan peluang saat ini.
-				</p>
-			</details>
-		{/if}
-		{#each rows as row (`${row.day}/${row.code}`)}
-			<article>
-				<div class="ticker">
-					<a class="mint" href={chartUrl(row.code)}>
-						<TickerLogo code={row.code} size={27} loading="lazy" />
-						{row.code}
-					</a>
-					<small class="text-muted">Sinyal {fmtDateStr(row.day)}</small>
-				</div>
-				<dl>
-					<div>
-						<dt>Batas masuk</dt>
-						<dd>{fmtNum(Number(row.max_entry))}</dd>
-					</div>
-					<div>
-						<dt>Stop</dt>
-						<dd>{fmtNum(Number(row.stop))}</dd>
-					</div>
-					<div>
-						<dt>Target</dt>
-						<dd>{fmtNum(Number(row.target))}</dd>
-					</div>
-				</dl>
-				<div class="outcome">
-					<span>{statuses[row.status] ?? 'Status belum tersedia'}</span>
-					{#if row.net !== null}<strong>{percent(row.net * 100)} bersih</strong>{/if}
-				</div>
-				{#if row.status === 'filled_waiting_for_sessions'}
-					{@const timing = row.target_timing}
-					<div class="timing">
-						{#if timing?.median}
-							<span>Jika target tercapai, estimasi <b>{fmtDateStr(timing.median)}</b> (median)</span
-							>
-							{#if timing.start !== timing.end}
-								<span>Rentang tengah {fmtDateStr(timing.start)} – {fmtDateStr(timing.end)}</span>
-							{/if}
-						{:else}
-							<span
-								>{timing
-									? 'Sampel belum cukup untuk estimasi tanggal'
-									: 'Estimasi tanggal belum tersedia'}</span
-							>
-						{/if}
-						{#if timing && timing.samples > 0}
-							<span
-								>Target lebih dulu pada {timing.hits} dari {timing.samples} periode ({fmtNum(
-									(100 * timing.hits) / timing.samples,
-									2
-								)}%)</span
-							>
-						{/if}
-					</div>
-				{/if}
-			</article>
+		<p class="text-muted">
+			Simulasi 10 sesi dengan target tetap dan dua jarak stop. Kandidat ditetapkan di awal uji.
+		</p>
+		{#if unavailable}
+			<p role="status">Snapshot Top Picks belum bisa dimuat. Buka ulang tab untuk mencoba lagi.</p>
+		{:else if !trial}
+			<p role="status">Memuat snapshot Top Picks…</p>
 		{:else}
-			<p role="status">Belum ada kandidat untuk varian ini.</p>
-		{/each}
+			<div class="toolbar">
+				<label
+					>Jarak stop
+					<select class="ml-select" bind:value={buffer}>
+						<option value="0.375">0,375 ATR</option>
+						<option value="0.250">0,25 ATR</option>
+					</select>
+				</label>
+				<p class="text-muted">
+					{trial.complete ? 'Uji selesai' : 'Pemantauan berjalan'} · Data sampai {fmtDateStr(
+						trial.market_sessions.at(-1)
+					) ?? '—'}
+				</p>
+			</div>
+			{#if rows.some((row) => row.target_timing)}
+				<details>
+					<summary>Cara baca estimasi target</summary>
+					<p>
+						Dari penutupan terakhir, kami menguji jarak persentase ke target dan stop pada riwayat
+						saham yang sama sebelum sinyal, sepanjang sisa sesi uji. Jika keduanya tersentuh dalam
+						satu sesi, stop dihitung lebih dulu.
+					</p>
+					<p>
+						Tanggal tengah dan rentang kuartil hanya memakai periode yang mencapai target lebih
+						dulu. Minimal 100 periode dan 20 kejadian diperlukan. Periode bisa tumpang tindih, jadi
+						frekuensi historis belum tentu mencerminkan peluang saat ini.
+					</p>
+				</details>
+			{/if}
+			{#each rows as row (`${row.day}/${row.code}`)}
+				<article>
+					<div class="ticker">
+						<a class="mint" href={chartUrl(row.code)}>
+							<TickerLogo code={row.code} size={27} loading="lazy" />
+							{row.code}
+						</a>
+						<small class="text-muted">Sinyal {fmtDateStr(row.day)}</small>
+					</div>
+					<dl>
+						<div>
+							<dt>Batas masuk</dt>
+							<dd>{fmtNum(Number(row.max_entry))}</dd>
+						</div>
+						<div>
+							<dt>Stop</dt>
+							<dd>{fmtNum(Number(row.stop))}</dd>
+						</div>
+						<div>
+							<dt>Target</dt>
+							<dd>{fmtNum(Number(row.target))}</dd>
+						</div>
+					</dl>
+					<div class="outcome">
+						<span>{pickStatus(row.status)}</span>
+						{#if row.net !== null}<strong>{percent(row.net * 100)} bersih</strong>{/if}
+					</div>
+					{#if row.status === 'filled_waiting_for_sessions'}
+						{@const timing = row.target_timing}
+						<div class="timing">
+							{#if timing?.median}
+								<span
+									>Jika target tercapai, estimasi <b>{fmtDateStr(timing.median)}</b> (median)</span
+								>
+								{#if timing.start !== timing.end}
+									<span>Rentang tengah {fmtDateStr(timing.start)} – {fmtDateStr(timing.end)}</span>
+								{/if}
+							{:else}
+								<span
+									>{timing
+										? 'Sampel belum cukup untuk estimasi tanggal'
+										: 'Estimasi tanggal belum tersedia'}</span
+								>
+							{/if}
+							{#if timing && timing.samples > 0}
+								<span
+									>Target lebih dulu pada {timing.hits} dari {timing.samples} periode ({fmtNum(
+										(100 * timing.hits) / timing.samples,
+										2
+									)}%)</span
+								>
+							{/if}
+						</div>
+					{/if}
+				</article>
+			{:else}
+				<p role="status">Belum ada kandidat untuk varian ini.</p>
+			{/each}
+		{/if}
 	{/if}
 </div>
 
@@ -162,6 +167,15 @@
 		min-height: 0;
 		overflow: auto;
 		padding: 15px;
+	}
+	.switcher {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 10px 0;
+	}
+	.switcher button {
+		min-height: 44px;
 	}
 	summary {
 		cursor: pointer;
