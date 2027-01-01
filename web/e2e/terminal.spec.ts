@@ -100,6 +100,61 @@ test('Jurnal Top Picks memisahkan tanggal, varian dan return transaksi selesai',
 	);
 });
 
+test('Review exit membandingkan harga aktual dan membatasi sentuhan ke sesi penuh', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.route('**/api/paper/positions', (route) =>
+		route.fulfill({
+			headers,
+			json: [
+				{
+					id: '1',
+					code: 'BBCA',
+					opened_at: '2026-12-17T18:00:00Z',
+					closed_at: '2026-12-22T18:00:00Z',
+					lots: 1,
+					entry_price: 1000,
+					exit_price: 1075,
+					entry_cost_cents: 10020000,
+					net_pnl_cents: 697750,
+					stop: 950,
+					target: 1100,
+					note: ''
+				}
+			]
+		})
+	);
+	let historyRequests = 0;
+	await page.route('**/api/stocks/BBCA/history?limit=1000', (route) => {
+		historyRequests++;
+		return route.fulfill({
+			headers,
+			json: [
+				{ date: '2026-12-18', low: 910, high: 1120, close: 1000 },
+				{ date: '2026-12-21', low: 945, high: 1105, close: 1050 },
+				{ date: '2026-12-22', low: null, high: null, close: 1050 },
+				{ date: '2026-12-23', low: 910, high: 1120, close: 1000 },
+				{ date: '2026-12-24', low: null, high: null, close: 1050 }
+			]
+		});
+	});
+	await page.goto('/paper');
+	const review = page.getByRole('button', { name: 'Review exit BBCA' });
+	await expect(review).toBeVisible();
+	expect(historyRequests).toBe(0);
+	await review.click();
+	await expect(page.getByText('Rp 125,00 di atas', { exact: true })).toBeVisible();
+	await expect(page.getByText('Rp 25,00 di bawah', { exact: true })).toBeVisible();
+	await expect(page.getByText(/Stop dan target tersentuh, urutan belum diketahui/)).toContainText(
+		'21 Des 2026'
+	);
+	await expect(
+		page.getByText('Rentang harga tidak lengkap pada 1 sesi.', { exact: true })
+	).toBeVisible();
+	expect(await page.locator('main.paper').evaluate((e) => e.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('Pemantauan posisi memakai EOD dan menandai dua sentuhan dalam satu sesi', async ({
 	page
 }) => {

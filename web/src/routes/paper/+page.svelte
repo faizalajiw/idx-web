@@ -13,6 +13,7 @@
 	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
 	import PaperPerformance from '#lib/components/PaperPerformance.svelte';
 	import PaperPositionMonitor from '#lib/components/PaperPositionMonitor.svelte';
+	import PaperExitReview from '#lib/components/PaperExitReview.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
 	import { paperPrice, TOP_PICKS_PAPER_NOTE } from '#lib/paper-plan.ts';
 	import { paperResultR, summarizePaperReview } from '#lib/paper-review.ts';
@@ -198,6 +199,7 @@
 			});
 			positions = positions.map((position) => (position.id === row.id ? row : position));
 			dialog.close();
+			if (monitored === row.id) monitored = undefined;
 			notice = `Posisi ${row.code} ditutup.`;
 		} catch (error) {
 			closeError = message(
@@ -438,6 +440,15 @@
 							>
 						</div>
 						{#if monitored === row.id}<PaperPositionMonitor position={row} />{/if}
+					{:else}
+						<button
+							class="ml-btn"
+							aria-label={`Review exit ${row.code}`}
+							aria-expanded={monitored === row.id}
+							onclick={() => (monitored = monitored === row.id ? undefined : row.id)}
+							>Review exit vs rencana</button
+						>
+						{#if monitored === row.id}<PaperExitReview position={row} />{/if}
 					{/if}
 				</article>
 			{/each}

@@ -2,16 +2,11 @@
 	import type { PaperPosition } from '#lib/api.ts';
 	import { fmtDateStr, fmtNum, trendClass } from '#lib/format.ts';
 	import { useFreshness } from '#lib/hooks.svelte.ts';
+	import { usePaperHistory } from '#lib/paper-history.svelte.ts';
 	import { monitorPaperPosition, PAPER_MONITOR_HISTORY_LIMIT } from '#lib/paper-monitor.ts';
-	import { createQuery } from '#lib/query.svelte.ts';
-	import type { PriceBar } from '#lib/types.ts';
 
 	let { position }: { position: PaperPosition } = $props();
-	const history = createQuery<PriceBar[]>(
-		() =>
-			`/api/stocks/${encodeURIComponent(position.code)}/history?limit=${PAPER_MONITOR_HISTORY_LIMIT}`,
-		{ refreshInterval: 300_000, shouldRetryOnError: false }
-	);
+	const history = usePaperHistory(() => position.code);
 	const freshness = useFreshness();
 	const view = $derived(history.data ? monitorPaperPosition(position, history.data) : null);
 	const expected = $derived(freshness.data?.expected ?? freshness.data?.panel_latest);
