@@ -165,9 +165,9 @@ test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', a
 					code,
 					day,
 					buffer: '0.375',
-					max_entry: '100',
-					stop: '90',
-					target: '120',
+					max_entry: '100.9',
+					stop: code === 'BBCA' ? '90.2' : '99.8',
+					target: '120.1',
 					status: 'filled_waiting_for_sessions',
 					target_timing: {
 						as_of: day,
@@ -192,6 +192,21 @@ test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', a
 	const fallback = trial.getByRole('link', { name: 'TEST', exact: true });
 	await expect(fallback.locator('[aria-hidden="true"]')).toHaveText('TE');
 	await expect(fallback).toHaveAttribute('href', '/chart/TEST');
+	let writes = 0;
+	await page.route('**/api/paper/positions', (route) => {
+		if (route.request().method() !== 'GET') writes++;
+		return route.fulfill({ headers, json: [] });
+	});
+	await expect(trial.getByRole('link', { name: 'Simulasikan TEST' })).toHaveCount(0);
+	await page.setViewportSize({ width: 390, height: 820 });
+	await trial.getByRole('link', { name: 'Simulasikan BBCA' }).click();
+	await expect(page.getByLabel('Kode saham')).toHaveValue('BBCA');
+	await expect(page.getByLabel('Harga masuk (Rp)')).toHaveValue('100');
+	await expect(page.getByLabel('Stop (opsional)')).toHaveValue('91');
+	await expect(page.getByLabel('Target (opsional)')).toHaveValue('121');
+	await expect(page.getByLabel('Alasan masuk')).toHaveValue(/Top Picks.*2026-12-18.*0,375 ATR/);
+	await expect(page.getByRole('button', { name: 'Buka posisi simulasi' })).toBeEnabled();
+	expect(writes).toBe(0);
 });
 
 test('Profil menampilkan akun terverifikasi dan dapat memuat ulang setelah gagal', async ({

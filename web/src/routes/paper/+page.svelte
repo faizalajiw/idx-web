@@ -6,6 +6,7 @@
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
+	import { paperPrice } from '#lib/paper-plan.ts';
 	import { calculatePaperRisk, MAX_PAPER_CAPITAL, MAX_PAPER_LOTS } from '#lib/paper-risk.ts';
 
 	let positions = $state<PaperPosition[]>([]);
@@ -21,6 +22,7 @@
 		exitNote = $state(''),
 		exitPrice = $state<number>();
 	let closing = $state<PaperPosition>();
+	let fromTopPicks = $state(false);
 	let dialog: HTMLDialogElement;
 	let pendingId = '';
 	let loading = $state(true),
@@ -40,11 +42,31 @@
 			: fallback;
 
 	onMount(() => {
-		const symbol = page.url.searchParams.get('code') ?? '';
-		const reference = Number(page.url.searchParams.get('price'));
+		const params = page.url.searchParams;
+		const symbol = params.get('code') ?? '';
+		const reference = paperPrice(Number(params.get('price')));
 		if (/^[A-Z]{4}$/.test(symbol)) code = symbol;
-		if (code && Number.isInteger(reference) && reference >= 1 && reference <= 10000000) {
+		if (code && reference !== undefined) {
 			price = reference;
+			const planStop = paperPrice(Number(params.get('stop')));
+			const planTarget = paperPrice(Number(params.get('target')));
+			if (
+				params.get('source') === 'top-picks' &&
+				planStop &&
+				planTarget &&
+				planStop < reference &&
+				planTarget > reference
+			) {
+				fromTopPicks = true;
+				stop = planStop;
+				target = planTarget;
+				const day = params.get('day') ?? '';
+				const buffer = params.get('buffer');
+				note = 'Rencana dari Top Picks (Uji Coba)';
+				if (/^\d{4}-\d{2}-\d{2}$/.test(day)) note += ` · Sinyal ${day}`;
+				if (buffer === '0.375' || buffer === '0.250')
+					note += ` · ${buffer === '0.375' ? '0,375' : '0,25'} ATR`;
+			}
 		}
 		void load();
 	});
@@ -89,6 +111,7 @@
 			positions = [row, ...positions.filter((position) => position.id !== row.id)];
 			pendingId = '';
 			note = '';
+			fromTopPicks = false;
 			stop = target = undefined;
 			notice = `Posisi ${symbol} dibuka.`;
 		} catch (error) {
@@ -147,6 +170,12 @@
 	</div>
 	<section class="ml-panel card">
 		<h2>Posisi baru</h2>
+		{#if fromTopPicks}
+			<p class="text-muted">
+				Top Picks mengisi harga masuk dari batas masuk sinyal. Periksa harga, stop, target, dan
+				jumlah lot sebelum membuka posisi.
+			</p>
+		{/if}
 		<form onsubmit={add}>
 			<div class="fields">
 				<label>Kode saham<input required maxlength="4" bind:value={code} /></label>

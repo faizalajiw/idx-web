@@ -3,6 +3,7 @@
 	import { fetcher } from '#lib/api.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
+	import { topPickPaperHref } from '#lib/paper-plan.ts';
 	import { chartUrl, percent } from './research.svelte.ts';
 	import { pickStatus } from './top-picks.ts';
 	import TopPicksJournal from './TopPicksJournal.svelte';
@@ -101,6 +102,7 @@
 				</details>
 			{/if}
 			{#each rows as row (`${row.day}/${row.code}`)}
+				{@const paperHref = topPickPaperHref(row)}
 				<article>
 					<div class="ticker">
 						<a class="mint" href={chartUrl(row.code)}>
@@ -126,6 +128,11 @@
 					<div class="outcome">
 						<span>{pickStatus(row.status)}</span>
 						{#if row.net !== null}<strong>{percent(row.net * 100)} bersih</strong>{/if}
+						{#if paperHref}
+							<a class="ml-btn simulate" href={paperHref} aria-label={`Simulasikan ${row.code}`}>
+								Simulasikan
+							</a>
+						{/if}
 					</div>
 					{#if row.status === 'filled_waiting_for_sessions'}
 						{@const timing = row.target_timing}
@@ -243,6 +250,10 @@
 		gap: 8px;
 		font-weight: 700;
 		width: fit-content;
+	}
+	.simulate {
+		justify-self: start;
+		min-height: 44px;
 	}
 	dl {
 		display: grid;
