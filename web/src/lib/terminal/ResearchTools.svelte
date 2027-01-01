@@ -72,6 +72,8 @@
 				'Ascending triangle',
 				'Descending triangle',
 				'Symmetrical triangle',
+				'Head and shoulders',
+				'Inverse head and shoulders',
 				'Falling wedge',
 				'Breakout konsolidasi',
 				'Lonjakan nilai',

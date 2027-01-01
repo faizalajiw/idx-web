@@ -149,7 +149,7 @@ export function plot(
 	}));
 	if (
 		chartPattern &&
-		'low' in chartPattern &&
+		'direction' in chartPattern &&
 		chartPattern.confirmed &&
 		dated.has(chartPattern.confirmed)
 	) {
@@ -276,8 +276,8 @@ export function plot(
 		chartPattern &&
 		chartPattern.points.every(([day]) => bars.some((b) => b.date === day))
 	) {
-		const { points, kind, state, boundary, confirmed } = chartPattern;
-		const stroke = kind === 'Double bottom' ? mint : red;
+		const { points, kind, state, confirmed } = chartPattern;
+		const stroke = kind === 'Double bottom' || kind === 'Inverse head and shoulders' ? mint : red;
 		const line = chart.addSeries(LineSeries, {
 			color: stroke,
 			lineWidth: 2,
@@ -288,23 +288,39 @@ export function plot(
 			crosshairMarkerVisible: false
 		});
 		const path = points.map(([time, value]) => ({ time, value }));
-		const first = bars.findIndex((b) => b.date === path[0].time);
-		const prior = bars.slice(Math.max(0, first - 5), first).filter(hasCandle);
-		const start = prior.sort((a, b) =>
-			kind === 'Double bottom' ? b.high! - a.high! : a.low! - b.low!
-		)[0];
-		if (start)
-			path.unshift({
-				time: start.date,
-				value: kind === 'Double bottom' ? start.high! : start.low!
-			});
-		const after = bars.find(
-			(b) => b.date === (confirmed ?? chartPattern.detected ?? chartPattern.changed)
-		);
-		if (after && after.date > points[2][0]) path.push({ time: after.date, value: after.close! });
-		line.setData(path);
-		horizontal(points[1][1], 'Konfirmasi', blue, true);
-		horizontal(boundary, state === 'invalid' ? 'Batal' : 'Batas', stroke);
+		if ('neckline' in chartPattern) {
+			const end = bars.find((b) => b.date === chartPattern.end);
+			if (end?.close != null && confirmed) path.push({ time: end.date, value: end.close });
+			line.setData(path);
+			if (end) {
+				const neck = chart.addSeries(LineSeries, {
+					color: blue,
+					lineWidth: 2,
+					priceLineVisible: false,
+					lastValueVisible: false,
+					crosshairMarkerVisible: false
+				});
+				neck.setData([path[1], path[3], { time: end.date, value: chartPattern.neckline }]);
+			}
+		} else {
+			const first = bars.findIndex((b) => b.date === path[0].time);
+			const prior = bars.slice(Math.max(0, first - 5), first).filter(hasCandle);
+			const start = prior.sort((a, b) =>
+				kind === 'Double bottom' ? b.high! - a.high! : a.low! - b.low!
+			)[0];
+			if (start)
+				path.unshift({
+					time: start.date,
+					value: kind === 'Double bottom' ? start.high! : start.low!
+				});
+			const after = bars.find(
+				(b) => b.date === (confirmed ?? chartPattern.detected ?? chartPattern.changed)
+			);
+			if (after && after.date > points[2][0]) path.push({ time: after.date, value: after.close! });
+			line.setData(path);
+			horizontal(points[1][1], 'Konfirmasi', blue, true);
+			horizontal(chartPattern.boundary, state === 'invalid' ? 'Batal' : 'Batas', stroke);
+		}
 	}
 	if (opt.ma)
 		for (const key of ['ma_short', 'ma_long'] as const) {

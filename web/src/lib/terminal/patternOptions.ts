@@ -1,5 +1,6 @@
 import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 
+export const shoulderKinds = ['Head and shoulders', 'Inverse head and shoulders'] as const;
 export const triangleKinds = [
 	'Ascending triangle',
 	'Descending triangle',
@@ -7,15 +8,16 @@ export const triangleKinds = [
 ] as const;
 
 export function patternSlug(kind: string) {
-	return kind.toLowerCase().replace(' ', '-');
+	return kind.toLowerCase().replaceAll(' ', '-');
 }
 
 export function patternsFor(
 	data: ResearchStock | ChartResearch | null | undefined,
 	kind: ChartPattern['kind'] | ''
 ): ChartPattern[] {
-	const source =
-		kind === 'Rectangle'
+	const source = kind.endsWith('shoulders')
+		? data?.shoulders
+		: kind === 'Rectangle'
 			? data?.rectangles
 			: kind.endsWith('triangle')
 				? data?.triangles

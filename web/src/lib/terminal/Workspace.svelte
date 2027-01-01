@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { patternsFor, patternSlug, triangleKinds } from './patternOptions.ts';
+	import { patternsFor, patternSlug, shoulderKinds, triangleKinds } from './patternOptions.ts';
 	import { page } from '$app/state';
 	import { untrack, onMount } from 'svelte';
 	import type { LogicalRange } from 'lightweight-charts';
@@ -115,7 +115,7 @@
 	let patternKind = $state<ChartPattern['kind'] | ''>('');
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
-		const shape = (['Rectangle', ...triangleKinds] as const).find(
+		const shape = (['Rectangle', ...triangleKinds, ...shoulderKinds] as const).find(
 			(k) => patternSlug(k) === page.url.searchParams.get('pattern')
 		);
 		if (!compact && shape) {
@@ -481,7 +481,9 @@
 				</div>
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
-					{#if chartPattern && 'low' in chartPattern && !drawing}<span
+					{#if chartPattern && 'neckline' in chartPattern && !drawing}<span
+							>{chartPattern.kind} · Neckline {fmtNum(chartPattern.neckline, 2)}</span
+						>{:else if chartPattern && 'low' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Support {fmtNum(chartPattern.low)} · Resistance {fmtNum(
 								chartPattern.high
 							)}</span

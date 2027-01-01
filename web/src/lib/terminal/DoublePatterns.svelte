@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { patternsFor, patternSlug, triangleKinds } from './patternOptions.ts';
+	import { patternsFor, patternSlug, shoulderKinds, triangleKinds } from './patternOptions.ts';
 	import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import { research, chartUrl } from './research.svelte.ts';
@@ -94,12 +94,18 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each triangleKinds as name}<option>{name}</option>{/each}<option>Double bottom</option
+				>{#each [...triangleKinds, ...shoulderKinds] as name}<option>{name}</option>{/each}<option
+					>Double bottom</option
 				><option>Double top</option></select
 			></label
 		>
 		{#if kind}
-			{#if kind.endsWith('triangle')}
+			{#if kind.endsWith('shoulders')}
+				<p>
+					Konfirmasi saat harga ditutup {kind === 'Head and shoulders' ? 'di bawah' : 'di atas'} neckline
+					sejak deteksi hingga 10 bar berikutnya.
+				</p>
+			{:else if kind.endsWith('triangle')}
 				<p>
 					{kind === 'Ascending triangle'
 						? 'Resistance mendatar, support naik.'
@@ -116,7 +122,14 @@
 			{/if}
 			{#if current}
 				<strong>{labels[current.state]} · {fmtDateStr(current.changed)}</strong>
-				{#if 'low' in current}
+				{#if 'neckline' in current}
+					<p>
+						Bahu kiri <b>{fmtNum(current.points[0][1])}</b> · Kepala
+						<b>{fmtNum(current.points[2][1])}</b>
+						· Bahu kanan <b>{fmtNum(current.points[4][1])}</b>
+					</p>
+					<p>Neckline pada {fmtDateStr(current.end)} <b>{fmtNum(current.neckline, 2)}</b></p>
+				{:else if 'low' in current}
 					{#if 'end' in current}<p>Batas pada {fmtDateStr(current.end)}</p>{/if}
 					<p>
 						Support <b>{fmtNum(current.low, current.kind === 'Rectangle' ? 0 : 2)}</b> · Resistance
@@ -164,7 +177,7 @@
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels).filter(([k]) => !rangePattern || !['forming', 'invalid'].includes(k)) as [key, label]}<option
+						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('shoulders') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
 								value={key}>{label}</option
 							>{/each}</select
 					></label
@@ -180,10 +193,10 @@
 				<div class="list">
 					{#each rows as row (row.code)}
 						<a
-							href={rangePattern
+							href={rangePattern || kind.endsWith('shoulders')
 								? chartUrl(row.code) + '?pattern=' + patternSlug(kind)
 								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
-							><b>{row.code}</b>{labels[row.d.state]}{'low' in row.d && row.d.direction
+							><b>{row.code}</b>{labels[row.d.state]}{'direction' in row.d && row.d.direction
 								? row.d.direction === 'up'
 									? ' ↑'
 									: ' ↓'

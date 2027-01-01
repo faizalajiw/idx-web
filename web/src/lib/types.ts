@@ -1522,11 +1522,18 @@ export interface TrianglePattern extends Omit<RectanglePattern, 'kind'> {
 	start_low: number;
 	end: string;
 }
-export type ChartPattern = DoublePattern | RectanglePattern | TrianglePattern;
+export interface ShoulderPattern extends PatternEvent {
+	kind: 'Head and shoulders' | 'Inverse head and shoulders';
+	neckline: number;
+	end: string;
+	direction?: 'up' | 'down';
+}
+export type ChartPattern = ShoulderPattern | DoublePattern | RectanglePattern | TrianglePattern;
 export interface ChartResearch {
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];
+	shoulders?: ShoulderPattern[];
 	code: string;
 	date: string;
 	events: Detection[];
@@ -1548,6 +1555,7 @@ export type ResearchStock = Pick<
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];
+	shoulders?: ShoulderPattern[];
 	checks?: Record<string, boolean | null>;
 	flow?: string | null;
 	net?: number | null;
