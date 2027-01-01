@@ -55,7 +55,8 @@
 		industry: 'Industri',
 		per: 'PER',
 		pbv: 'PBV',
-		value: 'Transaksi'
+		value: 'Transaksi',
+		median_value_20: 'Median transaksi 20 sesi'
 	};
 	type Key = keyof typeof columns;
 	const keys = Object.keys(columns) as Key[];
@@ -75,7 +76,8 @@
 		pbv: undefined as number | undefined,
 		roe_pct: undefined as number | undefined,
 		discount: undefined as number | undefined,
-		value: undefined as number | undefined
+		value: undefined as number | undefined,
+		minLiquidityBillions: undefined as number | undefined
 	});
 	type Preset = { filter: ReturnType<typeof blank>; band: string; lookback: number; tab: number };
 	let presets = $state(read<Record<string, Preset>>('presets', {}));
@@ -100,7 +102,18 @@
 			)
 		].sort()
 	);
-	const active = $derived(Object.values(filter).filter((v) => v !== '' && v != null).length);
+	const liquidity = $derived(
+		filter.minLiquidityBillions != null &&
+			Number.isFinite(filter.minLiquidityBillions) &&
+			filter.minLiquidityBillions > 0
+			? filter.minLiquidityBillions * 1_000_000_000
+			: null
+	);
+	const active = $derived(
+		Object.entries(filter).filter(([key, value]) =>
+			key === 'minLiquidityBillions' ? liquidity !== null : value !== '' && value != null
+		).length
+	);
 	const matching = $derived.by(() => {
 		if (tab === topPicksTab || !lab.ready) return [];
 		const target = q.trim().toLowerCase();
@@ -115,6 +128,9 @@
 				)
 					return false;
 				if (target && !(r.code + ' ' + r.name).toLowerCase().includes(target)) return false;
+				if (liquidity !== null && (r.median_value_20 == null || r.median_value_20 < liquidity)) {
+					return false;
+				}
 				return metrics.every((k) => {
 					const limit = filter[k],
 						value = r[k];
@@ -306,6 +322,8 @@
 	{:else}
 		<div class="meta">
 			<h2>{matching.length} saham cocok</h2>
+			{#if liquidity !== null}<span>Median transaksi 20 sesi ≥ Rp {fmtCompact(liquidity)}</span
+				>{/if}
 			<span>{data.comparable_count} dari {data.stock_count} punya pembanding</span>
 			<span>Fundamental {fmtDateStr(data.fundamentals_date)}</span>
 			<span>Fib {lab.band.replaceAll('.', ',').replace('-', '–')}% · {lab.lookback} sesi</span>
@@ -392,6 +410,7 @@
 											>
 										{:else if k === 'sector' || k === 'industry'}{row[k] || '—'}
 										{:else if k === 'value'}{fmtCompact(row.value)}
+										{:else if k === 'median_value_20'}{fmtCompact(row.median_value_20)}
 										{:else}{amount(row[k], '×')}{/if}
 									</td>
 								{/each}
@@ -463,8 +482,21 @@
 					bind:value={filter[k]}
 				/></label
 			>{/each}
+		<label
+			>Median transaksi 20 sesi min. (Rp miliar)
+			<input
+				type="number"
+				min="0"
+				step="any"
+				placeholder="Mis. 1"
+				bind:value={filter.minLiquidityBillions}
+			/>
+		</label>
 		<FibSettings />
 	</div>
+	<p class="text-muted">
+		Filter median mengecualikan saham dengan data transaksi kurang dari 20 sesi terakhir.
+	</p>
 	{#each Object.entries(presets) as [key, p] (key)}<div class="ml-line">
 			<button class="mint" onclick={() => loadPreset(p)}>{key}</button><button
 				class="ml-icon"

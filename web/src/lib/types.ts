@@ -1519,6 +1519,7 @@ export type ResearchStock = Pick<
 	share?: number | null;
 	volume_ratio?: number | null;
 	value_ratio?: number | null;
+	median_value_20?: number | null;
 } & Record<
 		| 'ratio'
 		| 'industry_median'

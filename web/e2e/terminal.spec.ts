@@ -205,6 +205,47 @@ const universe = [
 	{ ...stock, code: 'ZONE', valuation: 'expensive', discount: -3 },
 	{ ...stock, code: 'NONE', valuation: null, position: null, discount: null }
 ];
+
+test('filter median transaksi berlaku sebelum paginasi dan mengabaikan data kurang', async ({
+	page
+}) => {
+	const illiquid = Array.from({ length: 40 }, (_, i) => ({
+		...stock,
+		code: 'L' + String(i).padStart(3, '0'),
+		median_value_20: 500_000_000,
+		discount: 70
+	}));
+	const data = [
+		...illiquid,
+		{ ...stock, code: 'BBCA', median_value_20: 1_000_000_000 },
+		{ ...stock, code: 'UNKN', median_value_20: null }
+	];
+	await page.route('**/api/screener/value*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				price_date: day,
+				fundamentals_date: '2026-11-30',
+				sectors: ['Energy'],
+				stock_count: data.length,
+				comparable_count: data.length,
+				rows: [stock],
+				universe: data
+			}
+		})
+	);
+	await page.goto('/');
+	const table = page.getByRole('table', { name: 'Hasil screener' });
+	await expect(table.getByText('L000', { exact: true })).toBeVisible();
+	await expect(table.getByText('BBCA', { exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: /^Filter/ }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Median transaksi 20 sesi min. (Rp miliar)').fill('1');
+	await dialog.getByRole('button', { name: 'Lihat hasil' }).click();
+	await expect(table.getByText('BBCA', { exact: true })).toBeVisible();
+	await expect(table.locator('tbody > tr')).toHaveCount(1);
+	await expect(page.getByRole('heading', { name: '1 saham cocok' })).toBeVisible();
+});
 test.beforeEach(async ({ page }) => {
 	await page.route('**/api/freshness', (route) =>
 		route.fulfill({
