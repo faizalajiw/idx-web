@@ -11,7 +11,7 @@ import {
 	type Time
 } from 'lightweight-charts';
 import type {
-	DoublePattern,
+	ChartPattern,
 	IndicatorBar,
 	ResearchStock,
 	Detection,
@@ -29,7 +29,7 @@ export type Layers = Record<
 	boolean
 >;
 interface Studies {
-	doublePattern?: DoublePattern;
+	chartPattern?: ChartPattern;
 	events: Detection[];
 	activity: ChartActivity[];
 	flow: boolean;
@@ -48,7 +48,7 @@ export function plot(
 	stock: ResearchStock | undefined,
 	opt: Options,
 	marks: number[],
-	{ doublePattern, events, activity, flow, transactions, projection, scenario }: Studies,
+	{ chartPattern, events, activity, flow, transactions, projection, scenario }: Studies,
 	hover: (bar?: IndicatorBar) => void,
 	draw: (price: number) => void
 ) {
@@ -147,6 +147,20 @@ export function plot(
 		shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
 		text: event.date === bars.at(-1)?.date ? event.label : undefined
 	}));
+	if (
+		chartPattern?.kind === 'Rectangle' &&
+		chartPattern.confirmed &&
+		dated.has(chartPattern.confirmed)
+	) {
+		const up = chartPattern.direction === 'up';
+		markers.push({
+			time: chartPattern.confirmed,
+			position: up ? 'belowBar' : 'aboveBar',
+			shape: up ? 'arrowUp' : 'arrowDown',
+			color: up ? mint : red,
+			text: up ? 'Tembus atas' : 'Tembus bawah'
+		});
+	}
 	const history = activity.filter((a) => dated.has(a.date));
 	if (transactions) {
 		for (const a of history) {
@@ -204,8 +218,44 @@ export function plot(
 		horizontal(scenario.entry_ref, 'Entry', blue, false, true);
 		horizontal(scenario.stop, 'SL', red, false, true);
 	}
-	if (doublePattern && doublePattern.points.every(([day]) => bars.some((b) => b.date === day))) {
-		const { points, kind, state, boundary, confirmed } = doublePattern;
+	if (chartPattern?.kind === 'Rectangle') {
+		const box = chartPattern;
+		const end = box.confirmed ?? (box.state === 'expired' ? box.changed : bars[last].date);
+		const view: IPrimitivePaneView = {
+			renderer: () => ({
+				draw(target) {
+					const left = scale.timeToCoordinate(box.start),
+						right = scale.timeToCoordinate(end);
+					const top = main.priceToCoordinate(box.high),
+						bottom = main.priceToCoordinate(box.low);
+					if (left === null || right === null || top === null || bottom === null) return;
+					target.useMediaCoordinateSpace(({ context: ctx }) => {
+						ctx.save();
+						ctx.fillStyle = blue;
+						ctx.globalAlpha = 0.09;
+						ctx.fillRect(left, top, right - left, bottom - top);
+						ctx.globalAlpha = 0.85;
+						ctx.strokeStyle = blue;
+						ctx.lineWidth = 1.5;
+						ctx.strokeRect(left, top, right - left, bottom - top);
+						for (const [date, level] of box.points) {
+							const x = scale.timeToCoordinate(date);
+							if (x === null) continue;
+							ctx.beginPath();
+							ctx.arc(x, level === box.high ? top : bottom, 3, 0, Math.PI * 2);
+							ctx.fill();
+						}
+						ctx.restore();
+					});
+				}
+			})
+		};
+		main.attachPrimitive({ paneViews: () => [view] });
+	} else if (
+		chartPattern &&
+		chartPattern.points.every(([day]) => bars.some((b) => b.date === day))
+	) {
+		const { points, kind, state, boundary, confirmed } = chartPattern;
 		const stroke = kind === 'Double bottom' ? mint : red;
 		const line = chart.addSeries(LineSeries, {
 			color: stroke,
@@ -228,7 +278,7 @@ export function plot(
 				value: kind === 'Double bottom' ? start.high! : start.low!
 			});
 		const after = bars.find(
-			(b) => b.date === (confirmed ?? doublePattern.detected ?? doublePattern.changed)
+			(b) => b.date === (confirmed ?? chartPattern.detected ?? chartPattern.changed)
 		);
 		if (after && after.date > points[2][0]) path.push({ time: after.date, value: after.close! });
 		line.setData(path);

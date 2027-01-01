@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { DoublePattern, ChartResearch, ResearchStock } from '#lib/types.ts';
+	import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import { research, chartUrl } from './research.svelte.ts';
 	import { ChartNoAxesCombined, ChevronDown } from '@lucide/svelte';
@@ -12,7 +12,7 @@
 		stock?: ResearchStock;
 		result: ChartResearch | null;
 		failed: boolean;
-		kind: DoublePattern['kind'] | '';
+		kind: ChartPattern['kind'] | '';
 	} = $props();
 	const lab = research();
 	const labels = {
@@ -30,14 +30,23 @@
 		market = $state(''),
 		minimum = $state(0),
 		cost = $state(0.4);
-	const current = $derived(stock?.doubles?.find((d) => d.kind === kind));
+	let direction = $state('');
+	const rectangle = $derived(kind === 'Rectangle');
+	function latest(s?: ResearchStock): ChartPattern | undefined {
+		return rectangle ? s?.rectangles?.[0] : s?.doubles?.find((d) => d.kind === kind);
+	}
+	function matchesDirection(d: ChartPattern) {
+		return d.kind !== 'Rectangle' || !direction || d.direction === direction;
+	}
+	const current = $derived(latest(stock));
 	const rows = $derived(
 		!kind || !lab.ready
 			? []
 			: lab.stocks
 					.flatMap((s) => {
-						const d = s.doubles?.find((p) => p.kind === kind);
+						const d = latest(s);
 						return d &&
+							matchesDirection(d) &&
 							(!statusFilter || d.state === statusFilter) &&
 							s.code.includes(query.trim().toUpperCase())
 							? [{ code: s.code, d }]
@@ -45,11 +54,16 @@
 					})
 					.sort((a, b) => b.d.changed.localeCompare(a.d.changed))
 	);
-	const history = $derived((result?.doubles ?? []).filter((d) => d.kind === kind && d.detected));
+	const history = $derived<ChartPattern[]>(
+		((rectangle ? result?.rectangles : result?.doubles) ?? []).filter(
+			(d) => d.kind === kind && d.detected
+		)
+	);
 	const confirmed = $derived(
 		history.filter(
 			(d) =>
 				d.confirmed &&
+				matchesDirection(d) &&
 				(period === 'all' || d.detected! >= '2027-01-02') &&
 				(!market || d.market === market) &&
 				(!minimum || (d.median_value ?? 0) >= minimum)
@@ -70,28 +84,53 @@
 </script>
 
 <details open={!!kind}>
-	<summary><ChartNoAxesCombined size={16} />Pola ganda<ChevronDown size={14} /></summary>
+	<summary
+		><ChartNoAxesCombined size={16} />Pola ganda &amp; Rectangle<ChevronDown size={14} /></summary
+	>
 	<div class="body">
 		<label
-			>Pola di chart<select class="ml-select" bind:value={kind}
-				><option value="">Nonaktif</option><option>Double bottom</option><option>Double top</option
-				></select
+			>Pola di chart<select
+				class="ml-select"
+				bind:value={kind}
+				onchange={() => {
+					statusFilter = '';
+					direction = '';
+				}}
+				><option value="">Nonaktif</option><option>Rectangle</option><option>Double bottom</option
+				><option>Double top</option></select
 			></label
 		>
 		{#if kind}
+			{#if rectangle}
+				<p>
+					Rentang 20 bar dengan minimal dua sentuhan di tiap sisi. Penutupan di luar batas dalam 10
+					bar berikutnya mengonfirmasi arah.
+				</p>
+			{/if}
 			{#if current}
 				<strong>{labels[current.state]} · {fmtDateStr(current.changed)}</strong>
-				<p>
-					{kind === 'Double bottom' ? 'Lembah' : 'Puncak'}
-					{fmtNum(current.points[0][1])} dan {fmtNum(current.points[2][1])} pada {fmtDateStr(
-						current.points[0][0]
-					)} dan {fmtDateStr(current.points[2][0])}.
-				</p>
-				<p>
-					Konfirmasi saat tutup {kind === 'Double bottom' ? 'di atas' : 'di bawah'}
-					<b>{fmtNum(current.points[1][1])}</b>. Batas batal <b>{fmtNum(current.boundary)}</b>.
-				</p>
-				{#if current.detected}<p>
+				{#if current.kind === 'Rectangle'}
+					<p>Support <b>{fmtNum(current.low)}</b> · Resistance <b>{fmtNum(current.high)}</b></p>
+					<p>
+						{current.points.length} sentuhan bergantian sejak {fmtDateStr(
+							current.start
+						)}.{current.direction
+							? current.direction === 'up'
+								? ' Tembus atas.'
+								: ' Tembus bawah.'
+							: ''}
+					</p>
+				{:else}<p>
+						{kind === 'Double bottom' ? 'Lembah' : 'Puncak'}
+						{fmtNum(current.points[0][1])} dan {fmtNum(current.points[2][1])} pada {fmtDateStr(
+							current.points[0][0]
+						)} dan {fmtDateStr(current.points[2][0])}.
+					</p>
+					<p>
+						Konfirmasi saat tutup {kind === 'Double bottom' ? 'di atas' : 'di bawah'}
+						<b>{fmtNum(current.points[1][1])}</b>. Batas batal <b>{fmtNum(current.boundary)}</b>.
+					</p>
+				{/if}{#if current.detected}<p>
 						Deteksi {fmtDateStr(current.detected)}{current.confirmed
 							? ' · Tembus ' + fmtDateStr(current.confirmed)
 							: ''}
@@ -100,16 +139,27 @@
 					{stock ? 'Belum ada pola ini dalam 21 bar terakhir.' : 'Menunggu data harga yang cocok.'}
 				</p>{/if}
 			<h4>Saring saham</h4>
+			{#if rectangle}
+				<label
+					>Arah tembus<select class="ml-select" bind:value={direction}
+						><option value="">Semua arah</option><option value="up">Tembus atas</option><option
+							value="down">Tembus bawah</option
+						></select
+					></label
+				>
+				<p>Filter arah juga berlaku untuk riwayat.</p>
+			{/if}
 			{#if lab.ready}
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels) as [key, label]}<option value={key}>{label}</option
+						>{#each Object.entries(labels).filter(([k]) => !rectangle || !['forming', 'invalid'].includes(k)) as [key, label]}<option
+								value={key}>{label}</option
 							>{/each}</select
 					></label
 				>
 				<input
-					aria-label="Cari kode pola ganda"
+					aria-label="Cari kode pola"
 					class="ml-input"
 					type="search"
 					placeholder="Cari kode"
@@ -119,8 +169,14 @@
 				<div class="list">
 					{#each rows as row (row.code)}
 						<a
-							href={chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
-							><b>{row.code}</b>{labels[row.d.state]}</a
+							href={rectangle
+								? chartUrl(row.code) + '?pattern=rectangle'
+								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
+							><b>{row.code}</b>{labels[row.d.state]}{row.d.kind === 'Rectangle' && row.d.direction
+								? row.d.direction === 'up'
+									? ' ↑'
+									: ' ↓'
+								: ''}</a
 						>
 					{/each}
 				</div>
@@ -131,7 +187,7 @@
 			{:else if !history.length}<p>Belum ada kandidat dalam data historis.</p>
 			{:else}
 				<p>
-					{history.length} kandidat sejak {fmtDateStr(history.at(-1)?.detected)}. Satu pasangan
+					{history.length} kandidat sejak {fmtDateStr(history.at(-1)?.detected)}. Setiap pola
 					dihitung sekali.
 				</p>
 				<label
@@ -184,7 +240,7 @@
 					</table>
 					<p>
 						Simulasi beli saat buka bar berikutnya, jual saat tutup bar ke-5, 10 atau 20. Biaya
-						dipotong dari return. Hanya data lengkap. {kind === 'Double top'
+						dipotong dari return. Hanya data lengkap. {kind === 'Double top' || rectangle
 							? 'Angka negatif menunjukkan penurunan harga, bukan laba short.'
 							: ''}
 					</p>

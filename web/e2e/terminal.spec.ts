@@ -1670,3 +1670,71 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 	await expect(box.getByLabel('Pola di chart')).toBeVisible();
 	expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('Rectangle menampilkan batas, filter dua arah dan hasil historis', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (err) => errors.push(err.message));
+	const up = {
+		kind: 'Rectangle',
+		low: 73,
+		high: 77,
+		start: '2026-12-01',
+		points: [
+			['2026-12-02', 73],
+			['2026-12-05', 77],
+			['2026-12-08', 73],
+			['2026-12-11', 77]
+		],
+		detected: '2026-12-12',
+		confirmed: '2026-12-15',
+		changed: day,
+		direction: 'up',
+		state: 'failed',
+		followed3: true,
+		returns: { 5: 1.05 }
+	};
+	const down = { ...up, state: 'confirmed', direction: 'down', returns: { 5: 0.95 } };
+	await page.route('**/api/screener/value*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				price_date: day,
+				rows: [],
+				universe: [
+					{ ...stock, rectangles: [up] },
+					{ ...stock, code: 'BBCA', rectangles: [down] }
+				]
+			}
+		})
+	);
+	await page.route('**/api/chart-tools/*', (route) =>
+		route.fulfill({
+			headers,
+			json: { code: 'TEST', date: day, events: [], activity: [], rectangles: [up, down] }
+		})
+	);
+	await page.goto('/chart/TEST?pattern=rectangle');
+	const box = page.locator('details').filter({ hasText: 'Pola ganda' }).first();
+	await expect(box.getByLabel('Pola di chart')).toHaveValue('Rectangle');
+	await expect(page.locator('.graph .note')).toContainText('Support 73 · Resistance 77');
+	await expect(box).toContainText('4 sentuhan');
+	await expect(box).toContainText('2 saham');
+	await box.getByLabel('Arah tembus').selectOption('down');
+	await expect(box).toContainText('1 saham');
+	await expect(box.getByRole('link', { name: /BBCA/ })).toHaveAttribute(
+		'href',
+		'/chart/BBCA?pattern=rectangle'
+	);
+	await expect(box).toContainText('-5,40%');
+	await box.getByLabel('Arah tembus').selectOption('up');
+	await expect(box).toContainText('4,60%');
+	await box.getByLabel('Status pola').selectOption('failed');
+	await expect(box.getByRole('link', { name: /TEST/ })).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.reload();
+	await expect(box.getByLabel('Arah tembus')).toBeVisible();
+	expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+	await page.getByRole('button', { name: 'Tutup alat', exact: true }).click();
+	await expect(page.locator('.graph .note')).toContainText('Rectangle');
+	expect(errors).toEqual([]);
+});

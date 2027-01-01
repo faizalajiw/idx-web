@@ -1494,12 +1494,10 @@ export interface ChartScenario {
 	stop: number;
 	rr: number;
 }
-export interface DoublePattern {
-	kind: 'Double bottom' | 'Double top';
+interface PatternEvent {
 	points: [string, number][];
 	detected: string | null;
 	changed: string;
-	boundary: number;
 	state: 'forming' | 'detected' | 'confirmed' | 'retest' | 'failed' | 'invalid' | 'expired';
 	confirmed?: string;
 	market?: 'up' | 'down' | null;
@@ -1507,8 +1505,21 @@ export interface DoublePattern {
 	returns?: Record<string, number>;
 	followed3?: boolean;
 }
+export interface DoublePattern extends PatternEvent {
+	kind: 'Double bottom' | 'Double top';
+	boundary: number;
+}
+export interface RectanglePattern extends PatternEvent {
+	kind: 'Rectangle';
+	start: string;
+	low: number;
+	high: number;
+	direction?: 'up' | 'down';
+}
+export type ChartPattern = DoublePattern | RectanglePattern;
 export interface ChartResearch {
 	doubles?: DoublePattern[];
+	rectangles?: RectanglePattern[];
 	code: string;
 	date: string;
 	events: Detection[];
@@ -1528,6 +1539,7 @@ export type ResearchStock = Pick<
 	levels: Record<string, number>;
 	tags?: string[];
 	doubles?: DoublePattern[];
+	rectangles?: RectanglePattern[];
 	checks?: Record<string, boolean | null>;
 	flow?: string | null;
 	net?: number | null;

@@ -22,7 +22,7 @@
 	} from '@lucide/svelte';
 	import { useTechnical, useChartResearch } from '#lib/hooks.svelte.ts';
 	import { fmtCompact, fmtNum, fmtDateStr, trendClass } from '#lib/format.ts';
-	import type { DoublePattern, IndicatorBar } from '#lib/types.ts';
+	import type { ChartPattern, IndicatorBar } from '#lib/types.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import Bookmark from './Bookmark.svelte';
 	import StockNote from './StockNote.svelte';
@@ -111,17 +111,26 @@
 	const defaultHorizon = coneHorizons[0];
 	const savedHorizon = read('horizon', defaultHorizon);
 	let horizon = $state(coneHorizons.includes(savedHorizon) ? savedHorizon : defaultHorizon);
-	let doubleKind = $state<DoublePattern['kind'] | ''>('');
+	let patternKind = $state<ChartPattern['kind'] | ''>('');
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
+		if (!compact && page.url.searchParams.get('pattern') === 'rectangle') {
+			patternKind = 'Rectangle';
+			panel = true;
+			return;
+		}
 		if (!compact && (requested === 'bottom' || requested === 'top')) {
-			doubleKind = requested === 'bottom' ? 'Double bottom' : 'Double top';
+			patternKind = requested === 'bottom' ? 'Double bottom' : 'Double top';
 			panel = true;
 		}
 	});
-	const doublePattern = $derived(stock?.doubles?.find((d) => d.kind === doubleKind));
+	const chartPattern = $derived(
+		patternKind === 'Rectangle'
+			? stock?.rectangles?.[0]
+			: stock?.doubles?.find((d) => d.kind === patternKind)
+	);
 	const needsHistory = $derived(
-		!!doubleKind ||
+		!!patternKind ||
 			layers.detector ||
 			layers.cone ||
 			layers.setup ||
@@ -155,7 +164,7 @@
 		}
 	});
 	onMount(() => {
-		panel = !!doubleKind || insightOpen || (!compact && window.innerWidth >= 1050);
+		panel = !!patternKind || insightOpen || (!compact && window.innerWidth >= 1050);
 		const update = () => (dark = !document.documentElement.classList.contains('light'));
 		const watcher = new MutationObserver(update);
 		watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -194,7 +203,7 @@
 			{ ...options },
 			[...marks],
 			{
-				doublePattern,
+				chartPattern,
 				events: layers.detector ? (result?.events ?? []) : [],
 				activity: result?.activity ?? [],
 				flow: layers.flow,
@@ -426,7 +435,7 @@
 		<div class="plot">
 			{#if panel}<aside class:insight={insightOpen}>
 					<Analysis
-						bind:doubleKind
+						bind:patternKind
 						{stock}
 						bar={latest}
 						bind:insightOpen
@@ -472,9 +481,13 @@
 				</div>
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
-					{#if doublePattern && !drawing}<span
-							>{doublePattern.kind} · Konfirmasi {fmtNum(doublePattern.points[1][1])} · Batas {fmtNum(
-								doublePattern.boundary
+					{#if chartPattern?.kind === 'Rectangle' && !drawing}<span
+							>Rectangle · Support {fmtNum(chartPattern.low)} · Resistance {fmtNum(
+								chartPattern.high
+							)}</span
+						>{:else if chartPattern && chartPattern.kind !== 'Rectangle' && !drawing}<span
+							>{chartPattern.kind} · Konfirmasi {fmtNum(chartPattern.points[1][1])} · Batas {fmtNum(
+								chartPattern.boundary
 							)}</span
 						>{:else if drawing}<span class="mint">Klik harga pada grafik untuk membuat garis.</span>
 					{:else if options.fib && stock}<span class:mint={stock.position === 'inside'}

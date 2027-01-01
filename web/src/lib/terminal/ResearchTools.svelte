@@ -68,6 +68,7 @@
 				'Bear trap',
 				'Double bottom',
 				'Double top',
+				'Rectangle',
 				'Ascending triangle',
 				'Descending triangle',
 				'Falling wedge',
