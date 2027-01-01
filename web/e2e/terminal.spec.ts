@@ -59,7 +59,9 @@ test('Perubahan Fundamental memakai periode, cakupan dan mata uang yang sepadan'
 		'https://example.com/mdka-2025.pdf'
 	);
 	await expect(change).toContainText('Terbit 17 Des 2025');
-	await expect(page.getByRole('region', { name: 'Laporan terbaru' })).toContainText('20,00 juta USD');
+	await expect(page.getByRole('region', { name: 'Laporan terbaru' })).toContainText(
+		'20,00 juta USD'
+	);
 	await page.getByRole('combobox', { name: 'Cakupan', exact: true }).selectOption('standalone');
 	await expect(change).toContainText('Belum ada laporan pembanding');
 	await expect(change.getByRole('link', { name: 'Laporan pembanding' })).toHaveCount(0);
@@ -1583,4 +1585,21 @@ test('sesi basi menahan hasil', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('status').filter({ hasText: 'Sesi sudah lewat' })).toBeVisible();
 	await expect(page.getByRole('table', { name: 'Hasil screener' })).toHaveCount(0);
+});
+
+test('chart basi tetap menampilkan deteksi historis tanpa proyeksi', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('ml:studies', JSON.stringify({ detector: true, setup: true, cone: true }))
+	);
+	await page.route('**/api/freshness', (route) =>
+		route.fulfill({
+			headers,
+			json: { status: 'basi', panel_latest: day, withhold: true, reason: 'Sesi sudah lewat' }
+		})
+	);
+	await page.goto('/chart/TEST');
+	await expect(page.getByText(/Data terlambat/)).toBeVisible();
+	await expect(page.locator('.legend')).toContainText('Sweep bawah');
+	await expect(page.locator('.legend')).not.toContainText(/TP1|P90/);
+	await expect(page.getByRole('button', { name: 'Auto Setup' })).toBeDisabled();
 });

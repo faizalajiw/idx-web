@@ -80,7 +80,15 @@
 	const aligned = $derived(
 		latest?.date === lab.query.data?.price_date && latest?.close === entry?.close
 	);
-	const stock = $derived(lab.ready && aligned ? entry : undefined);
+	const historical = $derived(
+		aligned &&
+			!lab.query.error &&
+			!lab.fresh.error &&
+			lab.fresh.data?.status === 'basi' &&
+			lab.fresh.data.withhold &&
+			lab.fresh.data.panel_latest === latest?.date
+	);
+	const stock = $derived(aligned && (lab.ready || historical) ? entry : undefined);
 	let layers = $state<Layers>({
 		detector: false,
 		flow: false,
@@ -116,10 +124,10 @@
 		return {
 			...data,
 			projection:
-				data.projection?.horizon === horizon && data.projection.base === stock.close
+				lab.ready && data.projection?.horizon === horizon && data.projection.base === stock.close
 					? data.projection
 					: null,
-			scenario: data.scenario?.entry_ref === stock.close ? data.scenario : null
+			scenario: lab.ready && data.scenario?.entry_ref === stock.close ? data.scenario : null
 		};
 	});
 	const failed = $derived(!!tools.error || tools.data === null || (!!tools.data && !result));
@@ -262,11 +270,13 @@
 	{:else if !latest || !active}<p class="ml-empty">Riwayat OHLC belum tersedia.</p>
 	{:else}
 		{#if !lab.ready || !aligned}<div class="ml-alert">
-				{lab.fresh.data?.withhold
-					? lab.fresh.data.reason
-					: lab.query.isLoading
-						? 'Memuat data riset…'
-						: 'Harga dan sesi riset belum cocok. Indikator riset disembunyikan.'}
+				{historical
+					? `Riwayat ${fmtDateStr(latest.date)}. Data terlambat. Cone dan Auto Setup menunggu sesi terbaru.`
+					: lab.fresh.data?.withhold
+						? lab.fresh.data.reason
+						: lab.query.isLoading
+							? 'Memuat data riset…'
+							: 'Harga dan sesi riset belum cocok. Indikator riset disembunyikan.'}
 			</div>{/if}
 		<div class="toolbar ml-line">
 			<button
@@ -323,18 +333,20 @@
 				{/if}
 				<button
 					class="ml-btn"
-					aria-pressed={layers.cone}
+					disabled={historical}
+					aria-pressed={layers.cone && !historical}
 					title="Simulasi harga P10–P90"
 					onclick={() => (layers.cone = !layers.cone)}><ChartSpline size={15} />Cone</button
 				>
-				{#if layers.cone}
+				{#if layers.cone && !historical}
 					<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
 						{#each coneHorizons as n (n)}<option value={n}>+{n}</option>{/each}
 					</select>
 				{/if}
 				<button
 					class="ml-btn setup"
-					aria-pressed={layers.setup}
+					disabled={historical}
+					aria-pressed={layers.setup && !historical}
 					title="Simulasi Entry, TP1 dan SL"
 					onclick={() => (layers.setup = !layers.setup)}><Zap size={14} />Auto Setup</button
 				>
