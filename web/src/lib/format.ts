@@ -36,6 +36,13 @@ export function fmtCompact(v: number | null | undefined): string {
 	return idFmt.format(v);
 }
 
+// Satuan angka laporan keuangan per mata uang: IDR dalam triliun, mata uang lain dalam juta.
+export function moneyUnit(currency: string): { divisor: number; name: string } {
+	return currency.toUpperCase() === 'IDR'
+		? { divisor: 1e12, name: 'triliun' }
+		: { divisor: 1e6, name: 'juta' };
+}
+
 export function trendClass(v: number | null | undefined): string {
 	if (v === null || v === undefined || v === 0) return 'text-neutral';
 	return v > 0 ? 'text-up' : 'text-down';

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { fmtDateStr, fmtNum } from '#lib/format.ts';
+	import { fmtDateStr, fmtNum, moneyUnit, trendClass } from '#lib/format.ts';
+	import { fundamentalChange } from '#lib/fundamental-change.ts';
 	import { createQuery } from '#lib/query.svelte.ts';
 	import type { FinancialHistory, FinancialFiling } from '#lib/types.ts';
 
@@ -81,6 +82,7 @@
 	);
 	const scoped = $derived(filings.filter((row) => row.scope === scope));
 	const latest = $derived(scoped[0]);
+	const comparison = $derived(latest ? fundamentalChange(latest, scoped) : null);
 	const columns = $derived(
 		(view === 'annual' ? scoped.filter((row) => row.period_kind === 'annual') : scoped)
 			.slice(0, view === 'annual' ? 5 : 8)
@@ -92,8 +94,9 @@
 		return view === 'annual' ? year : kind[report.period_kind] + ' ' + year;
 	}
 
-	function amount(value?: string) {
-		return value == null ? '–' : fmtNum(Number(value) / 1e12, 2);
+	function amount(value: string | undefined, currency: string) {
+		if (value == null) return '–';
+		return fmtNum(Number(value) / moneyUnit(currency).divisor, 2);
 	}
 
 	function publication(report: FinancialFiling) {
@@ -101,6 +104,12 @@
 		return report.publication_precision === 'date'
 			? publicationDay.format(value)
 			: publicationTime.format(value) + ' WIB';
+	}
+
+	function comparisonAmount(value: number | null) {
+		if (value === null) return 'Data belum tersedia';
+		const unit = moneyUnit(latest.currency);
+		return `${fmtNum(value / unit.divisor, 2)} ${unit.name} ${latest.currency}`;
 	}
 </script>
 
@@ -142,7 +151,10 @@
 					{#if latest.facts[metric] != null}
 						<div>
 							<dt>{name}</dt>
-							<dd>{amount(latest.facts[metric])} <small>T {latest.currency}</small></dd>
+							<dd>
+								{amount(latest.facts[metric], latest.currency)}
+								<small>{moneyUnit(latest.currency).name} {latest.currency}</small>
+							</dd>
 						</div>
 					{/if}
 				{/each}
@@ -152,13 +164,69 @@
 			</p>
 		</section>
 
+		{#if comparison}
+			<section aria-labelledby="fundamental-change-title" class="latest change">
+				<h2 id="fundamental-change-title">Perubahan Fundamental</h2>
+				<p class="note">
+					Perbandingan {flowPeriod[latest.period_kind]} untuk cakupan {scopes[latest.scope]}.
+				</p>
+				<div class="change-grid change-sources">
+					<div>
+						<strong>Periode terbaru · {fmtDateStr(latest.period_end)}</strong>
+						<p>Terbit {publication(latest)}</p>
+						<a href={latest.source_url} target="_blank" rel="noreferrer">Laporan terbaru</a>
+					</div>
+					{#if comparison.previous}
+						<div>
+							<strong>Setahun sebelumnya · {fmtDateStr(comparison.previous.period_end)}</strong>
+							<p>Terbit {publication(comparison.previous)}</p>
+							<a href={comparison.previous.source_url} target="_blank" rel="noreferrer"
+								>Laporan pembanding</a
+							>
+						</div>
+					{:else}
+						<p>Belum ada laporan pembanding dengan periode, cakupan, dan mata uang yang sepadan.</p>
+					{/if}
+				</div>
+				<div class="change-grid">
+					{#each comparison.changes as metric (metric.metric)}
+						<div class="change-metric">
+							<h3>{metric.label}</h3>
+							<dl>
+								<div>
+									<dt>Terbaru</dt>
+									<dd>{comparisonAmount(metric.current)}</dd>
+								</div>
+								{#if comparison.previous}<div>
+										<dt>Setahun sebelumnya</dt>
+										<dd>{comparisonAmount(metric.prior)}</dd>
+									</div>{/if}
+							</dl>
+							{#if metric.difference !== null}
+								<p class={trendClass(metric.difference)}>
+									Perubahan {metric.difference > 0 ? '+' : ''}{comparisonAmount(
+										metric.difference
+									)}{metric.percent !== null
+										? ` (${metric.percent > 0 ? '+' : ''}${fmtNum(metric.percent, 2)}%)`
+										: ''}
+								</p>
+								{#if metric.percent === null}<p class="note">
+										Persentase tidak dihitung karena nilai pembanding nol atau negatif.
+									</p>{/if}
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</section>
+		{/if}
+
 		<section aria-labelledby="history-title" class="history">
 			<div class="section-heading">
 				<div>
 					<h2 id="history-title">Histori laporan</h2>
 					<p>
-						Angka dibulatkan ke dua desimal dalam triliun mata uang laporan. Tanda “–” berarti data
-						tidak tersedia.
+						Angka dibulatkan ke dua desimal, triliun untuk IDR dan juta untuk mata uang lain. Tanda “–”
+						berarti data tidak tersedia.
 					</p>
 				</div>
 				{#if availableScopes.length > 1}
@@ -216,7 +284,7 @@
 										<tr>
 											<th scope="row">{name}</th>
 											{#each columns as report (report.id)}
-												<td>{amount(report.facts[metric])}</td>
+												<td>{amount(report.facts[metric], report.currency)}</td>
 											{/each}
 										</tr>
 									{/if}
@@ -298,6 +366,29 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 1rem;
 		margin: 1rem 0 0.55rem;
+	}
+	.change-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+		gap: 12px;
+		margin-top: 12px;
+	}
+	.change-metric {
+		border-top: 1px solid var(--border);
+		padding-top: 10px;
+	}
+	.change-metric h3 {
+		font-size: 0.95rem;
+		font-weight: 650;
+	}
+	.change-metric dl {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 6px;
+		margin: 8px 0;
+	}
+	.change-metric dd {
+		font-size: 1rem;
+		overflow-wrap: anywhere;
 	}
 	dt {
 		color: var(--fg-muted);

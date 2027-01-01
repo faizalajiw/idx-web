@@ -7,6 +7,65 @@ const headers = {
 	'access-control-allow-headers': 'content-type'
 };
 
+test('Perubahan Fundamental memakai periode, cakupan dan mata uang yang sepadan', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 820 });
+	const filing = {
+		period_start: '2026-01-01',
+		period_end: '2026-09-30',
+		period_kind: '9m',
+		scope: 'consolidated',
+		currency: 'USD',
+		audit_status: 'reviewed',
+		published_at: '2026-11-20T01:00:00Z',
+		publication_precision: 'date',
+		source: 'issuer',
+		source_url: 'https://example.com/mdka-2026.pdf',
+		facts: { revenue: '250000000', net_income_attributable_to_parent: '20000000' }
+	};
+	const old = {
+		...filing,
+		period_start: '2025-01-01',
+		period_end: '2025-09-30',
+		published_at: '2025-12-17T01:00:00Z',
+		source_url: 'https://example.com/mdka-2025.pdf',
+		facts: { revenue: '200000000', net_income_attributable_to_parent: '-5000000' }
+	};
+	await page.route('**/api/stocks/MDKA/fundamentals', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: 'MDKA',
+				filings: [
+					{ ...filing, id: 1 },
+					{ ...old, id: 2, period_end: '2025-12-31', period_kind: 'annual' },
+					{ ...old, id: 3, scope: 'standalone' },
+					{ ...old, id: 4, currency: 'IDR' },
+					{ ...old, id: 5 }
+				]
+			}
+		})
+	);
+	await page.goto('/fundamental/MDKA');
+	const change = page.getByRole('region', { name: 'Perubahan Fundamental' });
+	await expect(change).toContainText('Perubahan +50,00 juta USD (+25,00%)');
+	await expect(change).toContainText('Perubahan +25,00 juta USD');
+	await expect(change).toContainText(
+		'Persentase tidak dihitung karena nilai pembanding nol atau negatif.'
+	);
+	await expect(change.getByRole('link', { name: 'Laporan pembanding' })).toHaveAttribute(
+		'href',
+		'https://example.com/mdka-2025.pdf'
+	);
+	await expect(change).toContainText('Terbit 17 Des 2025');
+	await expect(page.getByRole('region', { name: 'Laporan terbaru' })).toContainText('20,00 juta USD');
+	await page.getByRole('combobox', { name: 'Cakupan', exact: true }).selectOption('standalone');
+	await expect(change).toContainText('Belum ada laporan pembanding');
+	await expect(change.getByRole('link', { name: 'Laporan pembanding' })).toHaveCount(0);
+	expect(await change.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('Kurva Kinerja mengelompokkan hasil per hari WIB dan menghitung drawdown', async ({
 	page
 }) => {

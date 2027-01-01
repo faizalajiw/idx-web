@@ -99,4 +99,7 @@ test('Fundamental menampilkan laporan kumulatif dan sumber tiap periode', async 
 		filing.source_url
 	);
 	await expect(page.getByText('27 Jan 2026', { exact: true })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Laporan terbaru' })).toContainText(
+		'1,00 triliun IDR'
+	);
 });
