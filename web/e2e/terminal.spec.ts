@@ -1603,3 +1603,70 @@ test('chart basi tetap menampilkan deteksi historis tanpa proyeksi', async ({ pa
 	await expect(page.locator('.legend')).not.toContainText(/TP1|P90/);
 	await expect(page.getByRole('button', { name: 'Auto Setup' })).toBeDisabled();
 });
+
+test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
+	const event = {
+		kind: 'Double bottom',
+		points: [
+			['2026-12-01', 73],
+			['2026-12-06', 77],
+			['2026-12-10', 73]
+		],
+		boundary: 73,
+		detected: '2026-12-12',
+		changed: day,
+		state: 'confirmed',
+		confirmed: day
+	};
+	await page.route('**/api/screener/value*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				price_date: day,
+				rows: [],
+				universe: [
+					{ ...stock, doubles: [event] },
+					{ ...stock, code: 'BBCA', doubles: [{ ...event, state: 'invalid', confirmed: null }] }
+				]
+			}
+		})
+	);
+	await page.route('**/api/chart-tools/*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				code: 'TEST',
+				date: day,
+				events: [],
+				activity: [],
+				doubles: [
+					{ ...event, returns: { 5: 1.05 }, market: 'up', median_value: 2e9, followed3: true }
+				]
+			}
+		})
+	);
+	await page.goto('/chart/TEST?double=bottom');
+	const box = page.locator('details').filter({ hasText: 'Pola ganda' }).first();
+	await expect(box).toContainText('2 saham');
+	await expect(box).toContainText('4,60%');
+	await expect(page.locator('.graph .note')).toContainText('Konfirmasi 77');
+	await box.getByLabel('Periode deteksi').selectOption('forward');
+	await expect(box).toContainText('0 konfirmasi');
+	await box.getByLabel('Periode deteksi').selectOption('all');
+	await box.getByLabel('Status pola').selectOption('invalid');
+	await expect(box.getByRole('link', { name: /BBCA/ })).toHaveAttribute(
+		'href',
+		'/chart/BBCA?double=bottom'
+	);
+	await expect(box).toContainText('1 saham');
+	await box.getByLabel(/Biaya pulang/).fill('1');
+	await expect(box).toContainText('4,00%');
+	await box.getByLabel(/Median transaksi/).selectOption('5000000000');
+	await expect(box).toContainText('0 konfirmasi');
+	await box.getByLabel('Pola di chart').selectOption({ label: 'Double top' });
+	await expect(box).toContainText('Belum ada pola ini');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.reload();
+	await expect(box.getByLabel('Pola di chart')).toBeVisible();
+	expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

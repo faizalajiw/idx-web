@@ -11,6 +11,7 @@ import {
 	type Time
 } from 'lightweight-charts';
 import type {
+	DoublePattern,
 	IndicatorBar,
 	ResearchStock,
 	Detection,
@@ -28,6 +29,7 @@ export type Layers = Record<
 	boolean
 >;
 interface Studies {
+	doublePattern?: DoublePattern;
 	events: Detection[];
 	activity: ChartActivity[];
 	flow: boolean;
@@ -46,7 +48,7 @@ export function plot(
 	stock: ResearchStock | undefined,
 	opt: Options,
 	marks: number[],
-	{ events, activity, flow, transactions, projection, scenario }: Studies,
+	{ doublePattern, events, activity, flow, transactions, projection, scenario }: Studies,
 	hover: (bar?: IndicatorBar) => void,
 	draw: (price: number) => void
 ) {
@@ -201,6 +203,37 @@ export function plot(
 		horizontal(scenario.target, 'TP1', mint, false, true);
 		horizontal(scenario.entry_ref, 'Entry', blue, false, true);
 		horizontal(scenario.stop, 'SL', red, false, true);
+	}
+	if (doublePattern && doublePattern.points.every(([day]) => bars.some((b) => b.date === day))) {
+		const { points, kind, state, boundary, confirmed } = doublePattern;
+		const stroke = kind === 'Double bottom' ? mint : red;
+		const line = chart.addSeries(LineSeries, {
+			color: stroke,
+			lineWidth: 2,
+			pointMarkersVisible: true,
+			pointMarkersRadius: 3,
+			priceLineVisible: false,
+			lastValueVisible: false,
+			crosshairMarkerVisible: false
+		});
+		const path = points.map(([time, value]) => ({ time, value }));
+		const first = bars.findIndex((b) => b.date === path[0].time);
+		const prior = bars.slice(Math.max(0, first - 5), first).filter(hasCandle);
+		const start = prior.sort((a, b) =>
+			kind === 'Double bottom' ? b.high! - a.high! : a.low! - b.low!
+		)[0];
+		if (start)
+			path.unshift({
+				time: start.date,
+				value: kind === 'Double bottom' ? start.high! : start.low!
+			});
+		const after = bars.find(
+			(b) => b.date === (confirmed ?? doublePattern.detected ?? doublePattern.changed)
+		);
+		if (after && after.date > points[2][0]) path.push({ time: after.date, value: after.close! });
+		line.setData(path);
+		horizontal(points[1][1], 'Konfirmasi', blue, true);
+		horizontal(boundary, state === 'invalid' ? 'Batal' : 'Batas', stroke);
 	}
 	if (opt.ma)
 		for (const key of ['ma_short', 'ma_long'] as const) {

@@ -1494,7 +1494,21 @@ export interface ChartScenario {
 	stop: number;
 	rr: number;
 }
+export interface DoublePattern {
+	kind: 'Double bottom' | 'Double top';
+	points: [string, number][];
+	detected: string | null;
+	changed: string;
+	boundary: number;
+	state: 'forming' | 'detected' | 'confirmed' | 'retest' | 'failed' | 'invalid' | 'expired';
+	confirmed?: string;
+	market?: 'up' | 'down' | null;
+	median_value?: number | null;
+	returns?: Record<string, number>;
+	followed3?: boolean;
+}
 export interface ChartResearch {
+	doubles?: DoublePattern[];
 	code: string;
 	date: string;
 	events: Detection[];
@@ -1513,6 +1527,7 @@ export type ResearchStock = Pick<
 	position: 'above' | 'inside' | 'below' | null;
 	levels: Record<string, number>;
 	tags?: string[];
+	doubles?: DoublePattern[];
 	checks?: Record<string, boolean | null>;
 	flow?: string | null;
 	net?: number | null;

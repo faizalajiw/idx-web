@@ -5,10 +5,13 @@
 	import { amount, position, valuation, research } from './research.svelte.ts';
 	import { fmtDateStr, fmtNum, fmtCompact } from '#lib/format.ts';
 	import FibSettings from './FibSettings.svelte';
+	import DoublePatterns from './DoublePatterns.svelte';
+	import type { DoublePattern } from '#lib/types.ts';
 	import ResearchTools from './ResearchTools.svelte';
 	import type { ChartResearch } from '#lib/types.ts';
 	let {
 		stock: s,
+		doubleKind = $bindable(),
 		bar,
 		insightOpen = $bindable(),
 		options = $bindable(),
@@ -20,6 +23,7 @@
 		close
 	}: {
 		stock?: ResearchStock;
+		doubleKind: DoublePattern['kind'] | '';
 		bar: IndicatorBar;
 		insightOpen: boolean;
 		options: Options;
@@ -52,6 +56,7 @@
 			onclick={close}><X size={15} /></button
 		>
 	</header>
+	<DoublePatterns stock={s} {result} {failed} bind:kind={doubleKind} />
 	<ResearchTools
 		stock={s}
 		{bar}
