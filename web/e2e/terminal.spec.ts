@@ -566,6 +566,73 @@ test('Preset Screener menyimpan, menerapkan, dan memperbarui filter serta urutan
 	await expect(page.getByLabel('Urutkan', { exact: true })).toHaveValue('discount');
 });
 
+test('Snapshot Screener membandingkan dua closing dengan aturan preset yang sama', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	let closing = day;
+	let candidates = ['BBCA', 'BBRI'];
+	await page.route('**/api/freshness', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				status: 'segar',
+				withhold: false,
+				panel_latest: closing,
+				expected: closing
+			}
+		})
+	);
+	await page.route('**/api/screener/value*', (route) =>
+		route.fulfill({
+			headers,
+			json: {
+				price_date: closing,
+				rows: [],
+				universe: candidates.map((code) => ({ ...stock, code })),
+				sectors: ['Energy'],
+				stock_count: candidates.length,
+				comparable_count: candidates.length
+			}
+		})
+	);
+	const dialog = page.getByRole('dialog', { name: 'Preset Screener' });
+	const comparison = dialog.getByRole('region', { name: 'Perbandingan snapshot Screener' });
+	const open = () => page.getByRole('button', { name: 'Preset', exact: true }).click();
+	await page.goto('/');
+	await open();
+	await dialog.getByLabel('Nama preset baru').fill('Harian');
+	await dialog.getByRole('button', { name: 'Simpan preset baru' }).click();
+	await dialog.getByRole('button', { name: 'Bandingkan snapshot' }).click();
+	await comparison.getByRole('button', { name: /Simpan snapshot/ }).click();
+	await expect(comparison).toContainText('18 Des 2026');
+	await expect(comparison.getByRole('button', { name: /Simpan snapshot/ })).toHaveCount(0);
+	closing = '2026-12-21';
+	candidates = ['BBRI', 'BMRI'];
+	await page.reload();
+	await open();
+	await dialog.getByLabel('Preset tersimpan').selectOption('Harian');
+	await dialog.getByRole('button', { name: 'Bandingkan snapshot' }).click();
+	await comparison.getByRole('button', { name: /Simpan snapshot/ }).click();
+	for (const [label, code] of [
+		['Masuk', 'BMRI'],
+		['Bertahan', 'BBRI'],
+		['Keluar', 'BBCA']
+	]) {
+		await comparison.getByText(label + ' (1)', { exact: true }).click();
+		await expect(comparison.getByRole('link', { name: code, exact: true })).toHaveAttribute(
+			'href',
+			'/chart/' + code
+		);
+	}
+	await dialog.getByRole('button', { name: 'Tutup preset' }).click();
+	await page.getByLabel('Kriteria', { exact: true }).selectOption('0');
+	await open();
+	await expect(comparison.getByRole('button', { name: 'Gunakan filter preset' })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Perbarui dari filter saat ini' }).click();
+	await expect(comparison).toContainText('Belum ada snapshot untuk pengaturan preset ini.');
+});
+
 test('filter median transaksi berlaku sebelum paginasi dan mengabaikan data kurang', async ({
 	page
 }) => {

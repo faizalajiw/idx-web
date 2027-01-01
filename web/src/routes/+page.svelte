@@ -29,6 +29,8 @@
 	import FibSettings from '#lib/terminal/FibSettings.svelte';
 	import Bookmark from '#lib/terminal/Bookmark.svelte';
 	import TopPicksTrial from '#lib/terminal/TopPicksTrial.svelte';
+	import ScreenerSnapshotComparison from '#lib/components/ScreenerSnapshotComparison.svelte';
+	import { saveScreenerSnapshot, type ScreenerSnapshot } from '#lib/screener-snapshots.ts';
 	const lab = research();
 	const data = $derived(lab.query.data);
 	const topPicksTab = 5;
@@ -86,11 +88,13 @@
 		tab: number;
 		sort?: Key;
 		asc?: boolean;
+		snapshots?: ScreenerSnapshot[];
 	};
 	let presets = $state(read<Record<string, Preset>>('presets', {}));
 	let name = $state(''),
 		presetName = $state(''),
 		presetNotice = $state(''),
+		showSnapshots = $state(false),
 		storageError = $state('');
 	let visible = $state(read<Key[]>('columns', defaults)),
 		tab = $state(3),
@@ -125,6 +129,37 @@
 		Object.entries(filter).filter(([key, value]) =>
 			key === 'minLiquidityBillions' ? liquidity !== null : value !== '' && value != null
 		).length
+	);
+	function snapshotSignature(settings: Pick<Preset, 'tab' | 'band' | 'lookback' | 'filter'>) {
+		const f = settings.filter;
+		return JSON.stringify([
+			settings.tab,
+			settings.band,
+			settings.lookback,
+			f.sector || '',
+			f.industry || '',
+			...metrics.map((key) => f[key] ?? null),
+			f.minLiquidityBillions && f.minLiquidityBillions > 0 ? f.minLiquidityBillions : null
+		]);
+	}
+	const currentSignature = $derived(
+		snapshotSignature({ tab, band: lab.band, lookback: lab.lookback, filter })
+	);
+	const snapshotPreset = $derived(presetName ? presets[presetName] : undefined);
+	const snapshotSignatureForPreset = $derived(
+		snapshotPreset ? snapshotSignature(snapshotPreset) : ''
+	);
+	const snapshotHistory = $derived(
+		(snapshotPreset?.snapshots ?? []).filter(
+			(snapshot) => snapshot.signature === snapshotSignatureForPreset
+		)
+	);
+	const snapshotMatches = $derived(currentSignature === snapshotSignatureForPreset && !q.trim());
+	const snapshotReady = $derived(
+		lab.ready && !lab.query.isValidating && Array.isArray(data?.universe) && !!data?.price_date
+	);
+	const snapshotSavedToday = $derived(
+		snapshotHistory.some((snapshot) => snapshot.day === data?.price_date)
 	);
 	const matching = $derived.by(() => {
 		if (tab === topPicksTab || !lab.ready) return [];
@@ -209,7 +244,15 @@
 		}
 		const next = {
 			...presets,
-			[key]: { filter: { ...filter }, band: lab.band, lookback: lab.lookback, tab, sort, asc }
+			[key]: {
+				filter: { ...filter },
+				band: lab.band,
+				lookback: lab.lookback,
+				tab,
+				sort,
+				asc,
+				snapshots: replace ? presets[key]?.snapshots : undefined
+			}
 		};
 		if (persistPresets(next, replace ? `Preset ${key} diperbarui.` : `Preset ${key} disimpan.`)) {
 			presetName = key;
@@ -222,6 +265,10 @@
 		if (persistPresets(next, `Preset ${presetName} dihapus.`)) presetName = '';
 	}
 	function loadPreset() {
+		applyPreset();
+		presetDialog.close();
+	}
+	function applyPreset() {
 		const p = presets[presetName];
 		if (!p) return;
 		filter = { ...blank(), ...p.filter };
@@ -233,7 +280,28 @@
 		q = '';
 		selected = '';
 		offset = 0;
-		presetDialog.close();
+	}
+	function captureSnapshot() {
+		const day = data?.price_date;
+		if (
+			!day ||
+			!snapshotPreset ||
+			snapshotPreset.tab >= 4 ||
+			!snapshotReady ||
+			!snapshotMatches ||
+			snapshotSavedToday
+		)
+			return;
+		const codes = [...new Set(matching.map((row) => row.code))].sort();
+		const snapshots = saveScreenerSnapshot(snapshotPreset.snapshots ?? [], {
+			day,
+			signature: snapshotSignatureForPreset,
+			codes
+		});
+		persistPresets(
+			{ ...presets, [presetName]: { ...snapshotPreset, snapshots } },
+			`Snapshot ${fmtDateStr(day)} disimpan.`
+		);
 	}
 	$effect(() => {
 		save('columns', visible);
@@ -567,11 +635,39 @@
 		</label>
 		<div class="preset-actions">
 			<button class="ml-btn mint" disabled={!presetName} onclick={loadPreset}>Terapkan</button>
+			<button
+				class="ml-btn"
+				aria-expanded={showSnapshots}
+				disabled={!presetName}
+				onclick={() => (showSnapshots = !showSnapshots)}>Bandingkan snapshot</button
+			>
 			<button class="ml-btn" disabled={!presetName} onclick={() => storePreset(presetName, true)}
 				>Perbarui dari filter saat ini</button
 			>
 			<button class="ml-btn" disabled={!presetName} onclick={removePreset}>Hapus preset</button>
 		</div>
+		{#if showSnapshots && snapshotPreset}
+			<section class="preset-snapshots" aria-label="Perbandingan snapshot Screener">
+				{#if snapshotPreset.tab >= 4}
+					<p class="text-muted">Snapshot tersedia untuk preset saham, valuasi, dan Fibonacci.</p>
+				{:else}
+					<ScreenerSnapshotComparison snapshots={snapshotHistory} />
+					{#if !snapshotMatches}
+						<button class="ml-btn" onclick={applyPreset}>Gunakan filter preset</button>
+					{:else if !snapshotReady}
+						<p class="text-muted">Tunggu hasil closing yang lengkap dan terbaru.</p>
+					{:else if snapshotSavedToday}
+						<p class="text-muted">
+							Snapshot closing {fmtDateStr(data?.price_date)} sudah tersimpan.
+						</p>
+					{:else}
+						<button class="ml-btn" onclick={captureSnapshot}
+							>Simpan snapshot {fmtDateStr(data?.price_date)}</button
+						>
+					{/if}
+				{/if}
+			</section>
+		{/if}
 	{/if}
 	<form
 		class="preset-actions"
@@ -674,6 +770,7 @@
 		color: var(--muted);
 	}
 	.preset-trigger,
+	.preset-snapshots button,
 	.preset-actions button,
 	.preset-field input,
 	.preset-field select {
