@@ -134,7 +134,8 @@ test('Review Jurnal membandingkan hasil R dan mencatat cakupan stop', async ({ p
 					id: '1',
 					code: 'BBCA',
 					net_pnl_cents: 1097000,
-					note: 'Rencana dari Top Picks (Uji Coba) · Sinyal 2026-12-18'
+					note: 'Catatan bebas',
+					setup_tag: 'Top Picks'
 				},
 				{ ...position, id: '2', code: 'BBRI', exit_price: 950, net_pnl_cents: -548500 },
 				{ ...position, id: '3', code: 'BMRI', stop: null, net_pnl_cents: 947000 },
@@ -151,7 +152,28 @@ test('Review Jurnal membandingkan hasil R dan mencatat cakupan stop', async ({ p
 	await expect(page.getByRole('region', { name: 'Top Picks', exact: true })).toContainText(
 		'2,00 R'
 	);
-	await expect(page.getByRole('region', { name: 'Lainnya' })).toContainText('-1,00 R');
+	await expect(page.getByRole('region', { name: 'Tanpa tag' })).toContainText('-1,00 R');
+	await page.route('**/api/paper/positions/2/setup', (route) => {
+		const { setup_tag } = route.request().postDataJSON();
+		expect(route.request().method()).toBe('PUT');
+		return route.fulfill({
+			headers,
+			json: {
+				...position,
+				id: '2',
+				code: 'BBRI',
+				exit_price: 950,
+				net_pnl_cents: -548500,
+				setup_tag
+			}
+		});
+	});
+	await page.getByRole('button', { name: 'Ubah tag BBRI' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Tag setup BBRI' });
+	await dialog.getByLabel('Tag setup', { exact: true }).fill('Pullback');
+	await dialog.getByRole('button', { name: 'Simpan tag' }).click();
+	await expect(page.getByRole('region', { name: 'Pullback' })).toContainText('-1,00 R');
+	await dialog.waitFor({ state: 'hidden' });
 	await expect(
 		page.getByRole('article').filter({ has: page.getByRole('link', { name: 'BBCA', exact: true }) })
 	).toContainText('2,00 R');
@@ -305,6 +327,7 @@ test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', a
 	await expect(page.getByLabel('Stop (opsional)')).toHaveValue('91');
 	await expect(page.getByLabel('Target (opsional)')).toHaveValue('121');
 	await expect(page.getByLabel('Alasan masuk')).toHaveValue(/Top Picks.*2026-12-18.*0,375 ATR/);
+	await expect(page.getByLabel('Tag setup (opsional)', { exact: true })).toHaveValue('Top Picks');
 	await expect(page.getByRole('button', { name: 'Buka posisi simulasi' })).toBeEnabled();
 	expect(writes).toBe(0);
 });

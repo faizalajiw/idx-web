@@ -45,6 +45,7 @@ export type PaperOrder = {
 	stop: number | null;
 	target: number | null;
 	note: string;
+	setup_tag?: string | null;
 };
 
 export type PaperPosition = PaperOrder & {
@@ -58,6 +59,16 @@ export type PaperPosition = PaperOrder & {
 
 export function paperPositions() {
 	return get<PaperPosition[]>('/api/paper/positions');
+}
+
+export async function savePaperSetup(id: string, setupTag: string | null): Promise<PaperPosition> {
+	const res = await fetch(`${API_BASE}/api/paper/positions/${encodeURIComponent(id)}/setup`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ setup_tag: setupTag })
+	});
+	if (!res.ok) throw await parseError(res);
+	return res.json() as Promise<PaperPosition>;
 }
 
 export async function savePaperPosition(

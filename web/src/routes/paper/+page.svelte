@@ -2,7 +2,13 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { NotebookPen } from '@lucide/svelte';
-	import { ApiError, paperPositions, savePaperPosition, type PaperPosition } from '#lib/api.ts';
+	import {
+		ApiError,
+		paperPositions,
+		savePaperPosition,
+		savePaperSetup,
+		type PaperPosition
+	} from '#lib/api.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
 	import PaperPositionMonitor from '#lib/components/PaperPositionMonitor.svelte';
@@ -21,9 +27,14 @@
 		riskPercent = $state<number>();
 	const sizing = $derived(calculatePaperRisk(capital, riskPercent, price, stop));
 	let note = $state(''),
+		setupTag = $state(''),
 		exitNote = $state(''),
 		exitPrice = $state<number>();
 	let closing = $state<PaperPosition>();
+	let editingSetup = $state<PaperPosition>();
+	let setupDraft = $state('');
+	let setupError = $state('');
+	let setupDialog: HTMLDialogElement;
 	let monitored = $state<string>();
 	let fromTopPicks = $state(false);
 	let dialog: HTMLDialogElement;
@@ -36,19 +47,22 @@
 		notice = $state('');
 	const open = $derived(positions.filter((row) => row.exit_price === null));
 	const closed = $derived(positions.filter((row) => row.exit_price !== null));
-	const reviewGroups = $derived(
-		[
-			{ name: 'Semua posisi', rows: closed },
-			{
-				name: 'Top Picks',
-				rows: closed.filter((row) => row.note?.trimStart().startsWith(TOP_PICKS_PAPER_NOTE))
-			},
-			{
-				name: 'Lainnya',
-				rows: closed.filter((row) => !row.note?.trimStart().startsWith(TOP_PICKS_PAPER_NOTE))
-			}
-		].map(({ name, rows }) => ({ name, ...summarizePaperReview(rows) }))
+	const setupOptions = $derived(
+		[...new Set(positions.flatMap((row) => (row.setup_tag ? [row.setup_tag] : [])))].sort()
 	);
+	const reviewGroups = $derived.by(() => {
+		const groups = new Map<string | null, { name: string; rows: PaperPosition[] }>();
+		for (const row of closed) {
+			const key = row.setup_tag?.toLocaleLowerCase('id-ID') ?? null;
+			const group = groups.get(key) ?? { name: row.setup_tag || 'Tanpa tag', rows: [] };
+			group.rows.push(row);
+			groups.set(key, group);
+		}
+		return [
+			{ key: undefined, name: 'Semua posisi', ...summarizePaperReview(closed) },
+			...[...groups].map(([key, { name, rows }]) => ({ key, name, ...summarizePaperReview(rows) }))
+		];
+	});
 	const pnl = $derived(closed.reduce((sum, row) => sum + (row.net_pnl_cents ?? 0), 0) / 100);
 	const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });
 	const money = (value: number) => 'Rp ' + fmtNum(value, 2);
@@ -74,6 +88,7 @@
 				planTarget > reference
 			) {
 				fromTopPicks = true;
+				setupTag = 'Top Picks';
 				stop = planStop;
 				target = planTarget;
 				const day = params.get('day') ?? '';
@@ -122,11 +137,13 @@
 				entry_price: price,
 				stop: stop ?? null,
 				target: target ?? null,
-				note: note.trim()
+				note: note.trim(),
+				setup_tag: setupTag.trim() || null
 			});
 			positions = [row, ...positions.filter((position) => position.id !== row.id)];
 			pendingId = '';
 			note = '';
+			setupTag = '';
 			fromTopPicks = false;
 			stop = target = undefined;
 			notice = `Posisi ${symbol} dibuka.`;
@@ -142,6 +159,29 @@
 		exitPrice = undefined;
 		exitNote = closeError = '';
 		dialog.showModal();
+	}
+
+	function showSetup(row: PaperPosition) {
+		editingSetup = row;
+		setupDraft = row.setup_tag ?? '';
+		setupError = '';
+		setupDialog.showModal();
+	}
+
+	async function updateSetup(event: SubmitEvent) {
+		event.preventDefault();
+		if (!editingSetup || busy) return;
+		busy = true;
+		setupError = '';
+		try {
+			const row = await savePaperSetup(editingSetup.id, setupDraft.trim() || null);
+			positions = positions.map((position) => (position.id === row.id ? row : position));
+			setupDialog.close();
+		} catch (error) {
+			setupError = message(error, 'Tag setup gagal disimpan. Coba lagi.');
+		} finally {
+			busy = false;
+		}
 	}
 
 	async function close(event: SubmitEvent) {
@@ -234,6 +274,13 @@
 					/></label
 				>
 			</div>
+			<label
+				>Tag setup (opsional)<input
+					maxlength="40"
+					list="paper-setup-tags"
+					bind:value={setupTag}
+				/></label
+			>
 			<label>Alasan masuk<textarea rows="2" maxlength="1000" bind:value={note}></textarea></label>
 			<button class="ml-btn" type="submit" disabled={busy || loading || !!loadError}
 				>Buka posisi simulasi</button
@@ -314,7 +361,7 @@
 						tetap masuk hitungan persentase untung jika P/L tersedia.
 					</p>
 					<div class="fields review-groups">
-						{#each reviewGroups as group (group.name)}
+						{#each reviewGroups as group (group.key)}
 							<section aria-label={group.name}>
 								<h3>{group.name}</h3>
 								<dl>
@@ -337,9 +384,6 @@
 							</section>
 						{/each}
 					</div>
-					<p class="text-muted">
-						Grup Top Picks mengikuti catatan yang diawali “{TOP_PICKS_PAPER_NOTE}”.
-					</p>
 				{/if}
 			</details>
 			{#each [...open, ...closed] as row (row.id)}
@@ -372,6 +416,13 @@
 					</div>
 					{#if row.note}<p class="position-note">Alasan masuk · {row.note}</p>{/if}
 					{#if row.exit_note}<p class="position-note">Catatan keluar · {row.exit_note}</p>{/if}
+					{#if row.setup_tag}<p class="position-note">Setup · {row.setup_tag}</p>{/if}
+					<button
+						class="ml-btn"
+						onclick={() => showSetup(row)}
+						disabled={busy}
+						aria-label={`Ubah tag ${row.code}`}>Ubah tag</button
+					>
 					{#if row.exit_price === null}
 						<div class="levels">
 							<button
@@ -391,6 +442,32 @@
 		{/if}
 	</section>
 </main>
+
+<datalist id="paper-setup-tags">
+	{#each setupOptions as tag (tag)}<option value={tag}></option>{/each}
+</datalist>
+
+<dialog
+	class="ml-dialog"
+	bind:this={setupDialog}
+	aria-labelledby="paper-setup-title"
+	oncancel={(event) => {
+		if (busy) event.preventDefault();
+	}}
+>
+	<h2 id="paper-setup-title">Tag setup {editingSetup?.code}</h2>
+	<form onsubmit={updateSetup}>
+		<label>Tag setup<input maxlength="40" list="paper-setup-tags" bind:value={setupDraft} /></label>
+		<p class="text-muted">Kosongkan untuk menghapus tag.</p>
+		{#if setupError}<p role="alert" class="text-warn">{setupError}</p>{/if}
+		<div class="levels">
+			<button class="ml-btn" type="submit" disabled={busy}>Simpan tag</button>
+			<button class="ml-btn" type="button" disabled={busy} onclick={() => setupDialog.close()}
+				>Batal</button
+			>
+		</div>
+	</form>
+</dialog>
 
 <dialog
 	class="ml-dialog"
@@ -572,6 +649,9 @@
 	}
 	.position-note {
 		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.review-groups h3 {
 		overflow-wrap: anywhere;
 	}
 </style>
