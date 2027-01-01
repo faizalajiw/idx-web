@@ -7,6 +7,36 @@ const headers = {
 	'access-control-allow-headers': 'content-type'
 };
 
+test('Paper Trading membuka dan menutup posisi simulasi dari chart', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 820 });
+	let body: Record<string, unknown> | undefined;
+	await page.route('**/api/paper/positions', async (route) => {
+		if (route.request().method() === 'GET') return route.fulfill({ headers, json: [] });
+		body = { ...route.request().postDataJSON(), opened_at: day + 'T10:00:00Z', exit_price: null };
+		return route.fulfill({ headers, status: 201, json: body });
+	});
+	await page.route('**/api/paper/positions/*/close', async (route) => {
+		const exit = route.request().postDataJSON();
+		return route.fulfill({
+			headers,
+			json: { ...body, ...exit, closed_at: day + 'T11:00:00Z', net_pnl_cents: 947000 }
+		});
+	});
+	await page.goto('/chart/TEST');
+	await page.getByRole('link', { name: 'Simulasi' }).click();
+	await expect(page.getByLabel('Kode saham')).toHaveValue('TEST');
+	await page.getByLabel('Harga masuk (Rp)').fill('1000');
+	await page.getByLabel('Alasan masuk').fill('Uji rencana');
+	await page.getByRole('button', { name: 'Buka posisi simulasi' }).click();
+	await page.getByRole('button', { name: 'Tutup posisi TEST' }).click();
+	await page.getByLabel('Harga keluar (Rp)').fill('1100');
+	await page.getByLabel('Catatan keluar').fill('Target tercapai');
+	await page.getByRole('button', { name: 'Simpan penutupan' }).click();
+	await expect(page.getByRole('article')).toContainText('Rp 9.470');
+	await expect(page.getByRole('article')).toContainText('Target tercapai');
+	await expect(page.getByRole('button', { name: 'Tutup posisi TEST' })).toHaveCount(0);
+});
+
 test('Top Picks menampilkan logo emiten dan inisial saat logo tidak tersedia', async ({ page }) => {
 	await page.route('**/api/screener/top-picks-trial', (route) =>
 		route.fulfill({
@@ -621,7 +651,13 @@ test('perintah, rentang, indikator, gambar dan layar penuh', async ({ page }) =>
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/');
 	const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
-	await expect(nav.getByRole('link')).toHaveText(['Screener', 'Chart', 'Watchlist', 'Academy']);
+	await expect(nav.getByRole('link')).toHaveText([
+		'Screener',
+		'Chart',
+		'Watchlist',
+		'Paper Trading',
+		'Academy'
+	]);
 	const sidebar = page.getByRole('complementary', { name: 'Ringkasan pasar' });
 	await expect(sidebar.getByRole('heading', { name: 'Aktivitas pasar' })).toBeVisible();
 	await expect(sidebar.getByRole('heading', { name: 'Watchlist' })).toHaveCount(0);

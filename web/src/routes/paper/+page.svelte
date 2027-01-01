@@ -1,0 +1,361 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { NotebookPen } from '@lucide/svelte';
+	import { ApiError, paperPositions, savePaperPosition, type PaperPosition } from '#lib/api.ts';
+	import TickerLogo from '#lib/components/TickerLogo.svelte';
+	import { fmtNum, trendClass } from '#lib/format.ts';
+
+	let positions = $state<PaperPosition[]>([]);
+	let code = $state(''),
+		lots = $state<number | undefined>(1);
+	let price = $state<number>(),
+		stop = $state<number>(),
+		target = $state<number>();
+	let note = $state(''),
+		exitNote = $state(''),
+		exitPrice = $state<number>();
+	let closing = $state<PaperPosition>();
+	let dialog: HTMLDialogElement;
+	let pendingId = '';
+	let loading = $state(true),
+		busy = $state(false);
+	let loadError = $state(''),
+		openError = $state(''),
+		closeError = $state(''),
+		notice = $state('');
+	const open = $derived(positions.filter((row) => row.exit_price === null));
+	const closed = $derived(positions.filter((row) => row.exit_price !== null));
+	const pnl = $derived(closed.reduce((sum, row) => sum + (row.net_pnl_cents ?? 0), 0) / 100);
+	const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });
+	const money = (value: number) => 'Rp ' + fmtNum(value, 2);
+	const message = (error: unknown, fallback: string) =>
+		error instanceof ApiError && error.status === 401
+			? 'Sesi habis. Masuk lagi untuk melanjutkan.'
+			: fallback;
+
+	onMount(() => {
+		const symbol = page.url.searchParams.get('code') ?? '';
+		const reference = Number(page.url.searchParams.get('price'));
+		if (/^[A-Z]{4}$/.test(symbol)) code = symbol;
+		if (code && Number.isInteger(reference) && reference >= 1 && reference <= 10000000) {
+			price = reference;
+		}
+		void load();
+	});
+
+	async function load() {
+		loadError = '';
+		loading = true;
+		try {
+			positions = await paperPositions();
+		} catch (error) {
+			loadError = message(error, 'Jurnal gagal dimuat.');
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function add(event: SubmitEvent) {
+		event.preventDefault();
+		if (busy || !lots || !price) return;
+		notice = openError = '';
+		const symbol = code.trim().toUpperCase();
+		if (!/^[A-Z]{4}$/.test(symbol)) {
+			openError = 'Isi kode saham dengan empat huruf.';
+			return;
+		}
+		if ((stop !== undefined && stop >= price) || (target !== undefined && target <= price)) {
+			openError = 'Masukkan stop di bawah harga masuk dan target di atasnya.';
+			return;
+		}
+		busy = true;
+		try {
+			pendingId ||= crypto.randomUUID();
+			const row = await savePaperPosition({
+				id: pendingId,
+				code: symbol,
+				lots,
+				entry_price: price,
+				stop: stop ?? null,
+				target: target ?? null,
+				note: note.trim()
+			});
+			positions = [row, ...positions.filter((position) => position.id !== row.id)];
+			pendingId = '';
+			note = '';
+			stop = target = undefined;
+			notice = `Posisi ${symbol} dibuka.`;
+		} catch (error) {
+			openError = message(error, 'Posisi gagal disimpan. Coba lagi.');
+		} finally {
+			busy = false;
+		}
+	}
+
+	function showClose(row: PaperPosition) {
+		closing = row;
+		exitPrice = undefined;
+		exitNote = closeError = '';
+		dialog.showModal();
+	}
+
+	async function close(event: SubmitEvent) {
+		event.preventDefault();
+		if (!closing || !exitPrice || busy) return;
+		busy = true;
+		closeError = '';
+		try {
+			const row = await savePaperPosition({
+				id: closing.id,
+				exit_price: exitPrice,
+				exit_note: exitNote.trim()
+			});
+			positions = positions.map((position) => (position.id === row.id ? row : position));
+			dialog.close();
+			notice = `Posisi ${row.code} ditutup.`;
+		} catch (error) {
+			closeError = message(
+				error,
+				'Posisi gagal ditutup. Muat ulang jurnal jika posisi sudah ditutup di tab lain.'
+			);
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<svelte:head><title>Paper Trading · Market Labs</title></svelte:head>
+
+<main class="paper">
+	<header>
+		<NotebookPen size={20} class="mint" />
+		<h1>Paper Trading</h1>
+	</header>
+	<p class="text-muted">
+		Simulasi per akun dengan biaya beli 0,20% dan jual 0,30%. Entry dan exit dicatat manual.
+	</p>
+	<div class="summary">
+		<span>Terbuka <strong>{open.length}</strong></span>
+		<span>Ditutup <strong>{closed.length}</strong></span>
+		<span>P/L bersih <strong class={trendClass(pnl)}>{money(pnl)}</strong></span>
+	</div>
+	<section class="ml-panel card">
+		<h2>Posisi baru</h2>
+		<form onsubmit={add}>
+			<div class="fields">
+				<label>Kode saham<input required maxlength="4" bind:value={code} /></label>
+				<label
+					>Jumlah lot<input
+						type="number"
+						required
+						min="1"
+						max="10000"
+						step="1"
+						bind:value={lots}
+					/></label
+				>
+				<label
+					>Harga masuk (Rp)<input
+						type="number"
+						required
+						min="1"
+						max="10000000"
+						step="1"
+						bind:value={price}
+					/></label
+				>
+				<label
+					>Stop (opsional)<input
+						type="number"
+						min="1"
+						max="10000000"
+						step="1"
+						bind:value={stop}
+					/></label
+				>
+				<label
+					>Target (opsional)<input
+						type="number"
+						min="1"
+						max="10000000"
+						step="1"
+						bind:value={target}
+					/></label
+				>
+			</div>
+			<label>Alasan masuk<textarea rows="2" maxlength="1000" bind:value={note}></textarea></label>
+			<button class="ml-btn" type="submit" disabled={busy || loading || !!loadError}
+				>Buka posisi simulasi</button
+			>
+		</form>
+		{#if openError}<p role="alert" class="text-warn">{openError}</p>{/if}
+		{#if notice}<p role="status">{notice}</p>{/if}
+	</section>
+
+	<section class="ml-panel card">
+		<h2>Jurnal posisi</h2>
+		{#if loading}
+			<p role="status">Memuat jurnal…</p>
+		{:else if loadError}
+			<p role="alert">{loadError}</p>
+			<button class="ml-btn" onclick={load}>Coba lagi</button>
+		{:else if !positions.length}
+			<p class="text-muted">Belum ada posisi simulasi.</p>
+		{:else}
+			{#each [...open, ...closed] as row (row.id)}
+				<article class="position">
+					<div class="position-head">
+						<a href={'/chart/' + row.code}><TickerLogo code={row.code} size={25} />{row.code}</a>
+						<span class="text-muted">{row.lots} lot · {date.format(new Date(row.opened_at))}</span>
+					</div>
+					<div class="levels">
+						<span>Masuk <strong>{money(row.entry_price)}</strong></span>
+						{#if row.stop}<span>Stop <strong>{money(row.stop)}</strong></span>{/if}
+						{#if row.target}<span>Target <strong>{money(row.target)}</strong></span>{/if}
+						{#if row.exit_price !== null}
+							<span>Keluar <strong>{money(row.exit_price)}</strong></span>
+							<span
+								>P/L bersih <strong class={trendClass(row.net_pnl_cents ?? 0)}
+									>{money((row.net_pnl_cents ?? 0) / 100)}</strong
+								></span
+							>
+							{#if row.closed_at}<span
+									>Ditutup <strong>{date.format(new Date(row.closed_at))}</strong></span
+								>{/if}
+						{/if}
+					</div>
+					{#if row.note}<p class="position-note">Alasan masuk · {row.note}</p>{/if}
+					{#if row.exit_note}<p class="position-note">Catatan keluar · {row.exit_note}</p>{/if}
+					{#if row.exit_price === null}
+						<button class="ml-btn" onclick={() => showClose(row)} disabled={busy}
+							>Tutup posisi {row.code}</button
+						>
+					{/if}
+				</article>
+			{/each}
+		{/if}
+	</section>
+</main>
+
+<dialog
+	class="ml-dialog"
+	bind:this={dialog}
+	aria-labelledby="paper-close-title"
+	oncancel={(event) => {
+		if (busy) event.preventDefault();
+	}}
+>
+	<h2 id="paper-close-title">Tutup posisi {closing?.code}</h2>
+	<form onsubmit={close}>
+		<label
+			>Harga keluar (Rp)<input
+				type="number"
+				required
+				min="1"
+				max="10000000"
+				step="1"
+				bind:value={exitPrice}
+			/></label
+		>
+		<label
+			>Catatan keluar<textarea rows="2" maxlength="1000" bind:value={exitNote}></textarea></label
+		>
+		{#if closeError}<p role="alert" class="text-warn">{closeError}</p>{/if}
+		<div class="levels">
+			<button class="ml-btn" type="submit" disabled={busy}>Simpan penutupan</button>
+			<button class="ml-btn" type="button" disabled={busy} onclick={() => dialog.close()}
+				>Batal</button
+			>
+		</div>
+	</form>
+</dialog>
+
+<style>
+	.paper {
+		max-width: 970px;
+		margin: 0 auto;
+		padding: 14px 10px 24px;
+	}
+	header,
+	.summary,
+	.levels,
+	.position-head,
+	.position-head a {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px 14px;
+	}
+	h1 {
+		font-size: 1.3rem;
+		font-weight: 700;
+	}
+	h2 {
+		font-size: 1rem;
+		font-weight: 650;
+		margin-bottom: 10px;
+	}
+	p {
+		margin: 6px 0;
+	}
+	.summary {
+		margin: 12px 0;
+		color: var(--muted);
+	}
+	.summary strong,
+	.levels strong {
+		margin-left: 4px;
+		color: var(--fg);
+	}
+	.card {
+		padding: 14px;
+		margin-bottom: 12px;
+	}
+	form,
+	label {
+		display: grid;
+		gap: 8px;
+		min-width: 0;
+	}
+	.fields {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+		gap: 10px;
+	}
+	label {
+		font-size: 0.84rem;
+		color: var(--muted);
+	}
+	input,
+	textarea {
+		width: 100%;
+		min-height: 44px;
+		padding: 6px 9px;
+		font-size: 1rem;
+		background: var(--bg-elev);
+		color: var(--fg);
+		border: 1px solid var(--border-strong);
+		border-radius: 6px;
+	}
+	button {
+		justify-self: start;
+		min-height: 44px;
+	}
+	.position {
+		padding: 10px 0;
+		border-top: 1px solid var(--border);
+	}
+	.position-head a {
+		font-weight: 700;
+		gap: 6px;
+	}
+	.levels {
+		margin: 7px 0;
+		font-size: 0.83rem;
+	}
+	.position-note {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+</style>

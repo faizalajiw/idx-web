@@ -37,6 +37,45 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 /** Fetcher untuk helper query: kuncinya adalah path API. */
 export const fetcher = <T>(path: string, signal?: AbortSignal): Promise<T> => get<T>(path, signal);
 
+export type PaperOrder = {
+	id: string;
+	code: string;
+	lots: number;
+	entry_price: number;
+	stop: number | null;
+	target: number | null;
+	note: string;
+};
+
+export type PaperPosition = PaperOrder & {
+	opened_at: string;
+	closed_at: string | null;
+	exit_price: number | null;
+	exit_note: string | null;
+	entry_cost_cents: number;
+	net_pnl_cents: number | null;
+};
+
+export function paperPositions() {
+	return get<PaperPosition[]>('/api/paper/positions');
+}
+
+export async function savePaperPosition(
+	order: PaperOrder | { id: string; exit_price: number; exit_note: string }
+): Promise<PaperPosition> {
+	const closing = 'exit_price' in order;
+	const path = closing
+		? `/api/paper/positions/${encodeURIComponent(order.id)}/close`
+		: '/api/paper/positions';
+	const res = await fetch(API_BASE + path, {
+		method: closing ? 'PUT' : 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(order)
+	});
+	if (!res.ok) throw await parseError(res);
+	return res.json() as Promise<PaperPosition>;
+}
+
 /** Cari emiten by kode atau nama (untuk command palette). Q kosong -> []. */
 export async function searchStocks(q: string, limit = 8): Promise<StockSearchResult[]> {
 	const p = new URLSearchParams({ q, limit: String(limit) });

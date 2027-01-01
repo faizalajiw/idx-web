@@ -230,6 +230,14 @@
 				>
 			</div>
 			<Bookmark {code} />
+			<a
+				class="ml-btn"
+				href={'/paper?' +
+					new URLSearchParams({
+						code,
+						...(latest?.close ? { price: String(latest.close) } : {})
+					})}>Simulasi</a
+			>
 			{#if !compact}
 				<StockNote {code} />
 				<a class="ml-btn" href={'/fundamental/' + encodeURIComponent(code)}>Fundamental</a>

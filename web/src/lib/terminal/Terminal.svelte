@@ -10,6 +10,7 @@
 		Settings2,
 		Bookmark,
 		BookOpen,
+		NotebookPen,
 		ChartCandlestick,
 		ScanSearch,
 		Terminal,
@@ -37,6 +38,7 @@
 		['Screener', '/', ScanSearch],
 		['Chart', chart, ChartCandlestick],
 		['Watchlist', '/pantau', Bookmark],
+		['Paper Trading', '/paper', NotebookPen],
 		['Academy', '/academy', BookOpen]
 	] as const);
 	let collapsed = $state(read('collapsed', false)),
