@@ -5,6 +5,7 @@
 	import { ApiError, paperPositions, savePaperPosition, type PaperPosition } from '#lib/api.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import PaperPortfolioRisk from '#lib/components/PaperPortfolioRisk.svelte';
+	import PaperPositionMonitor from '#lib/components/PaperPositionMonitor.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
 	import { paperPrice, TOP_PICKS_PAPER_NOTE } from '#lib/paper-plan.ts';
 	import { paperResultR, summarizePaperReview } from '#lib/paper-review.ts';
@@ -23,6 +24,7 @@
 		exitNote = $state(''),
 		exitPrice = $state<number>();
 	let closing = $state<PaperPosition>();
+	let monitored = $state<string>();
 	let fromTopPicks = $state(false);
 	let dialog: HTMLDialogElement;
 	let pendingId = '';
@@ -371,9 +373,18 @@
 					{#if row.note}<p class="position-note">Alasan masuk · {row.note}</p>{/if}
 					{#if row.exit_note}<p class="position-note">Catatan keluar · {row.exit_note}</p>{/if}
 					{#if row.exit_price === null}
-						<button class="ml-btn" onclick={() => showClose(row)} disabled={busy}
-							>Tutup posisi {row.code}</button
-						>
+						<div class="levels">
+							<button
+								class="ml-btn"
+								aria-expanded={monitored === row.id}
+								onclick={() => (monitored = monitored === row.id ? undefined : row.id)}
+								>Pantau posisi {row.code}</button
+							>
+							<button class="ml-btn" onclick={() => showClose(row)} disabled={busy}
+								>Tutup posisi {row.code}</button
+							>
+						</div>
+						{#if monitored === row.id}<PaperPositionMonitor position={row} />{/if}
 					{/if}
 				</article>
 			{/each}

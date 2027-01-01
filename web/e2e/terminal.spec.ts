@@ -58,6 +58,62 @@ test('Jurnal Top Picks memisahkan tanggal, varian dan return transaksi selesai',
 	);
 });
 
+test('Pemantauan posisi memakai EOD dan menandai dua sentuhan dalam satu sesi', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.route('**/api/paper/positions', (route) =>
+		route.fulfill({
+			headers,
+			json: [
+				{
+					id: '1',
+					code: 'BBCA',
+					opened_at: '2026-12-17T18:00:00Z',
+					lots: 1,
+					entry_price: 1000,
+					entry_cost_cents: 10020000,
+					exit_price: null,
+					stop: 950,
+					target: 1100,
+					note: ''
+				}
+			]
+		})
+	);
+	await page.route('**/api/freshness', (route) =>
+		route.fulfill({ headers, json: { expected: '2026-12-23', panel_latest: '2026-12-23' } })
+	);
+	let historyRequests = 0;
+	await page.route('**/api/stocks/BBCA/history?limit=1000', (route) => {
+		historyRequests++;
+		return route.fulfill({
+			headers,
+			json: [
+				{ date: '2026-12-18', open: 1000, low: 900, high: 1020, close: 1000 },
+				{ date: '2026-12-21', open: null, low: 945, high: 1105, close: 1050 },
+				{ date: '2026-12-22', open: null, low: null, high: null, close: 1050 }
+			]
+		});
+	});
+	await page.goto('/paper');
+	const monitor = page.getByRole('button', { name: 'Pantau posisi BBCA' });
+	await expect(monitor).toBeVisible();
+	expect(historyRequests).toBe(0);
+	await monitor.click();
+	await expect(page.getByText('Penutupan 22 Des 2026')).toBeVisible();
+	await expect(page.getByText('Rp 4.485,00', { exact: true })).toBeVisible();
+	await expect(page.getByText('-9,52%', { exact: true })).toBeVisible();
+	await expect(page.getByText('4,76%', { exact: true })).toBeVisible();
+	await expect(page.getByText(/Stop dan target tersentuh, urutan belum diketahui/)).toContainText(
+		'21 Des 2026'
+	);
+	await expect(page.getByText(/tidak lengkap pada 1 sesi/)).toBeVisible();
+	await expect(page.getByText(/belum tersedia untuk sesi 23 Des 2026/)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Tutup posisi BBCA' })).toBeVisible();
+	expect(await page.locator('main.paper').evaluate((e) => e.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('Review Jurnal membandingkan hasil R dan mencatat cakupan stop', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
 	const position = {

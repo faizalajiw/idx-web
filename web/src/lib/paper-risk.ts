@@ -5,9 +5,13 @@ export function paperEntryCostCents(entry: number, lots: number) {
 	return entry * lots * 10_020;
 }
 
+export function paperExitProceedsCents(exit: number, lots: number) {
+	return Math.floor(exit * lots * 9_970);
+}
+
 export function paperStopLossCents(entry: number, stop: number | null | undefined, lots: number) {
 	if (stop == null || !Number.isInteger(stop) || stop < 1 || stop >= entry) return null;
-	return paperEntryCostCents(entry, lots) - stop * lots * 9_970;
+	return paperEntryCostCents(entry, lots) - paperExitProceedsCents(stop, lots);
 }
 
 export function paperRiskBudgetCents(capital: number, riskPercent: number) {
