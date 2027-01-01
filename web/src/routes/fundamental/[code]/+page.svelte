@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { fmtDateStr, fmtNum, moneyUnit, trendClass } from '#lib/format.ts';
+	import { fmtDateStr, fmtFinancialAmount, fmtNum, trendClass } from '#lib/format.ts';
 	import { fundamentalChange } from '#lib/fundamental-change.ts';
 	import { createQuery } from '#lib/query.svelte.ts';
 	import type { FinancialHistory, FinancialFiling } from '#lib/types.ts';
@@ -96,7 +96,7 @@
 
 	function amount(value: string | undefined, currency: string) {
 		if (value == null) return '–';
-		return fmtNum(Number(value) / moneyUnit(currency).divisor, 2);
+		return fmtFinancialAmount(Number(value), currency);
 	}
 
 	function publication(report: FinancialFiling) {
@@ -108,8 +108,7 @@
 
 	function comparisonAmount(value: number | null) {
 		if (value === null) return 'Data belum tersedia';
-		const unit = moneyUnit(latest.currency);
-		return `${fmtNum(value / unit.divisor, 2)} ${unit.name} ${latest.currency}`;
+		return fmtFinancialAmount(value, latest.currency);
 	}
 </script>
 
@@ -153,7 +152,6 @@
 							<dt>{name}</dt>
 							<dd>
 								{amount(latest.facts[metric], latest.currency)}
-								<small>{moneyUnit(latest.currency).name} {latest.currency}</small>
 							</dd>
 						</div>
 					{/if}
@@ -224,10 +222,7 @@
 			<div class="section-heading">
 				<div>
 					<h2 id="history-title">Histori laporan</h2>
-					<p>
-						Angka dibulatkan ke dua desimal, triliun untuk IDR dan juta untuk mata uang lain. Tanda “–”
-						berarti data tidak tersedia.
-					</p>
+					<p>Angka dibulatkan ke dua desimal. Tanda “–” berarti data tidak tersedia.</p>
 				</div>
 				{#if availableScopes.length > 1}
 					<label
@@ -399,10 +394,6 @@
 		font-size: 1.18rem;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
-	}
-	dd small {
-		font-size: 0.72rem;
-		font-weight: 500;
 	}
 	.history .section-heading {
 		padding: 1rem;

@@ -28,6 +28,8 @@ body {
 	color: var(--fg);
 }
 .terminal {
+	--header-height: 56px;
+	--tape-height: 35px;
 	font-size: 13px;
 	line-height: 1.45;
 }
@@ -77,8 +79,18 @@ kbd {
 	gap: 12px;
 	padding: 0 15px;
 }
+.terminal:not(.viewport-page) > .ml-header {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+}
+.terminal:not(.viewport-page) > .ml-tape {
+	position: sticky;
+	top: var(--header-height);
+	z-index: 29;
+}
 .ml-header {
-	height: 56px;
+	height: var(--header-height);
 	border-bottom: 1px solid var(--border);
 }
 .ml-header a,
@@ -182,7 +194,7 @@ kbd {
 .ml-tape {
 	overflow: auto;
 	scrollbar-width: none;
-	height: 35px;
+	height: var(--tape-height);
 	border-bottom: 1px solid var(--border);
 	background: var(--bg-card);
 }
@@ -216,8 +228,8 @@ kbd {
 }
 .ml-rail {
 	position: sticky;
-	top: 10px;
-	max-height: calc(100dvh - 63px);
+	top: calc(var(--header-height) + var(--tape-height) + 12px);
+	max-height: calc(100dvh - var(--header-height) - var(--tape-height) - 66px);
 	overflow: auto;
 	scrollbar-width: thin;
 }
@@ -453,7 +465,8 @@ body:has(.viewport-page) {
 		display: block;
 		position: fixed;
 		left: 0;
-		top: 56px;
+		top: var(--header-height);
+		max-height: none;
 		bottom: 0;
 		width: min(85vw, 310px);
 		padding: 10px;
@@ -462,7 +475,7 @@ body:has(.viewport-page) {
 	}
 	.ml-shade {
 		position: fixed;
-		inset: 56px 0 0;
+		inset: var(--header-height) 0 0;
 		z-index: 37;
 	}
 	.ml-state,
@@ -474,10 +487,12 @@ body:has(.viewport-page) {
 	.viewport-page .ml-desk {
 		padding-bottom: calc(65px + env(safe-area-inset-bottom));
 	}
+	.terminal {
+		--header-height: 52px;
+	}
 	.ml-header {
 		padding: 0 9px;
 		gap: 4px;
-		height: 52px;
 	}
 	.ml-brand {
 		margin-right: auto;

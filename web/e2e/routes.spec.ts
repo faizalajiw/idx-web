@@ -102,4 +102,11 @@ test('Fundamental menampilkan laporan kumulatif dan sumber tiap periode', async 
 	await expect(page.getByRole('region', { name: 'Laporan terbaru' })).toContainText(
 		'1,00 triliun IDR'
 	);
+	await expect(page.getByRole('table')).toContainText('50,00 miliar IDR');
+	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	const header = await page.locator('.ml-header').boundingBox();
+	const tape = await page.locator('.ml-tape').boundingBox();
+	expect(header?.y).toBe(0);
+	expect(tape?.y).toBe(header?.height);
 });
