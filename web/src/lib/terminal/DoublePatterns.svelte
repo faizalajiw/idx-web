@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patternsFor, patternSlug, triangleKinds } from './patternOptions.ts';
 	import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import { research, chartUrl } from './research.svelte.ts';
@@ -31,12 +32,12 @@
 		minimum = $state(0),
 		cost = $state(0.4);
 	let direction = $state('');
-	const rectangle = $derived(kind === 'Rectangle');
+	const rangePattern = $derived(kind === 'Rectangle' || kind.endsWith('triangle'));
 	function latest(s?: ResearchStock): ChartPattern | undefined {
-		return rectangle ? s?.rectangles?.[0] : s?.doubles?.find((d) => d.kind === kind);
+		return patternsFor(s, kind)[0];
 	}
 	function matchesDirection(d: ChartPattern) {
-		return d.kind !== 'Rectangle' || !direction || d.direction === direction;
+		return !('low' in d) || !direction || d.direction === direction;
 	}
 	const current = $derived(latest(stock));
 	const rows = $derived(
@@ -55,9 +56,7 @@
 					.sort((a, b) => b.d.changed.localeCompare(a.d.changed))
 	);
 	const history = $derived<ChartPattern[]>(
-		((rectangle ? result?.rectangles : result?.doubles) ?? []).filter(
-			(d) => d.kind === kind && d.detected
-		)
+		patternsFor(result, kind).filter((d) => d.kind === kind && d.detected)
 	);
 	const confirmed = $derived(
 		history.filter(
@@ -84,9 +83,7 @@
 </script>
 
 <details open={!!kind}>
-	<summary
-		><ChartNoAxesCombined size={16} />Pola ganda &amp; Rectangle<ChevronDown size={14} /></summary
-	>
+	<summary><ChartNoAxesCombined size={16} />Pola chart<ChevronDown size={14} /></summary>
 	<div class="body">
 		<label
 			>Pola di chart<select
@@ -96,12 +93,22 @@
 					statusFilter = '';
 					direction = '';
 				}}
-				><option value="">Nonaktif</option><option>Rectangle</option><option>Double bottom</option
+				><option value="">Nonaktif</option><option>Rectangle</option
+				>{#each triangleKinds as name}<option>{name}</option>{/each}<option>Double bottom</option
 				><option>Double top</option></select
 			></label
 		>
 		{#if kind}
-			{#if rectangle}
+			{#if kind.endsWith('triangle')}
+				<p>
+					{kind === 'Ascending triangle'
+						? 'Resistance mendatar, support naik.'
+						: kind === 'Descending triangle'
+							? 'Support mendatar, resistance turun.'
+							: 'Resistance turun dan support naik.'} Konfirmasi perlu penutupan di luar garis sebelum
+					keduanya bertemu, maksimal 10 bar sejak deteksi.
+				</p>
+			{:else if kind === 'Rectangle'}
 				<p>
 					Rentang 20 bar dengan minimal dua sentuhan di tiap sisi. Penutupan di luar batas dalam 10
 					bar berikutnya mengonfirmasi arah.
@@ -109,8 +116,12 @@
 			{/if}
 			{#if current}
 				<strong>{labels[current.state]} · {fmtDateStr(current.changed)}</strong>
-				{#if current.kind === 'Rectangle'}
-					<p>Support <b>{fmtNum(current.low)}</b> · Resistance <b>{fmtNum(current.high)}</b></p>
+				{#if 'low' in current}
+					{#if 'end' in current}<p>Batas pada {fmtDateStr(current.end)}</p>{/if}
+					<p>
+						Support <b>{fmtNum(current.low, current.kind === 'Rectangle' ? 0 : 2)}</b> · Resistance
+						<b>{fmtNum(current.high, current.kind === 'Rectangle' ? 0 : 2)}</b>
+					</p>
 					<p>
 						{current.points.length} sentuhan bergantian sejak {fmtDateStr(
 							current.start
@@ -139,7 +150,7 @@
 					{stock ? 'Belum ada pola ini dalam 21 bar terakhir.' : 'Menunggu data harga yang cocok.'}
 				</p>{/if}
 			<h4>Saring saham</h4>
-			{#if rectangle}
+			{#if rangePattern}
 				<label
 					>Arah tembus<select class="ml-select" bind:value={direction}
 						><option value="">Semua arah</option><option value="up">Tembus atas</option><option
@@ -153,7 +164,7 @@
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels).filter(([k]) => !rectangle || !['forming', 'invalid'].includes(k)) as [key, label]}<option
+						>{#each Object.entries(labels).filter(([k]) => !rangePattern || !['forming', 'invalid'].includes(k)) as [key, label]}<option
 								value={key}>{label}</option
 							>{/each}</select
 					></label
@@ -169,10 +180,10 @@
 				<div class="list">
 					{#each rows as row (row.code)}
 						<a
-							href={rectangle
-								? chartUrl(row.code) + '?pattern=rectangle'
+							href={rangePattern
+								? chartUrl(row.code) + '?pattern=' + patternSlug(kind)
 								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
-							><b>{row.code}</b>{labels[row.d.state]}{row.d.kind === 'Rectangle' && row.d.direction
+							><b>{row.code}</b>{labels[row.d.state]}{'low' in row.d && row.d.direction
 								? row.d.direction === 'up'
 									? ' ↑'
 									: ' ↓'
@@ -240,7 +251,7 @@
 					</table>
 					<p>
 						Simulasi beli saat buka bar berikutnya, jual saat tutup bar ke-5, 10 atau 20. Biaya
-						dipotong dari return. Hanya data lengkap. {kind === 'Double top' || rectangle
+						dipotong dari return. Hanya data lengkap. {kind === 'Double top' || rangePattern
 							? 'Angka negatif menunjukkan penurunan harga, bukan laba short.'
 							: ''}
 					</p>

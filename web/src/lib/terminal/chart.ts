@@ -148,7 +148,8 @@ export function plot(
 		text: event.date === bars.at(-1)?.date ? event.label : undefined
 	}));
 	if (
-		chartPattern?.kind === 'Rectangle' &&
+		chartPattern &&
+		'low' in chartPattern &&
 		chartPattern.confirmed &&
 		dated.has(chartPattern.confirmed)
 	) {
@@ -218,9 +219,12 @@ export function plot(
 		horizontal(scenario.entry_ref, 'Entry', blue, false, true);
 		horizontal(scenario.stop, 'SL', red, false, true);
 	}
-	if (chartPattern?.kind === 'Rectangle') {
+	if (chartPattern && 'low' in chartPattern) {
 		const box = chartPattern;
-		const end = box.confirmed ?? (box.state === 'expired' ? box.changed : bars[last].date);
+		const end =
+			'end' in box
+				? box.end
+				: (box.confirmed ?? (box.state === 'expired' ? box.changed : bars[last].date));
 		const view: IPrimitivePaneView = {
 			renderer: () => ({
 				draw(target) {
@@ -228,21 +232,38 @@ export function plot(
 						right = scale.timeToCoordinate(end);
 					const top = main.priceToCoordinate(box.high),
 						bottom = main.priceToCoordinate(box.low);
-					if (left === null || right === null || top === null || bottom === null) return;
+					const startTop = main.priceToCoordinate('start_high' in box ? box.start_high : box.high);
+					const startBottom = main.priceToCoordinate('start_low' in box ? box.start_low : box.low);
+					if (
+						left === null ||
+						right === null ||
+						top === null ||
+						bottom === null ||
+						startTop === null ||
+						startBottom === null
+					)
+						return;
 					target.useMediaCoordinateSpace(({ context: ctx }) => {
 						ctx.save();
 						ctx.fillStyle = blue;
 						ctx.globalAlpha = 0.09;
-						ctx.fillRect(left, top, right - left, bottom - top);
+						ctx.beginPath();
+						ctx.moveTo(left, startTop);
+						ctx.lineTo(right, top);
+						ctx.lineTo(right, bottom);
+						ctx.lineTo(left, startBottom);
+						ctx.closePath();
+						ctx.fill();
 						ctx.globalAlpha = 0.85;
 						ctx.strokeStyle = blue;
 						ctx.lineWidth = 1.5;
-						ctx.strokeRect(left, top, right - left, bottom - top);
+						ctx.stroke();
 						for (const [date, level] of box.points) {
 							const x = scale.timeToCoordinate(date);
-							if (x === null) continue;
+							const y = main.priceToCoordinate(level);
+							if (x === null || y === null) continue;
 							ctx.beginPath();
-							ctx.arc(x, level === box.high ? top : bottom, 3, 0, Math.PI * 2);
+							ctx.arc(x, y, 3, 0, Math.PI * 2);
 							ctx.fill();
 						}
 						ctx.restore();

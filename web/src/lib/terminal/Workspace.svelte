@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patternsFor, patternSlug, triangleKinds } from './patternOptions.ts';
 	import { page } from '$app/state';
 	import { untrack, onMount } from 'svelte';
 	import type { LogicalRange } from 'lightweight-charts';
@@ -114,8 +115,11 @@
 	let patternKind = $state<ChartPattern['kind'] | ''>('');
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
-		if (!compact && page.url.searchParams.get('pattern') === 'rectangle') {
-			patternKind = 'Rectangle';
+		const shape = (['Rectangle', ...triangleKinds] as const).find(
+			(k) => patternSlug(k) === page.url.searchParams.get('pattern')
+		);
+		if (!compact && shape) {
+			patternKind = shape;
 			panel = true;
 			return;
 		}
@@ -124,11 +128,7 @@
 			panel = true;
 		}
 	});
-	const chartPattern = $derived(
-		patternKind === 'Rectangle'
-			? stock?.rectangles?.[0]
-			: stock?.doubles?.find((d) => d.kind === patternKind)
-	);
+	const chartPattern = $derived(patternsFor(stock, patternKind)[0]);
 	const needsHistory = $derived(
 		!!patternKind ||
 			layers.detector ||
@@ -481,11 +481,11 @@
 				</div>
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
-					{#if chartPattern?.kind === 'Rectangle' && !drawing}<span
-							>Rectangle · Support {fmtNum(chartPattern.low)} · Resistance {fmtNum(
+					{#if chartPattern && 'low' in chartPattern && !drawing}<span
+							>{chartPattern.kind} · Support {fmtNum(chartPattern.low)} · Resistance {fmtNum(
 								chartPattern.high
 							)}</span
-						>{:else if chartPattern && chartPattern.kind !== 'Rectangle' && !drawing}<span
+						>{:else if chartPattern && 'boundary' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Konfirmasi {fmtNum(chartPattern.points[1][1])} · Batas {fmtNum(
 								chartPattern.boundary
 							)}</span

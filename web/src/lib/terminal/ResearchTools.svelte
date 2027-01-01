@@ -71,6 +71,7 @@
 				'Rectangle',
 				'Ascending triangle',
 				'Descending triangle',
+				'Symmetrical triangle',
 				'Falling wedge',
 				'Breakout konsolidasi',
 				'Lonjakan nilai',

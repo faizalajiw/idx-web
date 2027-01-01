@@ -1516,10 +1516,17 @@ export interface RectanglePattern extends PatternEvent {
 	high: number;
 	direction?: 'up' | 'down';
 }
-export type ChartPattern = DoublePattern | RectanglePattern;
+export interface TrianglePattern extends Omit<RectanglePattern, 'kind'> {
+	kind: 'Ascending triangle' | 'Descending triangle' | 'Symmetrical triangle';
+	start_high: number;
+	start_low: number;
+	end: string;
+}
+export type ChartPattern = DoublePattern | RectanglePattern | TrianglePattern;
 export interface ChartResearch {
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
+	triangles?: TrianglePattern[];
 	code: string;
 	date: string;
 	events: Detection[];
@@ -1540,6 +1547,7 @@ export type ResearchStock = Pick<
 	tags?: string[];
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
+	triangles?: TrianglePattern[];
 	checks?: Record<string, boolean | null>;
 	flow?: string | null;
 	net?: number | null;
