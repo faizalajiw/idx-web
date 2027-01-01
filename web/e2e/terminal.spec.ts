@@ -77,9 +77,33 @@ test('Paper Trading membuka dan menutup posisi simulasi dari chart', async ({ pa
 	await page.getByRole('link', { name: 'Simulasi' }).click();
 	await expect(page.getByLabel('Kode saham')).toHaveValue('TEST');
 	await page.getByLabel('Harga masuk (Rp)').fill('1000');
+	await page.getByLabel('Stop (opsional)').fill('950');
+	await page.getByText('Kalkulator Risiko & Ukuran Posisi', { exact: true }).click();
+	const calculator = page.locator('.risk-calculator');
+	await calculator.getByLabel('Modal tersedia (Rp)').fill('1000000');
+	await calculator.getByLabel('Batas risiko per posisi (%)').fill('0.5');
+	await expect(
+		calculator.getByText('Modal atau batas risiko belum cukup untuk 1 lot.')
+	).toBeVisible();
+	await expect(calculator.getByRole('button', { name: 'Isi jumlah lot' })).toHaveCount(0);
+	await calculator.getByLabel('Batas risiko per posisi (%)').fill('2');
+	await expect(calculator.getByText('3 lot', { exact: true })).toBeVisible();
+	await expect(calculator.getByText('Rp 300.600,00', { exact: true })).toBeVisible();
+	await expect(calculator.getByText('Rp 16.455,00', { exact: true })).toBeVisible();
+	await calculator.getByRole('button', { name: 'Isi jumlah lot' }).click();
+	await expect(page.getByLabel('Jumlah lot')).toHaveValue('3');
+	await calculator.getByLabel('Modal tersedia (Rp)').fill('200000');
+	await calculator.getByLabel('Batas risiko per posisi (%)').fill('100');
+	await expect(calculator.getByText('1 lot', { exact: true })).toBeVisible();
+	await calculator.getByRole('button', { name: 'Isi jumlah lot' }).click();
+	await expect(page.getByLabel('Jumlah lot')).toHaveValue('1');
+	await page.getByLabel('Stop (opsional)').fill('1000');
+	await expect(calculator.getByText(/tempatkan stop di bawah harga masuk/)).toBeVisible();
+	await page.getByLabel('Stop (opsional)').fill('950');
 	await page.getByLabel('Alasan masuk').fill('Uji rencana');
 	await page.getByRole('button', { name: 'Buka posisi simulasi' }).click();
 	await page.getByRole('button', { name: 'Tutup posisi TEST' }).click();
+	expect(body).toMatchObject({ lots: 1, entry_price: 1000, stop: 950 });
 	await page.getByLabel('Harga keluar (Rp)').fill('1100');
 	await page.getByLabel('Catatan keluar').fill('Target tercapai');
 	await page.getByRole('button', { name: 'Simpan penutupan' }).click();

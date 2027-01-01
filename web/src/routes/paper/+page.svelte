@@ -5,6 +5,7 @@
 	import { ApiError, paperPositions, savePaperPosition, type PaperPosition } from '#lib/api.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { fmtNum, trendClass } from '#lib/format.ts';
+	import { calculatePaperRisk, MAX_PAPER_CAPITAL, MAX_PAPER_LOTS } from '#lib/paper-risk.ts';
 
 	let positions = $state<PaperPosition[]>([]);
 	let code = $state(''),
@@ -12,6 +13,9 @@
 	let price = $state<number>(),
 		stop = $state<number>(),
 		target = $state<number>();
+	let capital = $state<number>(),
+		riskPercent = $state<number>();
+	const sizing = $derived(calculatePaperRisk(capital, riskPercent, price, stop));
 	let note = $state(''),
 		exitNote = $state(''),
 		exitPrice = $state<number>();
@@ -150,7 +154,7 @@
 						type="number"
 						required
 						min="1"
-						max="10000"
+						max={MAX_PAPER_LOTS}
 						step="1"
 						bind:value={lots}
 					/></label
@@ -191,6 +195,54 @@
 		</form>
 		{#if openError}<p role="alert" class="text-warn">{openError}</p>{/if}
 		{#if notice}<p role="status">{notice}</p>{/if}
+		<details class="risk-calculator">
+			<summary>Kalkulator Risiko &amp; Ukuran Posisi</summary>
+			<p class="text-muted">Perhitungan memakai harga masuk dan stop dari formulir di atas.</p>
+			<div class="fields">
+				<label>
+					Modal tersedia (Rp)
+					<input type="number" min="1" max={MAX_PAPER_CAPITAL} step="1" bind:value={capital} />
+				</label>
+				<label>
+					Batas risiko per posisi (%)
+					<input type="number" min="0.01" max="100" step="0.01" bind:value={riskPercent} />
+				</label>
+			</div>
+			<div aria-live="polite">
+				{#if sizing.message !== undefined}
+					<p class="text-muted">{sizing.message}</p>
+				{:else if sizing.lots === 0}
+					<p class="text-warn">Modal atau batas risiko belum cukup untuk 1 lot.</p>
+					<p class="text-muted">Perkiraan rugi per lot {money(sizing.lossPerLot)}</p>
+				{:else}
+					<dl class="fields risk-results">
+						<div>
+							<dt>Ukuran posisi</dt>
+							<dd>{fmtNum(sizing.lots)} lot</dd>
+						</div>
+						<div>
+							<dt>Modal terpakai</dt>
+							<dd>{money(sizing.entryCost)}</dd>
+						</div>
+						<div>
+							<dt>Estimasi rugi di stop</dt>
+							<dd>{money(sizing.stopLoss)}</dd>
+						</div>
+						<div>
+							<dt>Batas risiko</dt>
+							<dd>{money(sizing.riskBudget)}</dd>
+						</div>
+					</dl>
+					<p class="text-muted">
+						Sudah termasuk biaya beli dan jual. Rugi bisa lebih besar jika harga keluar di bawah
+						stop.
+					</p>
+					<button class="ml-btn" type="button" disabled={busy} onclick={() => (lots = sizing.lots)}>
+						Isi jumlah lot
+					</button>
+				{/if}
+			</div>
+		</details>
 	</section>
 
 	<section class="ml-panel card">
@@ -322,6 +374,27 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
 		gap: 10px;
+	}
+	.risk-calculator {
+		margin-top: 14px;
+		border-top: 1px solid var(--border);
+	}
+	.risk-calculator summary {
+		padding: 12px 0;
+		cursor: pointer;
+		font-weight: 650;
+	}
+	.risk-results {
+		margin: 12px 0;
+	}
+	.risk-results dt {
+		color: var(--muted);
+		font-size: 0.84rem;
+	}
+	.risk-results dd {
+		margin: 4px 0 0;
+		font-weight: 650;
+		font-variant-numeric: tabular-nums;
 	}
 	label {
 		font-size: 0.84rem;
