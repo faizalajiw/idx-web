@@ -1528,17 +1528,22 @@ export interface ShoulderPattern extends PatternEvent {
 	end: string;
 	direction?: 'up' | 'down';
 }
+export interface WedgePattern extends Omit<TrianglePattern, 'kind'> {
+	kind: 'Rising wedge' | 'Falling wedge';
+	breakout_volume?: number;
+}
 export interface FlagPattern extends Omit<TrianglePattern, 'kind'> {
 	kind: 'Bull flag' | 'Bear flag';
 	pole_pct: number;
 	breakout_volume?: number;
 }
 export type ChartPattern =
-	FlagPattern | ShoulderPattern | DoublePattern | RectanglePattern | TrianglePattern;
+	WedgePattern | FlagPattern | ShoulderPattern | DoublePattern | RectanglePattern | TrianglePattern;
 export interface ChartResearch {
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];
+	wedges?: WedgePattern[];
 	shoulders?: ShoulderPattern[];
 	flags?: FlagPattern[];
 	code: string;
@@ -1562,6 +1567,7 @@ export type ResearchStock = Pick<
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];
+	wedges?: WedgePattern[];
 	shoulders?: ShoulderPattern[];
 	flags?: FlagPattern[];
 	checks?: Record<string, boolean | null>;

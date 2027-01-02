@@ -3,6 +3,7 @@
 		patternsFor,
 		patternSlug,
 		flagKinds,
+		wedgeKinds,
 		shoulderKinds,
 		triangleKinds
 	} from './patternOptions.ts';
@@ -121,9 +122,9 @@
 	let patternKind = $state<ChartPattern['kind'] | ''>('');
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
-		const shape = (['Rectangle', ...triangleKinds, ...flagKinds, ...shoulderKinds] as const).find(
-			(k) => patternSlug(k) === page.url.searchParams.get('pattern')
-		);
+		const shape = (
+			['Rectangle', ...triangleKinds, ...wedgeKinds, ...flagKinds, ...shoulderKinds] as const
+		).find((k) => patternSlug(k) === page.url.searchParams.get('pattern'));
 		if (!compact && shape) {
 			patternKind = shape;
 			panel = true;

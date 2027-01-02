@@ -3,6 +3,7 @@
 		patternsFor,
 		patternSlug,
 		flagKinds,
+		wedgeKinds,
 		shoulderKinds,
 		triangleKinds
 	} from './patternOptions.ts';
@@ -38,7 +39,9 @@
 		minimum = $state(0),
 		cost = $state(0.4);
 	let direction = $state('');
-	const rangePattern = $derived(kind === 'Rectangle' || kind.endsWith('triangle'));
+	const rangePattern = $derived(
+		kind === 'Rectangle' || kind.endsWith('triangle') || kind.endsWith('wedge')
+	);
 	function latest(s?: ResearchStock): ChartPattern | undefined {
 		return patternsFor(s, kind)[0];
 	}
@@ -100,7 +103,8 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...flagKinds, ...shoulderKinds] as name}<option>{name}</option
+				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...shoulderKinds] as name}<option
+						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
 		>
@@ -117,6 +121,13 @@
 				<p>
 					Konfirmasi saat harga ditutup {kind === 'Head and shoulders' ? 'di bawah' : 'di atas'} neckline
 					sejak deteksi hingga 10 bar berikutnya.
+				</p>
+			{:else if kind.endsWith('wedge')}
+				<p>
+					{kind === 'Rising wedge'
+						? 'Support naik lebih cepat daripada resistance.'
+						: 'Resistance turun lebih cepat daripada support.'} Konfirmasi saat harga ditutup di luar
+					pola sebelum kedua garis bertemu, maksimal 10 sesi sejak deteksi.
 				</p>
 			{:else if kind.endsWith('triangle')}
 				<p>
@@ -148,6 +159,11 @@
 						Support <b>{fmtNum(current.low, current.kind === 'Rectangle' ? 0 : 2)}</b> · Resistance
 						<b>{fmtNum(current.high, current.kind === 'Rectangle' ? 0 : 2)}</b>
 					</p>
+					{#if 'breakout_volume' in current && !('pole_pct' in current) && current.breakout_volume != null}
+						<p>
+							Volume saat tembus <b>{fmtNum(current.breakout_volume, 2)}×</b> rata-rata 20 sesi sebelumnya.
+						</p>
+					{/if}
 					{#if 'pole_pct' in current}
 						<p>
 							Tiang <b>{fmtNum(current.pole_pct, 2)}%</b> · Kanal sejak {fmtDateStr(current.start)}

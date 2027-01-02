@@ -76,6 +76,7 @@
 				'Bear flag',
 				'Head and shoulders',
 				'Inverse head and shoulders',
+				'Rising wedge',
 				'Falling wedge',
 				'Breakout konsolidasi',
 				'Lonjakan nilai',
