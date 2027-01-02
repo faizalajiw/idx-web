@@ -8,6 +8,7 @@
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import type { ResearchStock } from '#lib/types.ts';
 	import { chartUrl, research } from './research.svelte.ts';
+	import { patternSlug, sessionPatternAlerts } from './patternOptions.ts';
 
 	type Direction = WatchlistPriceRule['direction'];
 	let { codes }: { codes: string[] } = $props();
@@ -47,6 +48,24 @@
 			const labels = signals(stock, rules[stock.code]);
 			return labels.length ? [{ stock, labels }] : [];
 		})
+	);
+	let patternFilter = $state<'all' | 'detected' | 'confirmed'>('all');
+	let patternLimit = $state(10);
+	const patterns = $derived.by(() => {
+		const day = lab.query.data?.price_date;
+		if (!day || !lab.ready) return [];
+		return available
+			.flatMap((stock) => sessionPatternAlerts(stock, day))
+			.sort(
+				(a, b) =>
+					Number(b.status === 'confirmed') - Number(a.status === 'confirmed') ||
+					(b.score ?? -1) - (a.score ?? -1) ||
+					a.code.localeCompare(b.code) ||
+					a.kind.localeCompare(b.kind)
+			);
+	});
+	const visiblePatterns = $derived(
+		patterns.filter((p) => patternFilter === 'all' || p.status === patternFilter)
 	);
 	const valid = $derived(
 		symbols.includes(selected) && level != null && Number.isFinite(level) && level > 0
@@ -139,6 +158,45 @@
 		{/if}
 	{/if}
 
+	{#if lab.ready && available.length}
+		<section class="mt-3 border-t border-border pt-3" aria-label="Pola Watchlist">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h3 class="font-semibold">Pola baru di Watchlist</h3>
+				<select
+					class="ml-select"
+					aria-label="Jenis alert pola"
+					bind:value={patternFilter}
+					onchange={() => (patternLimit = 10)}
+				>
+					<option value="all">Semua pola</option>
+					<option value="detected">Kandidat baru</option>
+					<option value="confirmed">Breakout baru</option>
+				</select>
+			</div>
+			{#each visiblePatterns.slice(0, patternLimit) as row (row.code + '|' + row.kind)}
+				<div class="alert-row">
+					<a
+						class="font-semibold hover:underline"
+						href={chartUrl(row.code) + '?pattern=' + patternSlug(row.kind)}
+						aria-label={row.code + ' ' + row.kind}>{row.code}</a
+					>
+					<span>{row.kind} · {row.status === 'confirmed' ? 'Breakout baru' : 'Kandidat baru'}</span>
+					{#if row.score != null}<b class="ml-num" title="Skor confluence">{row.score}/100</b>{/if}
+				</div>
+			{:else}<p class="text-muted mt-2">
+					{patterns.length
+						? 'Tidak ada pola untuk filter ini.'
+						: 'Belum ada pola baru pada sesi ini.'}
+				</p>{/each}
+			{#if visiblePatterns.length > patternLimit}<button
+					class="ml-btn mt-2"
+					onclick={() => (patternLimit += 10)}
+				>
+					Tampilkan lagi ({visiblePatterns.length - patternLimit})
+				</button>{/if}
+		</section>
+	{/if}
+
 	<form
 		class="mt-3 flex flex-wrap items-end gap-2"
 		onsubmit={(event) => {
@@ -208,7 +266,8 @@
 		max-width: 100%;
 	}
 	@media (max-width: 640px) {
-		form :is(button, select, input) {
+		form :is(button, select, input),
+		section :is(button, select) {
 			min-height: 44px;
 		}
 	}

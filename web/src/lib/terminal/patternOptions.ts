@@ -33,13 +33,8 @@ export type PatternPriority = {
 	volume: number | undefined;
 };
 
-export function prioritizePatterns(
-	stock: ResearchStock | undefined,
-	bars: { date: string }[],
-	sessions: number
-): PatternPriority[] {
-	if (!stock || !bars.length) return [];
-	const groups = [
+function patternGroups(stock: ResearchStock) {
+	return [
 		stock.doubles,
 		stock.triples,
 		stock.rectangles,
@@ -54,10 +49,43 @@ export function prioritizePatterns(
 		stock.broadenings,
 		stock.formations
 	];
+}
+
+export function sessionPatternAlerts(stock: ResearchStock, day: string) {
+	const matches = new Map<ChartPattern['kind'], 'detected' | 'confirmed'>();
+	for (const group of patternGroups(stock)) {
+		for (const pattern of group ?? []) {
+			if (
+				pattern.state !== 'detected' &&
+				pattern.state !== 'confirmed' &&
+				pattern.state !== 'retest'
+			)
+				continue;
+			if (pattern.state !== 'detected' && pattern.confirmed === day)
+				matches.set(pattern.kind, 'confirmed');
+			else if (pattern.detected === day && !matches.has(pattern.kind))
+				matches.set(pattern.kind, 'detected');
+		}
+	}
+	return [...matches].map(([kind, status]) => ({
+		code: stock.code,
+		kind,
+		status,
+		score: stock.confluence_scores?.[kind]
+	}));
+}
+
+export function prioritizePatterns(
+	stock: ResearchStock | undefined,
+	bars: { date: string }[],
+	sessions: number
+): PatternPriority[] {
+	if (!stock || !bars.length) return [];
+
 	const positions = new Map(bars.map((bar, index) => [bar.date, index]));
 	const first = Math.max(0, bars.length - sessions);
 	const ranked: (PatternPriority & { priority: number })[] = [];
-	for (const group of groups) {
+	for (const group of patternGroups(stock)) {
 		for (const pattern of group ?? []) {
 			if (
 				!(pattern.state in activeLabels) ||

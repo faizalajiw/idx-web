@@ -1042,6 +1042,8 @@ test('Screener menunggu pilihan emiten sebelum memuat grafik', async ({ page }) 
 
 test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async ({ page }) => {
 	let withhold = false;
+	const candidate = { kind: 'Double bottom', state: 'detected', detected: day };
+	const breakout = { kind: 'Falling wedge', state: 'confirmed', detected: day, confirmed: day };
 	await page.route('**/api/freshness', (route) =>
 		route.fulfill({ headers, json: { withhold, panel_latest: day, expected: day } })
 	);
@@ -1061,13 +1063,27 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 				price_date: day,
 				rows: [],
 				universe: [
-					{ ...stock, change: 5, tags: ['BOS naik', 'CHoCH naik'] },
+					{
+						...stock,
+						change: 5,
+						doubles: [candidate],
+						wedges: [breakout, breakout],
+						tags: ['BOS naik', 'CHoCH naik']
+					},
 					{ ...stock, code: 'ZONE', change: -5, fib_high: 85, tags: ['BOS turun'] },
-					{ ...stock, code: 'NONE', tags: ['BOS naik'] }
+					{ ...stock, code: 'NONE', wedges: [breakout], tags: ['BOS naik'] }
 				]
 			}
 		})
 	);
+	const rules: Record<string, unknown> = {};
+	await page.route('**/api/watchlist/alerts', (r) => r.fulfill({ headers, json: rules }));
+	await page.route('**/api/watchlist/alerts/*', (r) => {
+		const code = r.request().url().split('/').at(-1)!;
+		if (r.request().method() === 'DELETE') delete rules[code];
+		else rules[code] = r.request().postDataJSON();
+		return r.fulfill({ headers, status: 204 });
+	});
 	await page.goto('/pantau');
 	const open = page.getByRole('button', { name: 'Alert Watchlist', exact: true });
 	const panel = page.getByRole('region', { name: 'Alert Watchlist' });
@@ -1077,6 +1093,15 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 	).toBeVisible();
 	await expect(panel.getByText('Tembus support 20 sesi')).toBeVisible();
 	await expect(panel.getByRole('link', { name: 'NONE' })).toHaveCount(0);
+	const patterns = panel.getByRole('region', { name: 'Pola Watchlist' });
+	await expect(patterns.getByRole('link')).toHaveCount(2);
+	await expect(patterns.getByRole('link', { name: 'TEST Falling wedge' })).toHaveAttribute(
+		'href',
+		'/chart/TEST?pattern=falling-wedge'
+	);
+	await patterns.getByLabel('Jenis alert pola').selectOption('detected');
+	await expect(patterns.getByRole('link')).toHaveCount(1);
+	await expect(patterns).toContainText('Double bottom');
 	await panel.getByLabel('Emiten').selectOption('TEST');
 	await panel.getByLabel('Batas harga').fill('75');
 	await panel.getByRole('button', { name: 'Simpan batas' }).click();
@@ -1099,6 +1124,7 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 	await expect(panel).toContainText('Menunggu data penutupan yang terverifikasi.');
 	await expect(panel).not.toContainText('Mencapai batas bawah 75');
 	await expect(panel).not.toContainText('Tembus support 20 sesi');
+	await expect(patterns).toHaveCount(0);
 });
 
 test('Watchlist memuat logo pada halaman yang dibuka', async ({ page }) => {
