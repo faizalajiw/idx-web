@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { patternsFor, patternSlug, shoulderKinds, triangleKinds } from './patternOptions.ts';
+	import {
+		patternsFor,
+		patternSlug,
+		flagKinds,
+		shoulderKinds,
+		triangleKinds
+	} from './patternOptions.ts';
 	import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 	import { fmtDateStr, fmtNum } from '#lib/format.ts';
 	import { research, chartUrl } from './research.svelte.ts';
@@ -94,13 +100,20 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...shoulderKinds] as name}<option>{name}</option>{/each}<option
-					>Double bottom</option
-				><option>Double top</option></select
+				>{#each [...triangleKinds, ...flagKinds, ...shoulderKinds] as name}<option>{name}</option
+					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
 		>
 		{#if kind}
-			{#if kind.endsWith('shoulders')}
+			{#if kind.endsWith('flag')}
+				<p>
+					Tiang {kind === 'Bull flag' ? 'naik' : 'turun'} minimal 8% dalam 5 sesi. Volume rata-rata turun
+					selama 5 sesi konsolidasi. Dalam 5 sesi berikutnya, harga harus ditutup {kind ===
+					'Bull flag'
+						? 'di atas'
+						: 'di bawah'} kanal dengan volume di atas rata-rata konsolidasi.
+				</p>
+			{:else if kind.endsWith('shoulders')}
 				<p>
 					Konfirmasi saat harga ditutup {kind === 'Head and shoulders' ? 'di bawah' : 'di atas'} neckline
 					sejak deteksi hingga 10 bar berikutnya.
@@ -135,15 +148,22 @@
 						Support <b>{fmtNum(current.low, current.kind === 'Rectangle' ? 0 : 2)}</b> · Resistance
 						<b>{fmtNum(current.high, current.kind === 'Rectangle' ? 0 : 2)}</b>
 					</p>
-					<p>
-						{current.points.length} sentuhan bergantian sejak {fmtDateStr(
-							current.start
-						)}.{current.direction
-							? current.direction === 'up'
-								? ' Tembus atas.'
-								: ' Tembus bawah.'
-							: ''}
-					</p>
+					{#if 'pole_pct' in current}
+						<p>
+							Tiang <b>{fmtNum(current.pole_pct, 2)}%</b> · Kanal sejak {fmtDateStr(current.start)}
+						</p>
+						{#if current.breakout_volume != null}<p>
+								Volume saat tembus <b>{fmtNum(current.breakout_volume, 2)}×</b> rata-rata konsolidasi.
+							</p>{/if}
+					{:else}<p>
+							{current.points.length} sentuhan bergantian sejak {fmtDateStr(
+								current.start
+							)}.{current.direction
+								? current.direction === 'up'
+									? ' Tembus atas.'
+									: ' Tembus bawah.'
+								: ''}
+						</p>{/if}
 				{:else}<p>
 						{kind === 'Double bottom' ? 'Lembah' : 'Puncak'}
 						{fmtNum(current.points[0][1])} dan {fmtNum(current.points[2][1])} pada {fmtDateStr(
@@ -177,7 +197,7 @@
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('shoulders') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
+						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('shoulders') || kind.endsWith('flag') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
 								value={key}>{label}</option
 							>{/each}</select
 					></label
@@ -193,7 +213,7 @@
 				<div class="list">
 					{#each rows as row (row.code)}
 						<a
-							href={rangePattern || kind.endsWith('shoulders')
+							href={rangePattern || kind.endsWith('shoulders') || kind.endsWith('flag')
 								? chartUrl(row.code) + '?pattern=' + patternSlug(kind)
 								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
 							><b>{row.code}</b>{labels[row.d.state]}{'direction' in row.d && row.d.direction
@@ -264,7 +284,9 @@
 					</table>
 					<p>
 						Simulasi beli saat buka bar berikutnya, jual saat tutup bar ke-5, 10 atau 20. Biaya
-						dipotong dari return. Hanya data lengkap. {kind === 'Double top' || rangePattern
+						dipotong dari return. Hanya data lengkap. {kind === 'Double top' ||
+						kind === 'Bear flag' ||
+						rangePattern
 							? 'Angka negatif menunjukkan penurunan harga, bukan laba short.'
 							: ''}
 					</p>

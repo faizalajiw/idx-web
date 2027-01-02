@@ -1801,3 +1801,59 @@ for (const inverse of [false, true]) {
 		await expect(page.locator('.graph .note')).toContainText('Neckline ' + event.neckline);
 	});
 }
+
+for (const bear of [false, true]) {
+	const kind = bear ? 'Bear flag' : 'Bull flag';
+	test(kind + ' menampilkan kanal, volume dan riwayat', async ({ page }) => {
+		const slug = bear ? 'bear-flag' : 'bull-flag';
+		const event = {
+			kind,
+			points: [
+				['2026-12-01', bear ? 85 : 65],
+				['2026-12-06', bear ? 70 : 80]
+			],
+			pole_pct: bear ? -17.65 : 23.08,
+			breakout_volume: 1.5,
+			start: '2026-12-07',
+			start_high: bear ? 74 : 80,
+			start_low: bear ? 70 : 76,
+			high: 77,
+			low: 73,
+			end: '2026-12-15',
+			confirmed: '2026-12-15',
+			detected: '2026-12-11',
+			changed: day,
+			direction: bear ? 'down' : 'up',
+			state: 'confirmed',
+			returns: { 5: 1.05 }
+		};
+		await page.route('**/api/screener/value*', (r) =>
+			r.fulfill({
+				headers,
+				json: { price_date: day, rows: [], universe: [{ ...stock, flags: [event] }] }
+			})
+		);
+		await page.route('**/api/chart-tools/*', (r) =>
+			r.fulfill({
+				headers,
+				json: { code: 'TEST', date: day, events: [], activity: [], flags: [event] }
+			})
+		);
+		await page.goto('/chart/TEST?pattern=' + slug);
+		const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
+		await expect(box.getByLabel('Pola di chart')).toHaveValue(kind);
+		await expect(box).toContainText('Tiang');
+		await expect(box).toContainText('1,50×');
+		await expect(box).toContainText('4,60%');
+		await expect(box.getByRole('link', { name: /TEST/ })).toHaveAttribute(
+			'href',
+			'/chart/TEST?pattern=' + slug
+		);
+		await box.getByLabel('Status pola').selectOption('invalid');
+		await expect(box).toContainText('0 saham');
+		await page.setViewportSize({ width: 390, height: 844 });
+		expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+		await page.getByRole('button', { name: 'Tutup alat', exact: true }).click();
+		await expect(page.locator('.graph .note')).toContainText(kind + ' · Support 73');
+	});
+}

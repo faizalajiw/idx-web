@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { patternsFor, patternSlug, shoulderKinds, triangleKinds } from './patternOptions.ts';
+	import {
+		patternsFor,
+		patternSlug,
+		flagKinds,
+		shoulderKinds,
+		triangleKinds
+	} from './patternOptions.ts';
 	import { page } from '$app/state';
 	import { untrack, onMount } from 'svelte';
 	import type { LogicalRange } from 'lightweight-charts';
@@ -115,7 +121,7 @@
 	let patternKind = $state<ChartPattern['kind'] | ''>('');
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
-		const shape = (['Rectangle', ...triangleKinds, ...shoulderKinds] as const).find(
+		const shape = (['Rectangle', ...triangleKinds, ...flagKinds, ...shoulderKinds] as const).find(
 			(k) => patternSlug(k) === page.url.searchParams.get('pattern')
 		);
 		if (!compact && shape) {

@@ -1,5 +1,6 @@
 import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 
+export const flagKinds = ['Bull flag', 'Bear flag'] as const;
 export const shoulderKinds = ['Head and shoulders', 'Inverse head and shoulders'] as const;
 export const triangleKinds = [
 	'Ascending triangle',
@@ -15,12 +16,14 @@ export function patternsFor(
 	data: ResearchStock | ChartResearch | null | undefined,
 	kind: ChartPattern['kind'] | ''
 ): ChartPattern[] {
-	const source = kind.endsWith('shoulders')
-		? data?.shoulders
-		: kind === 'Rectangle'
-			? data?.rectangles
-			: kind.endsWith('triangle')
-				? data?.triangles
-				: data?.doubles;
+	const source = kind.endsWith('flag')
+		? data?.flags
+		: kind.endsWith('shoulders')
+			? data?.shoulders
+			: kind === 'Rectangle'
+				? data?.rectangles
+				: kind.endsWith('triangle')
+					? data?.triangles
+					: data?.doubles;
 	return (source ?? []).filter((p) => p.kind === kind);
 }

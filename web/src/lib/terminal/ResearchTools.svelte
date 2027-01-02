@@ -72,6 +72,8 @@
 				'Ascending triangle',
 				'Descending triangle',
 				'Symmetrical triangle',
+				'Bull flag',
+				'Bear flag',
 				'Head and shoulders',
 				'Inverse head and shoulders',
 				'Falling wedge',

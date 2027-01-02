@@ -258,6 +258,21 @@ export function plot(
 						ctx.strokeStyle = blue;
 						ctx.lineWidth = 1.5;
 						ctx.stroke();
+						if ('pole_pct' in box) {
+							const [base, tip] = box.points;
+							const x1 = scale.timeToCoordinate(base[0]),
+								x2 = scale.timeToCoordinate(tip[0]);
+							const y1 = main.priceToCoordinate(base[1]),
+								y2 = main.priceToCoordinate(tip[1]);
+							if (x1 !== null && x2 !== null && y1 !== null && y2 !== null) {
+								ctx.strokeStyle = ctx.fillStyle = box.kind === 'Bull flag' ? mint : red;
+								ctx.lineWidth = 2;
+								ctx.beginPath();
+								ctx.moveTo(x1, y1);
+								ctx.lineTo(x2, y2);
+								ctx.stroke();
+							}
+						}
 						for (const [date, level] of box.points) {
 							const x = scale.timeToCoordinate(date);
 							const y = main.priceToCoordinate(level);
