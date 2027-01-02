@@ -20,6 +20,8 @@
 		capital: number;
 		equity: number;
 		ihsg: number | null;
+		matched: number;
+		matched_equity: number | null;
 		drawdown: number;
 		win_rate: number | null;
 		expectancy: number | null;
@@ -48,7 +50,9 @@
 		if (!ctx || !data?.trades.length) return;
 		const equity = [data.capital, ...data.trades.map((t) => t.equity)];
 		const benchmark =
-			data.ihsg === null ? [] : [data.capital, ...data.trades.map((t) => t.ihsg ?? data.capital)];
+			data.ihsg === null || data.matched !== data.trades.length
+				? []
+				: [data.capital, ...data.trades.map((t) => t.ihsg ?? data.capital)];
 		const low = Math.min(...equity, ...benchmark),
 			high = Math.max(...equity, ...benchmark);
 		ctx.clearRect(0, 0, 320, 112);
@@ -166,7 +170,7 @@
 							<dd>{pct(100 * (data.equity / data.capital - 1))}</dd>
 						</div>
 						<div>
-							<dt>IHSG saat posisi aktif</dt>
+							<dt>Return IHSG · {data.matched}/{data.trades.length} transaksi</dt>
 							<dd>{pct(data.ihsg === null ? null : 100 * (data.ihsg / data.capital - 1))}</dd>
 						</div>
 						<div>
@@ -191,7 +195,8 @@
 						</div>
 					</dl>
 					<p>
-						<span class="equity">Modal</span>{#if data.ihsg !== null}
+						<span class="equity">Modal</span
+						>{#if data.ihsg !== null && data.matched === data.trades.length}
 							· <span class="benchmark">IHSG</span>{/if} · per transaksi
 					</p>
 					<canvas
@@ -200,6 +205,13 @@
 						height="112"
 						aria-label="Kurva modal dan IHSG per transaksi"
 					></canvas>
+					{#if data.matched_equity != null && data.matched < data.trades.length}
+						<p>
+							Return strategi pada {data.matched} transaksi pembanding {pct(
+								100 * (data.matched_equity / data.capital - 1)
+							)}.
+						</p>
+					{/if}
 					<div class="trades" role="region" aria-label="Riwayat transaksi">
 						{#each data.trades as t}
 							<div>
@@ -219,8 +231,8 @@
 				yang sama. Gap keluar memakai harga buka.
 			</p>
 			<p>
-				IHSG memakai perubahan penutupan pada tanggal masuk dan keluar. Drawdown dihitung setelah
-				posisi ditutup.
+				IHSG memakai harga penutupan pada tanggal masuk dan keluar yang tersedia. Kurva IHSG tampil
+				jika seluruh transaksi punya data pembanding. Drawdown dihitung setelah posisi ditutup.
 			</p>
 		{/if}
 	{/if}

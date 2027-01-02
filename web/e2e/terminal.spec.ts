@@ -2082,6 +2082,8 @@ test('backtesting pola mengirim parameter dan menampilkan transaksi', async ({ p
 				capital: 10000000,
 				equity: 11000000,
 				ihsg: 10300000,
+				matched: 1,
+				matched_equity: 11000000,
 				drawdown: 0,
 				win_rate: 100,
 				expectancy: 10,
@@ -2096,6 +2098,8 @@ test('backtesting pola mengirim parameter dan menampilkan transaksi', async ({ p
 						holding: 3,
 						equity: 11000000,
 						ihsg: 10300000,
+						matched: 1,
+						matched_equity: 11000000,
 						net: 10,
 						reason: 'target'
 					}
