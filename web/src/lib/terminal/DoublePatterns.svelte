@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PatternRanking from './PatternRanking.svelte';
 	import { formationKinds } from '#lib/types.ts';
 	import {
 		patternsFor,
@@ -104,6 +105,14 @@
 <details open={!!kind}>
 	<summary><ChartNoAxesCombined size={16} />Pola chart<ChevronDown size={14} /></summary>
 	<div class="body">
+		<PatternRanking
+			day={lab.ready ? lab.query.data?.price_date : null}
+			choose={(value) => {
+				kind = value;
+				statusFilter = '';
+				direction = '';
+			}}
+		/>
 		<label
 			>Pola di chart<select
 				class="ml-select"

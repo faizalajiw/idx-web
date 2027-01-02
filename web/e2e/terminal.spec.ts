@@ -2029,3 +2029,40 @@ test('20 formasi baru di radar dan chart', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('peringkat pola menyaring sampel, mengurutkan dan memilih pola', async ({ page }) => {
+	await page.route('**/api/screener/pattern-ranking*', (r) =>
+		r.fulfill({
+			headers,
+			json: {
+				date: day,
+				start: '2026-09-30',
+				stocks: 90,
+				rows: [
+					{ kind: 'VCP', n: 25, wins: 10, mean: 3, bars: 10, stocks: 20 },
+					{ kind: 'Rectangle', n: 40, wins: 32, mean: 2, bars: 10, stocks: 28 },
+					{ kind: 'Diamond top', n: 2, wins: 2, mean: 10, bars: 10, stocks: 2 }
+				]
+			}
+		})
+	);
+	await page.goto('/chart/TEST?pattern=vcp');
+	const panel = page
+		.locator('details')
+		.filter({ has: page.getByText('Peringkat kinerja pola', { exact: true }) })
+		.last();
+	await panel.locator('summary').click();
+	const first = panel.getByRole('button').first();
+	await expect(first).toContainText('VCP');
+	await panel.getByLabel('Urutkan peringkat').selectOption('wins');
+	await expect(first).toContainText('Rectangle');
+	await panel.getByLabel('Periode').selectOption('5');
+	await expect(panel).toContainText('Tidak ada pola');
+	await panel.getByLabel('Periode').selectOption('10');
+	await panel.getByLabel('Min. kejadian').selectOption('1');
+	await expect(first).toContainText('Diamond top');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+	await first.click();
+	await expect(page.getByLabel('Pola di chart')).toHaveValue('Diamond top');
+});
