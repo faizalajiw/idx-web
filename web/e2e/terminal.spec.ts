@@ -2338,3 +2338,45 @@ test('Sector Rotation membandingkan dua periode dan menyaring fase', async ({ pa
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('Relative Strength menghitung selisih dan menyaring tanpa ambil ulang', async ({ page }) => {
+	const universe = ['AAAA', 'BBBB', 'CCCC'].map((code, i) => ({
+		...stock,
+		code,
+		sector: i === 2 ? 'Bank' : 'Energy'
+	}));
+	let calls = 0;
+	await page.route('**/api/screener/value*', (r) =>
+		r.fulfill({
+			headers,
+			json: { price_date: day, stock_count: 3, rows: [], universe, sectors: [] }
+		})
+	);
+	await page.route('**/api/screener/relative-strength*', (r) => {
+		calls++;
+		return r.fulfill({
+			headers,
+			json: {
+				date: day,
+				periods: [5, 20].map((span) => ({
+					span,
+					start: '2026-10-01',
+					ihsg: span === 5 ? null : 3,
+					returns: { AAAA: 6, BBBB: 2, CCCC: 9 }
+				}))
+			}
+		});
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Relative Strength', exact: true }).click();
+	const panel = page.getByRole('region', { name: 'Relative Strength Ranking' });
+	await expect(panel.getByRole('link').first()).toContainText('CCCC');
+	await panel.getByLabel('Unggul atas IHSG dan sektor').check();
+	await expect(panel.getByRole('link')).toHaveCount(1);
+	await expect(panel.getByRole('link')).toContainText('+3,00 pp');
+	await expect(panel.getByRole('link')).toContainText('+2,00 pp');
+	await panel.getByLabel('Periode').selectOption('5');
+	await expect(panel.getByRole('link')).toHaveCount(3);
+	await expect(panel.getByLabel('Unggul atas IHSG dan sektor')).toBeDisabled();
+	expect(calls).toBe(1);
+});
