@@ -188,6 +188,28 @@ test('Review exit membandingkan harga aktual dan membatasi sentuhan ke sesi penu
 		})
 	);
 	let historyRequests = 0;
+	let performanceRequests = 0;
+	await page.route('**/api/watchlist/alert-performance', (route) => {
+		performanceRequests++;
+		const stats = { n: 1, win: 100, mean: 2, mfe: 3, mae: -1 };
+		const row = {
+			kind: 'Double bottom',
+			stage: 'breakout',
+			alerts: 1,
+			periods: { '5': stats },
+			false_pct: null,
+			false_n: 0
+		};
+		return route.fulfill({
+			headers,
+			json: {
+				date: day,
+				start: '2026-10-02',
+				watchlist: { rows: [row], recent: [] },
+				market: { rows: [{ ...row, kind: 'Falling wedge' }], recent: [] }
+			}
+		});
+	});
 	await page.route('**/api/stocks/BBCA/history?limit=1000', (route) => {
 		historyRequests++;
 		return route.fulfill({
@@ -1134,6 +1156,16 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 	await expect(history).toContainText('Kedaluwarsa');
 	await expect(history).not.toContainText('Breakout gagal');
 	expect(historyRequests).toBe(1);
+	expect(performanceRequests).toBe(0);
+	await panel.getByRole('button', { name: 'Kinerja alert pola' }).click();
+	const performance = panel.getByRole('region', { name: 'Kinerja alert pola' });
+	await expect(performance.getByRole('row', { name: /Double bottom/ })).toContainText('1 / 1');
+	await performance.getByLabel('Cakupan kinerja alert').selectOption('market');
+	await expect(performance.getByRole('row', { name: /Falling wedge/ })).toContainText('1 / 1');
+	await performance.getByLabel('Periode kinerja alert').selectOption('10');
+	await expect(performance.getByRole('row', { name: /Falling wedge/ })).toContainText('0 / 1');
+	expect(performanceRequests).toBe(1);
+	await panel.getByRole('button', { name: 'Kinerja alert pola' }).click();
 	await panel.getByLabel('Emiten').selectOption('TEST');
 	await panel.getByLabel('Batas harga').fill('75');
 	await panel.getByRole('button', { name: 'Simpan batas' }).click();

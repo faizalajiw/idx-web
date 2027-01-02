@@ -10,7 +10,9 @@
 	import { chartUrl, research } from './research.svelte.ts';
 	import { patternSlug, sessionPatternAlerts } from './patternOptions.ts';
 	import WatchlistPatternHistory from './WatchlistPatternHistory.svelte';
+	import AlertPerformance from './AlertPerformance.svelte';
 	let historyOpen = $state(false);
+	let performanceOpen = $state(false);
 
 	type Direction = WatchlistPriceRule['direction'];
 	let { codes }: { codes: string[] } = $props();
@@ -210,6 +212,13 @@
 				day={lab.query.data.price_date}
 			/>{/if}
 	{/if}
+
+	<button
+		class="ml-btn mt-3"
+		aria-expanded={performanceOpen}
+		onclick={() => (performanceOpen = !performanceOpen)}>Kinerja alert pola</button
+	>
+	{#if performanceOpen}<AlertPerformance />{/if}
 
 	<form
 		class="mt-3 flex flex-wrap items-end gap-2"
