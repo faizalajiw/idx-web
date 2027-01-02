@@ -9,6 +9,8 @@
 	import type { ResearchStock } from '#lib/types.ts';
 	import { chartUrl, research } from './research.svelte.ts';
 	import { patternSlug, sessionPatternAlerts } from './patternOptions.ts';
+	import WatchlistPatternHistory from './WatchlistPatternHistory.svelte';
+	let historyOpen = $state(false);
 
 	type Direction = WatchlistPriceRule['direction'];
 	let { codes }: { codes: string[] } = $props();
@@ -195,6 +197,18 @@
 					Tampilkan lagi ({visiblePatterns.length - patternLimit})
 				</button>{/if}
 		</section>
+	{/if}
+
+	{#if lab.ready && lab.query.data?.price_date && symbols.length}
+		<button
+			class="ml-btn mt-3"
+			aria-expanded={historyOpen}
+			onclick={() => (historyOpen = !historyOpen)}>Riwayat hasil alert</button
+		>
+		{#if historyOpen}<WatchlistPatternHistory
+				codes={symbols}
+				day={lab.query.data.price_date}
+			/>{/if}
 	{/if}
 
 	<form

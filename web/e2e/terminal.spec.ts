@@ -1084,6 +1084,30 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 		else rules[code] = r.request().postDataJSON();
 		return r.fulfill({ headers, status: 204 });
 	});
+	let historyRequests = 0;
+	await page.route('**/api/watchlist/pattern-history/*', (r) => {
+		historyRequests++;
+		const code = r.request().url().split('/').at(-1);
+		return r.fulfill({
+			headers,
+			json: {
+				code,
+				date: day,
+				start: '2026-11-20',
+				available: true,
+				rows: [
+					{
+						kind: 'Double bottom',
+						status: 'failed',
+						detected: '2026-12-01',
+						confirmed: '2026-12-10',
+						changed: day
+					},
+					{ kind: 'Falling wedge', status: 'expired', detected: '2026-12-03', changed: day }
+				]
+			}
+		});
+	});
 	await page.goto('/pantau');
 	const open = page.getByRole('button', { name: 'Alert Watchlist', exact: true });
 	const panel = page.getByRole('region', { name: 'Alert Watchlist' });
@@ -1102,6 +1126,14 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 	await patterns.getByLabel('Jenis alert pola').selectOption('detected');
 	await expect(patterns.getByRole('link')).toHaveCount(1);
 	await expect(patterns).toContainText('Double bottom');
+	expect(historyRequests).toBe(0);
+	await panel.getByRole('button', { name: 'Riwayat hasil alert' }).click();
+	const history = panel.getByRole('region', { name: 'Riwayat hasil alert' });
+	await expect(history).toContainText('Breakout gagal');
+	await history.getByLabel('Hasil pola').selectOption('expired');
+	await expect(history).toContainText('Kedaluwarsa');
+	await expect(history).not.toContainText('Breakout gagal');
+	expect(historyRequests).toBe(1);
 	await panel.getByLabel('Emiten').selectOption('TEST');
 	await panel.getByLabel('Batas harga').fill('75');
 	await panel.getByRole('button', { name: 'Simpan batas' }).click();
