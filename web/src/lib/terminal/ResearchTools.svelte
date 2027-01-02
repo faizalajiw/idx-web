@@ -32,7 +32,8 @@
 		stock,
 		bar,
 		insightOpen = $bindable(),
-		layers = $bindable(),
+		layers,
+		setLayer,
 		selected = $bindable(),
 		horizon = $bindable(),
 		result,
@@ -42,6 +43,7 @@
 		bar: IndicatorBar;
 		insightOpen: boolean;
 		layers: Layers;
+		setLayer: (key: keyof Layers, value: boolean) => void;
 		selected: string[];
 		horizon: number;
 		result: ChartResearch | null;
@@ -136,7 +138,7 @@
 	function choose(i: number) {
 		insightOpen = false;
 		active = active === i ? -1 : i;
-		if (active >= 0) layers[modules[active].layer] = true;
+		if (active >= 0) setLayer(modules[active].layer, true);
 		search = '';
 	}
 </script>
@@ -179,7 +181,13 @@
 	{#if active === i}
 		<div class="content">
 			<a class="ml-btn" href={'/academy#' + guideTopics[module.layer]}>Pelajari {module.label}</a>
-			<label><input type="checkbox" bind:checked={layers[module.layer]} />Tampilkan di chart</label>
+			<label
+				><input
+					type="checkbox"
+					checked={layers[module.layer]}
+					onchange={(e) => setLayer(module.layer, e.currentTarget.checked)}
+				/>Tampilkan di chart</label
+			>
 			{#if i === 3 || i === 4}
 				{#if i === 3}
 					<select class="ml-select" aria-label="Pola radar" bind:value={pattern}>
@@ -277,7 +285,13 @@
 				<select class="ml-select" aria-label="Horizon proyeksi" bind:value={horizon}
 					>{#each coneHorizons as n (n)}<option value={n}>{n} sesi</option>{/each}</select
 				>
-				<label><input type="checkbox" bind:checked={layers.setup} />Auto Setup</label>
+				<label
+					><input
+						type="checkbox"
+						checked={layers.setup}
+						onchange={(e) => setLayer('setup', e.currentTarget.checked)}
+					/>Auto Setup</label
+				>
 				<p>
 					Entry mengikuti harga penutupan. SL memakai titik terendah 20 sesi atau jarak berbasis
 					volatilitas. TP1 mengikuti rasio risiko dan imbal hasil simulasi.

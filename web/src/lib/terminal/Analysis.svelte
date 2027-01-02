@@ -15,8 +15,10 @@
 		patternKind = $bindable(),
 		bar,
 		insightOpen = $bindable(),
-		options = $bindable(),
-		layers = $bindable(),
+		options,
+		layers,
+		toggleOverlay,
+		setLayer,
 		selected = $bindable(),
 		horizon = $bindable(),
 		result,
@@ -30,6 +32,8 @@
 		options: Options;
 		close: () => void;
 		layers: ChartLayers;
+		toggleOverlay: (key: Overlay) => void;
+		setLayer: (key: keyof ChartLayers, value: boolean) => void;
 		selected: string[];
 		horizon: number;
 		result: ChartResearch | null;
@@ -81,7 +85,8 @@
 		stock={s}
 		{bar}
 		bind:insightOpen
-		bind:layers
+		{layers}
+		{setLayer}
 		bind:selected
 		bind:horizon
 		{result}
@@ -94,7 +99,7 @@
 				class="switch"
 				role="switch"
 				aria-checked={options[key]}
-				onclick={() => (options[key] = !options[key])}>{toggles[key]}<i></i></button
+				onclick={() => toggleOverlay(key)}>{toggles[key]}<i></i></button
 			>
 		{/each}
 		{#if options.fib}<details>

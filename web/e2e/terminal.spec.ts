@@ -734,7 +734,12 @@ test('filter median transaksi berlaku sebelum paginasi dan mengabaikan data kura
 	await expect(table.locator('tbody > tr')).toHaveCount(1);
 	await expect(page.getByRole('heading', { name: '1 saham cocok' })).toBeVisible();
 });
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
+	if (testInfo.title !== 'Smart Auto mengatur chart tanpa request radar tambahan')
+		await page.addInitScript(() => {
+			if (!localStorage.getItem('ml:chartMode'))
+				localStorage.setItem('ml:chartMode', JSON.stringify('custom'));
+		});
 	await page.route('**/api/freshness', (route) =>
 		route.fulfill({
 			headers,
@@ -2389,4 +2394,39 @@ test('Relative Strength menghitung selisih dan menyaring tanpa ambil ulang', asy
 	await expect(panel.getByRole('link')).toHaveCount(3);
 	await expect(panel.getByLabel('Unggul atas IHSG dan sektor')).toBeDisabled();
 	expect(calls).toBe(1);
+});
+
+test('Smart Auto mengatur chart tanpa request radar tambahan', async ({ page }) => {
+	const calls: string[] = [];
+	page.on('request', (r) => {
+		const url = r.url();
+		if (url.includes('/api/chart-tools/') || url.includes('/api/smart-money/patterns'))
+			calls.push(url);
+	});
+	await page.goto('/chart/TEST');
+	const mode = page.getByLabel('Mode tampilan chart');
+	const summary = page.getByRole('region', { name: 'Ringkasan Smart Auto' });
+	await expect(mode).toHaveValue('smart');
+	await expect(summary).toContainText('Chart Insight');
+	await expect(summary).toContainText('Confluence');
+	await expect(summary).toContainText('Proyeksi +5 sesi');
+	expect(calls).toHaveLength(1);
+	await mode.selectOption('clean');
+	await expect(summary).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'RSI', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+	await page.reload();
+	await expect(mode).toHaveValue('clean');
+	await page.getByRole('button', { name: 'RSI', exact: true }).click();
+	await expect(mode).toHaveValue('custom');
+	await expect(page.getByRole('button', { name: 'RSI', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await mode.selectOption('full');
+	await expect(page.locator('.legend')).toContainText('Radar EOD');
+	await mode.selectOption('smart');
+	await expect(summary).toContainText('Proyeksi');
 });

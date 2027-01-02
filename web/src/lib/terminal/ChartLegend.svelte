@@ -7,6 +7,9 @@
 
 	let {
 		stock,
+		smart = false,
+		trend,
+		pattern,
 		layers,
 		selected,
 		result,
@@ -17,6 +20,9 @@
 		date
 	}: {
 		stock: ResearchStock;
+		smart?: boolean;
+		trend?: string;
+		pattern?: string;
 		layers: Layers;
 		selected: string[];
 		result: ChartResearch | null;
@@ -31,7 +37,38 @@
 	const price = (v: number) => fmtNum(v, Number.isInteger(v) ? 0 : 2);
 </script>
 
-{#if needsHistory || layers.radar || layers.confluence}
+{#if smart}
+	<section class="legend ml-num" aria-label="Ringkasan Smart Auto">
+		<span>Chart Insight · <b>{trend}</b></span>
+		{#if layers.radar}<span>Radar EOD · <b>{pattern ?? stock.tags?.[0]}</b></span>{/if}
+		<span
+			>Confluence · <b
+				>{selected.filter((key) => stock.checks?.[key] === true).length}/{selected.filter(
+					(key) => stock.checks?.[key] != null
+				).length || '–'}</b
+			></span
+		>
+		{#if !result}<span>{failed ? 'Data alat belum tersedia' : 'Memuat alat chart…'}</span>{/if}
+		{#if layers.detector}<span
+				>ML Detector · <b>{events.at(-1)?.label ?? result?.events.at(-1)?.label}</b></span
+			>{/if}
+		{#if layers.flow && activity?.net != null}<span
+				>Net asing <b>{fmtCompact(activity.net).replace('.', ',')}</b></span
+			>{/if}
+		{#if layers.transactions && activity?.value_ratio != null}<span
+				>{activity.spike ? 'Lonjakan transaksi' : 'Nilai transaksi'}
+				<b>{amount(activity.value_ratio, '×')}</b></span
+			>{/if}
+		{#if scenario}<span
+				>Simulasi · Entry {price(scenario.entry_ref)} · TP {price(scenario.target)} · SL {price(
+					scenario.stop
+				)}</span
+			>{/if}
+		{#if projection}<span
+				>Proyeksi +{projection.horizon} sesi · P50 <b>{price(projection.bands[1].at(-1)!)}</b></span
+			>{/if}
+	</section>
+{:else if needsHistory || layers.radar || layers.confluence}
 	<div class="legend ml-num" aria-label="Indikator chart">
 		{#if needsHistory && !result}
 			<span>{failed ? 'Data indikator tidak tersedia.' : 'Memuat indikator…'}</span>

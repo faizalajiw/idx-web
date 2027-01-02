@@ -55,8 +55,9 @@
 		position,
 		coneHorizons
 	} from './research.svelte.ts';
-	import { plot, type Options, type Layers } from './chart.ts';
+	import { plot, type Options, type Overlay, type Layers } from './chart.ts';
 	import ChartLegend from './ChartLegend.svelte';
+	import { readInsight } from './insight.ts';
 	import Replay from './Replay.svelte';
 	import StockComparison from './StockComparison.svelte';
 	let {
@@ -77,7 +78,16 @@
 		canvas = $state<ReturnType<typeof plot>>();
 	let replay = $state.raw<IndicatorBar[]>();
 	let comparisonOpen = $state(false);
-	let options = $state<Options>({
+	type ChartMode = 'smart' | 'clean' | 'full' | 'custom';
+	const chartModes = {
+		smart: 'Smart Auto',
+		clean: 'Clean',
+		full: 'Full Analysis',
+		custom: 'Custom'
+	};
+	const savedMode = read<ChartMode>('chartMode', read('studies', null) ? 'custom' : 'smart');
+	let mode = $state<ChartMode>(untrack(() => (compact ? 'custom' : savedMode)));
+	let manualOptions = $state<Options>({
 		...{ fib: true, sr: false, ma: true, rsi: true, volume: true, line: false, sessions: 120 },
 		...read<Partial<Options>>('chart', {})
 	});
@@ -107,7 +117,7 @@
 			lab.fresh.data.panel_latest === latest?.date
 	);
 	const stock = $derived(aligned && (lab.ready || historical) ? entry : undefined);
-	let layers = $state<Layers>({
+	let manualLayers = $state<Layers>({
 		detector: false,
 		flow: false,
 		transactions: false,
@@ -154,6 +164,7 @@
 	}
 	let patternKind = $state<PatternChoice>(read('autoPattern', true) ? 'auto' : '');
 	function choosePattern(choice: PatternChoice) {
+		if (mode === 'clean' && choice) customize();
 		patternKind = choice;
 		if (choice === 'auto' || choice === '') save('autoPattern', choice === 'auto');
 	}
@@ -172,15 +183,59 @@
 		}
 	});
 	const chartPattern = $derived(
-		patternKind === 'auto' ? automaticPattern(stock, bars) : patternsFor(stock, patternKind)[0]
+		mode === 'clean'
+			? undefined
+			: patternKind === 'auto'
+				? automaticPattern(stock, bars)
+				: patternsFor(stock, patternKind)[0]
 	);
+	const options = $derived<Options>(
+		mode === 'custom'
+			? manualOptions
+			: {
+					...manualOptions,
+					volume: true,
+					ma: mode !== 'clean',
+					rsi: mode !== 'clean',
+					fib:
+						mode === 'full' || (mode === 'smart' && !chartPattern && stock?.position === 'inside'),
+					sr:
+						mode === 'full' ||
+						(mode === 'smart' &&
+							!chartPattern &&
+							stock?.support != null &&
+							stock?.resistance != null)
+				}
+	);
+	function setMode(next: ChartMode) {
+		mode = next;
+		save('chartMode', next);
+	}
+	function customize() {
+		if (mode === 'custom') return;
+		manualOptions = { ...options };
+		manualLayers = { ...layers };
+		setMode('custom');
+	}
+	function toggleOverlay(key: Overlay) {
+		customize();
+		manualOptions[key] = !manualOptions[key];
+	}
+	function setLayer(key: keyof Layers, value: boolean) {
+		if (layers[key] === value) return;
+		customize();
+		manualLayers[key] = value;
+	}
 	const needsHistory = $derived(
-		(!!patternKind && patternKind !== 'auto') ||
-			layers.detector ||
-			layers.cone ||
-			layers.setup ||
-			layers.transactions ||
-			layers.flow
+		mode === 'smart' ||
+			mode === 'full' ||
+			(mode === 'custom' &&
+				((!!patternKind && patternKind !== 'auto') ||
+					manualLayers.detector ||
+					manualLayers.cone ||
+					manualLayers.setup ||
+					manualLayers.transactions ||
+					manualLayers.flow))
 	);
 	const tools = useChartResearch(
 		() => (stock?.checks && (needsHistory || (panel && insightOpen)) ? code : null),
@@ -198,12 +253,31 @@
 			scenario: lab.ready && data.scenario?.entry_ref === stock.close ? data.scenario : null
 		};
 	});
+	const smartTrend = $derived(
+		mode === 'smart' && stock && latest ? readInsight(stock, latest, result).trend : undefined
+	);
 	const failed = $derived(!!tools.error || tools.data === null || (!!tools.data && !result));
+	const layers = $derived<Layers>(
+		mode === 'custom'
+			? manualLayers
+			: {
+					detector: mode === 'full' || (mode === 'smart' && !!result?.events.length),
+					flow:
+						mode === 'full' || (mode === 'smart' && !!result?.activity.some((a) => a.net != null)),
+					transactions:
+						mode === 'full' ||
+						(mode === 'smart' && !!result?.activity.some((a) => a.value_ratio != null)),
+					radar: mode === 'full' || (mode === 'smart' && !!(chartPattern || stock?.tags?.length)),
+					confluence: mode !== 'clean',
+					cone: mode === 'full' || (mode === 'smart' && !!result?.projection),
+					setup: mode === 'full' || (mode === 'smart' && !!result?.scenario)
+				}
+	);
 	const projection = $derived(layers.cone ? (result?.projection ?? undefined) : undefined);
 	const scenario = $derived(layers.setup ? (result?.scenario ?? undefined) : undefined);
 	$effect(() => {
 		if (!compact) {
-			save('studies', layers);
+			if (mode === 'custom') save('studies', manualLayers);
 			save('chartChecks', selected);
 			save('horizon', horizon);
 		}
@@ -212,7 +286,7 @@
 		panel =
 			(!!patternKind && patternKind !== 'auto') ||
 			insightOpen ||
-			(!compact && window.innerWidth >= 1050);
+			(!compact && mode === 'custom' && window.innerWidth >= 1050);
 		const update = () => (dark = !document.documentElement.classList.contains('light'));
 		const watcher = new MutationObserver(update);
 		watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -221,12 +295,13 @@
 	});
 	$effect(() => {
 		if (!compact && page.url.searchParams.get('fib') === '1') {
-			options.fib = true;
+			customize();
+			manualOptions.fib = true;
 			panel = true;
 		}
 	});
 	$effect(() => {
-		save('chart', options);
+		if (!compact) save('chart', manualOptions);
 	});
 	$effect(() => {
 		const symbol = code;
@@ -243,7 +318,8 @@
 		if (!node || !bars.length) return;
 		const symbol = code,
 			sessions = options.sessions,
-			future = projection?.horizon ?? 0;
+			visibleProjection = mode === 'smart' && (chartPattern || scenario) ? undefined : projection,
+			future = visibleProjection?.horizon ?? 0;
 		const graph = plot(
 			node,
 			bars,
@@ -252,12 +328,16 @@
 			[...marks],
 			{
 				chartPattern,
-				events: layers.detector ? (result?.events ?? []) : [],
+				events: layers.detector
+					? mode === 'smart'
+						? (result?.events.slice(-8) ?? [])
+						: (result?.events ?? [])
+					: [],
 				activity: result?.activity ?? [],
 				flow: layers.flow,
 				transactions: layers.transactions,
-				projection,
-				scenario
+				projection: visibleProjection,
+				scenario: mode === 'smart' && chartPattern ? undefined : scenario
 			},
 			(b) => (hovered = b),
 			(p) => {
@@ -351,6 +431,15 @@
 							: 'Harga dan sesi riset belum cocok. Indikator riset disembunyikan.'}
 			</div>{/if}
 		<div class="toolbar ml-line">
+			{#if !compact}<select
+					class="ml-select"
+					aria-label="Mode tampilan chart"
+					value={mode}
+					onchange={(event) => setMode(event.currentTarget.value as ChartMode)}
+				>
+					{#each Object.entries(chartModes) as [key, label]}<option value={key}>{label}</option
+						>{/each}
+				</select>{/if}
 			<select
 				class="ml-select pattern-pick"
 				aria-label="Pilih pola langsung"
@@ -400,12 +489,12 @@
 			<button
 				class="ml-btn chart-type"
 				aria-label="Ganti tipe chart"
-				onclick={() => (options.line = !options.line)}
+				onclick={() => (manualOptions.line = !manualOptions.line)}
 				>{#if options.line}<ChartLine size={16} /><span>Garis</span>{:else}<ChartCandlestick
 						size={16}
 					/><span>Candle</span>{/if}</button
 			>
-			<select class="ml-select" aria-label="Rentang grafik" bind:value={options.sessions}>
+			<select class="ml-select" aria-label="Rentang grafik" bind:value={manualOptions.sessions}>
 				{#each [20, 60, 120, 250, 500] as sessions (sessions)}<option value={sessions}
 						>{sessions} sesi</option
 					>{/each}
@@ -445,7 +534,7 @@
 					disabled={historical}
 					aria-pressed={layers.cone && !historical}
 					title="Simulasi harga P10–P90"
-					onclick={() => (layers.cone = !layers.cone)}><ChartSpline size={15} />Cone</button
+					onclick={() => setLayer('cone', !layers.cone)}><ChartSpline size={15} />Cone</button
 				>
 				{#if layers.cone && !historical}
 					<select class="ml-select" aria-label="Sesi simulasi" bind:value={horizon}>
@@ -457,17 +546,13 @@
 					disabled={historical}
 					aria-pressed={layers.setup && !historical}
 					title="Simulasi Entry, TP1 dan SL"
-					onclick={() => (layers.setup = !layers.setup)}><Zap size={14} />Auto Setup</button
+					onclick={() => setLayer('setup', !layers.setup)}><Zap size={14} />Auto Setup</button
 				>
-				<button
-					class="ml-btn"
-					aria-pressed={options.fib}
-					onclick={() => (options.fib = !options.fib)}>Fib</button
+				<button class="ml-btn" aria-pressed={options.fib} onclick={() => toggleOverlay('fib')}
+					>Fib</button
 				>
-				<button
-					class="ml-btn"
-					aria-pressed={options.rsi}
-					onclick={() => (options.rsi = !options.rsi)}>RSI</button
+				<button class="ml-btn" aria-pressed={options.rsi} onclick={() => toggleOverlay('rsi')}
+					>RSI</button
 				>
 				<button
 					class="ml-icon ml-auto"
@@ -525,8 +610,10 @@
 						{stock}
 						bar={latest}
 						bind:insightOpen
-						bind:options
-						bind:layers
+						{options}
+						{layers}
+						{toggleOverlay}
+						{setLayer}
 						bind:selected
 						bind:horizon
 						{result}
@@ -553,6 +640,9 @@
 					</div>
 					{#if stock?.checks}
 						<ChartLegend
+							smart={mode === 'smart'}
+							trend={smartTrend}
+							pattern={chartPattern?.kind}
 							{stock}
 							{layers}
 							{selected}
