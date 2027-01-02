@@ -31,6 +31,7 @@ export function patternsFor(
 		pennant: data.pennants,
 		wedge: data.wedges,
 		channel: data.channels,
+		Broadening: data.broadenings,
 		flag: data.flags,
 		shoulders: data.shoulders,
 		Rectangle: data.rectangles,

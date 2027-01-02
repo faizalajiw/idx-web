@@ -131,6 +131,7 @@
 			[
 				'Rectangle',
 				...triangleKinds,
+				'Broadening formation',
 				...channelKinds,
 				...wedgeKinds,
 				...flagKinds,

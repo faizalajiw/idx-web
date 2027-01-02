@@ -1549,6 +1549,9 @@ export interface ShoulderPattern extends PatternEvent {
 	end: string;
 	direction?: 'up' | 'down';
 }
+export interface BroadeningPattern extends Omit<WedgePattern, 'kind'> {
+	kind: 'Broadening formation';
+}
 export interface ChannelPattern extends Omit<WedgePattern, 'kind'> {
 	kind: 'Ascending channel' | 'Descending channel';
 }
@@ -1566,6 +1569,7 @@ export interface PennantPattern extends Omit<FlagPattern, 'kind'> {
 }
 export type ChartPattern =
 	| PennantPattern
+	| BroadeningPattern
 	| ChannelPattern
 	| WedgePattern
 	| FlagPattern
@@ -1582,6 +1586,7 @@ export interface ChartResearch {
 	triangles?: TrianglePattern[];
 	wedges?: WedgePattern[];
 	channels?: ChannelPattern[];
+	broadenings?: BroadeningPattern[];
 	shoulders?: ShoulderPattern[];
 	cups?: CupPattern[];
 	triples?: TriplePattern[];
@@ -1611,6 +1616,7 @@ export type ResearchStock = Pick<
 	triangles?: TrianglePattern[];
 	wedges?: WedgePattern[];
 	channels?: ChannelPattern[];
+	broadenings?: BroadeningPattern[];
 	shoulders?: ShoulderPattern[];
 	cups?: CupPattern[];
 	triples?: TriplePattern[];

@@ -84,6 +84,7 @@
 				'Bearish pennant',
 				'Head and shoulders',
 				'Inverse head and shoulders',
+				'Broadening formation',
 				'Ascending channel',
 				'Descending channel',
 				'Rising wedge',

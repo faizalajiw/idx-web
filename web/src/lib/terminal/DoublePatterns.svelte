@@ -45,7 +45,8 @@
 		cost = $state(0.4);
 	let direction = $state('');
 	const rangePattern = $derived(
-		kind === 'Rectangle' ||
+		kind === 'Broadening formation' ||
+			kind === 'Rectangle' ||
 			kind.endsWith('triangle') ||
 			kind.endsWith('wedge') ||
 			kind.endsWith('channel')
@@ -111,7 +112,7 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
+				>{#each [...triangleKinds, 'Broadening formation', ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
@@ -159,6 +160,12 @@
 				<p>
 					Konfirmasi saat harga ditutup {kind === 'Head and shoulders' ? 'di bawah' : 'di atas'} neckline
 					sejak deteksi hingga 10 bar berikutnya.
+				</p>
+			{:else if kind === 'Broadening formation'}
+				<p>
+					Megaphone terbentuk saat puncak makin tinggi dan lembah makin rendah. Jarak kedua garis
+					melebar minimal 15%. Konfirmasi saat harga ditutup di luar salah satu garis dalam 10 sesi
+					setelah deteksi.
 				</p>
 			{:else if kind.endsWith('channel')}
 				<p>
