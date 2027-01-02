@@ -1757,17 +1757,31 @@ for (const [kind, slug, collection] of [
 	});
 }
 
-for (const inverse of [false, true]) {
-	const kind = inverse ? 'Inverse head and shoulders' : 'Head and shoulders';
-	test(kind + ' menampilkan neckline dan riwayat', async ({ page }) => {
-		const slug = inverse ? 'inverse-head-and-shoulders' : 'head-and-shoulders';
+for (const [inverse, triple] of [
+	[false, false],
+	[true, false],
+	[false, true],
+	[true, true]
+]) {
+	const kind = triple
+		? inverse
+			? 'Triple bottom'
+			: 'Triple top'
+		: inverse
+			? 'Inverse head and shoulders'
+			: 'Head and shoulders';
+	test(kind + ' menampilkan konfirmasi dan riwayat', async ({ page }) => {
+		const slug = kind.toLowerCase().replaceAll(' ', '-');
+		const collection = triple ? 'triples' : 'shoulders';
 		const event = {
 			kind,
-			points: [77, 72, 81, 73, 77].map((v, i) => [
+			points: [77, 72, triple ? 78 : 81, 73, 77].map((v, i) => [
 				'2026-12-' + String(1 + 3 * i).padStart(2, '0'),
 				inverse ? 150 - v : v
 			]),
-			neckline: inverse ? 76 : 74,
+			...(triple
+				? { trigger: inverse ? 78 : 72, boundary: inverse ? 72 : 78, breakout_volume: 1.5 }
+				: { neckline: inverse ? 76 : 74 }),
 			end: day,
 			confirmed: day,
 			detected: '2026-12-15',
@@ -1779,19 +1793,19 @@ for (const inverse of [false, true]) {
 		await page.route('**/api/screener/value*', (r) =>
 			r.fulfill({
 				headers,
-				json: { price_date: day, rows: [], universe: [{ ...stock, shoulders: [event] }] }
+				json: { price_date: day, rows: [], universe: [{ ...stock, [collection]: [event] }] }
 			})
 		);
 		await page.route('**/api/chart-tools/*', (r) =>
 			r.fulfill({
 				headers,
-				json: { code: 'TEST', date: day, events: [], activity: [], shoulders: [event] }
+				json: { code: 'TEST', date: day, events: [], activity: [], [collection]: [event] }
 			})
 		);
 		await page.goto('/chart/TEST?pattern=' + slug);
 		const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
 		await expect(box.getByLabel('Pola di chart')).toHaveValue(kind);
-		await expect(box).toContainText('Bahu kanan');
+		await expect(box).toContainText(triple ? 'Batas batal' : 'Bahu kanan');
 		await expect(box).toContainText('4,60%');
 		await expect(box.getByRole('link', { name: /TEST/ })).toHaveAttribute(
 			'href',
@@ -1802,7 +1816,9 @@ for (const inverse of [false, true]) {
 		await page.setViewportSize({ width: 390, height: 844 });
 		expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 		await page.getByRole('button', { name: 'Tutup alat', exact: true }).click();
-		await expect(page.locator('.graph .note')).toContainText('Neckline ' + event.neckline);
+		await expect(page.locator('.graph .note')).toContainText(
+			triple ? 'Konfirmasi ' + (inverse ? 78 : 72) : 'Neckline ' + (inverse ? 76 : 74)
+		);
 	});
 }
 

@@ -293,7 +293,10 @@ export function plot(
 	) {
 		const { points, kind, state, confirmed } = chartPattern;
 		const stroke =
-			kind === 'Double bottom' || kind === 'Inverse head and shoulders' || kind === 'Cup and handle'
+			kind === 'Triple bottom' ||
+			kind === 'Double bottom' ||
+			kind === 'Inverse head and shoulders' ||
+			kind === 'Cup and handle'
 				? mint
 				: red;
 		const line = chart.addSeries(LineSeries, {
@@ -306,7 +309,7 @@ export function plot(
 			crosshairMarkerVisible: false
 		});
 		const path = points.map(([time, value]) => ({ time, value }));
-		if ('neckline' in chartPattern || 'rim' in chartPattern) {
+		if ('end' in chartPattern) {
 			const end = bars.find((b) => b.date === chartPattern.end);
 			if (end?.close != null && confirmed) path.push({ time: end.date, value: end.close });
 			line.setData(path);
@@ -318,14 +321,16 @@ export function plot(
 					lastValueVisible: false,
 					crosshairMarkerVisible: false
 				});
-				neck.setData(
-					'rim' in chartPattern
-						? [
-								{ time: path[0].time, value: chartPattern.rim },
-								{ time: end.date, value: chartPattern.rim }
-							]
-						: [path[1], path[3], { time: end.date, value: chartPattern.neckline }]
-				);
+				if ('neckline' in chartPattern) {
+					neck.setData([path[1], path[3], { time: end.date, value: chartPattern.neckline }]);
+				} else {
+					const level = 'trigger' in chartPattern ? chartPattern.trigger : chartPattern.rim;
+					if ('trigger' in chartPattern) horizontal(chartPattern.boundary, 'Batas', stroke);
+					neck.setData([
+						{ time: path[0].time, value: level },
+						{ time: end.date, value: level }
+					]);
+				}
 			}
 		} else {
 			const first = bars.findIndex((b) => b.date === path[0].time);

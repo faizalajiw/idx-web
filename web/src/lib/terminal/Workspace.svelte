@@ -5,6 +5,7 @@
 		flagKinds,
 		pennantKinds,
 		wedgeKinds,
+		tripleKinds,
 		cupKinds,
 		shoulderKinds,
 		triangleKinds
@@ -131,6 +132,7 @@
 				...wedgeKinds,
 				...flagKinds,
 				...pennantKinds,
+				...tripleKinds,
 				...cupKinds,
 				...shoulderKinds
 			] as const
@@ -498,7 +500,11 @@
 				</div>
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
-					{#if chartPattern && 'rim' in chartPattern && !drawing}<span
+					{#if chartPattern && 'trigger' in chartPattern && !drawing}<span
+							>{chartPattern.kind} · Konfirmasi {fmtNum(chartPattern.trigger)} · Batas {fmtNum(
+								chartPattern.boundary
+							)}</span
+						>{:else if chartPattern && 'rim' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Bibir cup {fmtNum(chartPattern.rim)}</span
 						>{:else if chartPattern && 'neckline' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Neckline {fmtNum(chartPattern.neckline, 2)}</span
