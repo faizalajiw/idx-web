@@ -1,3 +1,4 @@
+import { layoutLevels } from '../src/lib/terminal/overlayLayout.ts';
 import { expect, test } from '@playwright/test';
 
 const day = '2026-12-18';
@@ -2443,4 +2444,39 @@ test('Smart Auto mengatur chart tanpa request radar tambahan', async ({ page }) 
 	await expect(page.locator('.legend')).toContainText('Radar EOD');
 	await mode.selectOption('smart');
 	await expect(summary).toContainText('Proyeksi');
+});
+
+test('Dynamic Chart Overlay memberi ruang pada label dan garis prioritas', () => {
+	const levels = [
+		{ price: 885, title: 'S20', priority: 60, y: 81 },
+		{ price: 885, title: 'SL', priority: 90, y: 81 },
+		{ price: 890, title: '78,6%', priority: 20, y: 97 },
+		{ price: 910, title: 'R20', priority: 60, y: 122 },
+		{ price: 930, title: 'TP1', priority: 90, y: 148 },
+		{ price: 950, title: 'Garis', priority: 100, y: 171 }
+	];
+	const desktop = layoutLevels(levels, 220, 1440, 122);
+	expect(desktop.map((level) => level.axisLabelVisible)).toEqual([
+		false,
+		true,
+		false,
+		false,
+		true,
+		true
+	]);
+	expect(desktop[0].lineVisible).toBe(false);
+	expect(desktop[2].lineVisible).toBe(true);
+	const mobile = layoutLevels(levels, 220, 390, 122);
+	expect(mobile.map((level) => level.title)).toEqual(['', 'SL', '', '', 'TP1', 'Garis']);
+	const zoomed = layoutLevels(
+		levels.map((level) => ({ ...level, y: level.y * 2 })),
+		420,
+		1440,
+		244
+	);
+	expect(zoomed[2].title).toBe('78,6%');
+	expect(
+		layoutLevels([{ price: 885, title: 'SL', priority: 90, y: 3 }], 200, 390, null)[0]
+			.axisLabelVisible
+	).toBe(false);
 });

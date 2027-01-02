@@ -7,6 +7,7 @@ import {
 	LineSeries,
 	LineStyle,
 	type IPrimitivePaneView,
+	type IPriceLine,
 	type SeriesMarker,
 	type Time
 } from 'lightweight-charts';
@@ -21,6 +22,7 @@ import type {
 } from '#lib/types.ts';
 import { fmtNum, fmtCompact } from '#lib/format.ts';
 import { coneView } from './cone.ts';
+import { layoutLevels } from './overlayLayout.ts';
 
 export type Overlay = 'volume' | 'rsi' | 'ma' | 'fib' | 'sr';
 export type Options = Record<Overlay, boolean> & { line: boolean; sessions: number };
@@ -140,13 +142,21 @@ export function plot(
 	for (const event of events) {
 		if (dated.has(event.date) && !signals.has(event.date)) signals.set(event.date, event);
 	}
-	const markers: SeriesMarker<Time>[] = [...signals.values()].map((event) => ({
-		time: event.date,
-		position: event.side > 0 ? ('belowBar' as const) : ('aboveBar' as const),
-		color: event.side > 0 ? mint : red,
-		shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
-		text: event.date === bars.at(-1)?.date ? event.label : undefined
-	}));
+	const markers = new Map<string, SeriesMarker<Time>>(
+		[...signals.values()].map((event) => [
+			event.date,
+			{
+				time: event.date,
+				position: event.side > 0 ? ('belowBar' as const) : ('aboveBar' as const),
+				color: event.side > 0 ? mint : red,
+				shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
+				text:
+					node.clientWidth >= 520 && event.date === bars.at(-1)?.date && !chartPattern?.confirmed
+						? event.label
+						: undefined
+			}
+		])
+	);
 	const up =
 		chartPattern &&
 		('direction' in chartPattern && chartPattern.direction
@@ -156,7 +166,7 @@ export function plot(
 				chartPattern.kind === 'Inverse head and shoulders' ||
 				chartPattern.kind === 'Cup and handle');
 	if (chartPattern?.confirmed && dated.has(chartPattern.confirmed)) {
-		markers.push({
+		markers.set(chartPattern.confirmed, {
 			time: chartPattern.confirmed,
 			position: up ? 'belowBar' : 'aboveBar',
 			shape: up ? 'arrowUp' : 'arrowDown',
@@ -167,8 +177,8 @@ export function plot(
 	const history = activity.filter((a) => dated.has(a.date));
 	if (transactions) {
 		for (const a of history) {
-			if (a.spike)
-				markers.push({
+			if (a.spike && !markers.has(a.date))
+				markers.set(a.date, {
 					time: a.date,
 					position: 'aboveBar',
 					color: '#dfa64c',
@@ -179,12 +189,16 @@ export function plot(
 	}
 	const byTime = (a: SeriesMarker<Time>, b: SeriesMarker<Time>) =>
 		String(a.time).localeCompare(String(b.time));
+	const candidates = [...markers.values()].sort(byTime);
 	if (opt.line) {
-		createSeriesMarkers(closeLine, markers.sort(byTime));
+		createSeriesMarkers(closeLine, candidates);
 	} else {
-		createSeriesMarkers(candles, markers.filter((m) => !partial.has(String(m.time))).sort(byTime));
+		createSeriesMarkers(
+			candles,
+			candidates.filter((m) => !partial.has(String(m.time)))
+		);
 		if (partial.size) {
-			const closeMarkers = markers.filter((m) => partial.has(String(m.time)));
+			const closeMarkers = candidates.filter((m) => partial.has(String(m.time)));
 			for (const bar of partial.values()) {
 				closeMarkers.push({
 					time: bar.date,
@@ -198,28 +212,29 @@ export function plot(
 			createSeriesMarkers(closeLine, closeMarkers.sort(byTime));
 		}
 	}
+	const levels: { price: number; title: string; priority: number; handle: IPriceLine }[] = [];
 	function horizontal(
 		price: number | null,
 		title: string,
 		color: string,
 		solid = false,
-		setup = false
+		priority = 70
 	) {
-		if (price == null) return;
-		main.createPriceLine({
+		if (price == null || !Number.isFinite(price)) return;
+		const handle = main.createPriceLine({
 			price,
-			title: !setup && node.clientWidth < 520 ? '' : title,
 			color,
 			lineWidth: 1,
 			lineStyle: solid ? LineStyle.Solid : LineStyle.Dotted,
-			axisLabelVisible: !scenario || !title.endsWith('%')
+			axisLabelVisible: false
 		});
+		levels.push({ price, title, priority, handle });
 	}
 	if (scenario) {
 		main.applyOptions({ priceLineVisible: false, lastValueVisible: false });
-		horizontal(scenario.target, 'TP1', mint, false, true);
-		horizontal(scenario.entry_ref, 'Entry', blue, false, true);
-		horizontal(scenario.stop, 'SL', red, false, true);
+		horizontal(scenario.target, 'TP1', mint, false, 90);
+		horizontal(scenario.entry_ref, 'Entry', blue, false, 90);
+		horizontal(scenario.stop, 'SL', red, false, 90);
 	}
 	if (chartPattern && ('low' in chartPattern || chartPattern.kind === 'Darvas Box')) {
 		const box =
@@ -385,8 +400,8 @@ export function plot(
 			);
 		}
 	if (opt.sr && stock) {
-		horizontal(stock.support, 'S20', mint);
-		horizontal(stock.resistance, 'R20', red);
+		horizontal(stock.support, 'S20', mint, false, 60);
+		horizontal(stock.resistance, 'R20', red, false, 60);
 	}
 	if (opt.fib && stock && stock.fib_high != null && stock.fib_low != null) {
 		const high = stock.fib_high,
@@ -408,10 +423,16 @@ export function plot(
 		main.attachPrimitive({ paneViews: () => [view] });
 		for (const [key, value] of Object.entries(stock.levels)) {
 			const boundary = value === high || value === low;
-			horizontal(value, key.replace('.', ',') + '%', boundary ? mint : color('--muted'), boundary);
+			horizontal(
+				value,
+				key.replace('.', ',') + '%',
+				boundary ? mint : color('--muted'),
+				boundary,
+				boundary ? 40 : 20
+			);
 		}
 	}
-	for (const price of marks) horizontal(price, 'Garis', '#dca54b', true);
+	for (const price of marks) horizontal(price, 'Garis', '#dca54b', true, 100);
 	let pane = 1;
 	if (opt.volume) {
 		const volume = chart.addSeries(
@@ -475,7 +496,46 @@ export function plot(
 				axisLabelVisible: true
 			});
 	}
-	chart.panes()[0].setStretchFactor(5);
+	const mainPane = chart.panes()[0];
+	mainPane.setStretchFactor(5);
+	let layoutFrame: number | undefined;
+	let previousLayout = '';
+	if (levels.length)
+		main.attachPrimitive({
+			updateAllViews() {
+				if (layoutFrame != null) return;
+				layoutFrame = requestAnimationFrame(() => {
+					layoutFrame = undefined;
+					const height = mainPane.getHeight();
+					const close = bars[last].close;
+					const anchor = scenario || close == null ? null : main.priceToCoordinate(close);
+					const positioned = levels.map((level) => ({
+						...level,
+						y: main.priceToCoordinate(level.price)
+					}));
+					const width = node.clientWidth;
+					const signature = [
+						width < 520,
+						height,
+						anchor,
+						...positioned.map((level) => level.y)
+					].join('|');
+					if (signature === previousLayout) return;
+					previousLayout = signature;
+					const decisions = layoutLevels(positioned, height, width, anchor);
+					decisions.forEach((decision, index) => {
+						const handle = levels[index].handle;
+						const previous = handle.options();
+						if (
+							previous.lineVisible !== decision.lineVisible ||
+							previous.axisLabelVisible !== decision.axisLabelVisible ||
+							previous.title !== decision.title
+						)
+							handle.applyOptions(decision);
+					});
+				});
+			}
+		});
 	const points = new Map<Time, IndicatorBar>(bars.map((b) => [b.date, b]));
 	chart.subscribeCrosshairMove((e) => hover(e.time ? points.get(e.time) : undefined));
 	chart.subscribeClick((e) => {
@@ -499,7 +559,10 @@ export function plot(
 	return {
 		reset,
 		scale,
-		remove: () => chart.remove(),
+		remove: () => {
+			if (layoutFrame != null) cancelAnimationFrame(layoutFrame);
+			chart.remove();
+		},
 		zoom: (multiplier: number) => {
 			const { barSpacing } = scale.options();
 			scale.applyOptions({ barSpacing: barSpacing * multiplier });
