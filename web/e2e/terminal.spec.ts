@@ -1216,10 +1216,16 @@ test('filter mandiri, sortir, preset dan perubahan watchlist', async ({ page }) 
 	await expect(table.locator('tbody tr').first()).toContainText('ZONE');
 	await page.getByRole('button', { name: 'Filter' }).click();
 	await page.getByLabel('Diskon min. (%)').fill('30');
-	await page.getByLabel('Nama preset').fill('Diskon besar');
-	await page.getByRole('button', { name: 'Simpan' }).click();
-	await page.getByRole('button', { name: 'Reset filter' }).click();
-	await page.getByRole('button', { name: 'Diskon besar', exact: true }).click();
+	await page.getByRole('button', { name: 'Lihat hasil' }).click();
+	const presets = page.getByRole('button', { name: 'Preset', exact: true });
+	await presets.click();
+	await page.getByLabel('Nama preset baru').fill('Diskon besar');
+	await page.getByRole('button', { name: 'Simpan preset baru' }).click();
+	await page.getByRole('button', { name: 'Tutup preset' }).click();
+	await page.getByRole('button', { name: 'Reset', exact: true }).click();
+	await presets.click();
+	await page.getByLabel('Preset tersimpan').selectOption('Diskon besar');
+	await page.getByRole('button', { name: 'Terapkan' }).click();
 	await expect(table.getByRole('row')).toHaveCount(2);
 	await table.getByRole('button', { name: 'Tambah ke watchlist TEST' }).click();
 	await page.getByRole('button', { name: 'Watchlist', exact: true }).click();
@@ -2221,6 +2227,35 @@ test('Smart Stock Ranking dan kalibrasi historis', async ({ page }) => {
 	await expect(panel).toContainText('70,00% positif');
 	await panel.getByLabel('Arah pola').selectOption('down');
 	await expect(panel).toContainText('Belum ada hasil');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('Market Breadth memakai data screener dan menangani pembanding kosong', async ({ page }) => {
+	const universe = [
+		{ ...stock, value: 100, close: 75, resistance: 75, support: 60 },
+		{ ...stock, code: 'FLAT', value: 200, change: 0 },
+		{ ...stock, code: 'DOWN', sector: 'Bank', value: 300, change: -2 },
+		{ ...stock, code: 'NONE', sector: 'Bank', value: 400, change: null }
+	];
+	await page.route('**/api/screener/value*', (r) =>
+		r.fulfill({
+			headers,
+			json: { price_date: day, stock_count: 4, rows: [], universe, sectors: ['Energy', 'Bank'] }
+		})
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Market Breadth', exact: true }).click();
+	const panel = page.getByRole('region', { name: 'Market Breadth Dashboard' });
+	await expect(panel).toContainText('33,33%');
+	await expect(panel).toContainText('Rp 600');
+	await expect(panel).toContainText('1 saham tanpa harga pembanding');
+	await panel.getByRole('button', { name: /Energy/ }).click();
+	await expect(panel).toContainText('50,00%');
+	await expect(panel).toContainText('Rasio naik / turun–');
+	await expect(panel).toContainText('Rp 300');
+	await panel.getByLabel('Sektor breadth').selectOption({ label: 'Bank' });
+	await expect(panel).toContainText('0,00%');
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });

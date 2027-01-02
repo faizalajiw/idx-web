@@ -28,6 +28,7 @@
 	} from '#lib/terminal/research.svelte.ts';
 	import FibSettings from '#lib/terminal/FibSettings.svelte';
 	import Bookmark from '#lib/terminal/Bookmark.svelte';
+	import MarketBreadth from '#lib/terminal/MarketBreadth.svelte';
 	import SmartRanking from '#lib/terminal/SmartRanking.svelte';
 	import TopPicksTrial from '#lib/terminal/TopPicksTrial.svelte';
 	import ScreenerSnapshotComparison from '#lib/components/ScreenerSnapshotComparison.svelte';
@@ -36,6 +37,7 @@
 	const data = $derived(lab.query.data);
 	const topPicksTab = 5;
 	const smartTab = 6;
+	const breadthTab = 7;
 	const tabs = [
 		'Semua Saham',
 		'Valuasi Murah',
@@ -43,7 +45,8 @@
 		'Valuasi + Fibonacci',
 		'Watchlist',
 		'Top Picks · Uji Coba',
-		'Smart Stock Ranking'
+		'Smart Stock Ranking',
+		'Market Breadth'
 	];
 	const columns = {
 		code: 'Emiten',
@@ -427,6 +430,8 @@
 				? lab.fresh.data.reason
 				: 'Tanggal sesi belum sesuai.'}
 		</p>
+	{:else if tab === breadthTab}
+		<MarketBreadth stocks={data.universe ?? []} day={data.price_date} />
 	{:else if tab === 4 && lab.watch.error}
 		<p class="ml-empty" role="alert">
 			Watchlist gagal dimuat. <button class="mint" onclick={() => void lab.watch.mutate()}
@@ -979,6 +984,9 @@
 			display: grid;
 			grid-template-columns: 1.25fr 1fr;
 			gap: 6px;
+		}
+		.controls select:only-of-type {
+			grid-column: 1 / -1;
 		}
 		.controls select {
 			width: 100%;
