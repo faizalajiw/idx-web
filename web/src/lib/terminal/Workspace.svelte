@@ -5,6 +5,7 @@
 		flagKinds,
 		pennantKinds,
 		wedgeKinds,
+		roundingKinds,
 		tripleKinds,
 		cupKinds,
 		shoulderKinds,
@@ -132,6 +133,7 @@
 				...wedgeKinds,
 				...flagKinds,
 				...pennantKinds,
+				...roundingKinds,
 				...tripleKinds,
 				...cupKinds,
 				...shoulderKinds

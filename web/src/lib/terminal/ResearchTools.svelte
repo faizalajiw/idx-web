@@ -70,6 +70,8 @@
 				'Double top',
 				'Triple bottom',
 				'Triple top',
+				'Rounding bottom',
+				'Rounding top',
 				'Rectangle',
 				'Ascending triangle',
 				'Descending triangle',

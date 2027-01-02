@@ -5,6 +5,7 @@
 		flagKinds,
 		pennantKinds,
 		wedgeKinds,
+		roundingKinds,
 		tripleKinds,
 		cupKinds,
 		shoulderKinds,
@@ -106,7 +107,7 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
+				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
@@ -130,6 +131,12 @@
 					'Bull flag'
 						? 'di atas'
 						: 'di bawah'} kanal dengan volume di atas rata-rata konsolidasi.
+				</p>
+			{:else if kind.startsWith('Rounding ')}
+				<p>
+					Lengkungan harga penutupan selama 20–60 sesi dengan kedalaman minimal 8%.
+					Konfirmasi saat harga ditutup {kind === 'Rounding bottom' ? 'di atas' : 'di bawah'} level awal
+					dalam 10 sesi setelah deteksi.
 				</p>
 			{:else if kind.startsWith('Triple ')}
 				<p>
@@ -174,14 +181,20 @@
 			{#if current}
 				<strong>{labels[current.state]} · {fmtDateStr(current.changed)}</strong>
 				{#if 'trigger' in current}
-					<p>
-						{current.kind === 'Triple bottom' ? 'Lembah' : 'Puncak'}
-						<b
-							>{fmtNum(current.points[0][1])} · {fmtNum(current.points[2][1])} · {fmtNum(
-								current.points[4][1]
-							)}</b
-						>
-					</p>
+					{#if 'span' in current}
+						<p>
+							Durasi <b>{current.span} sesi</b> · Kedalaman <b>{fmtNum(current.depth_pct, 2)}%</b>
+						</p>
+					{:else}
+						<p>
+							{current.kind === 'Triple bottom' ? 'Lembah' : 'Puncak'}
+							<b
+								>{fmtNum(current.points[0][1])} · {fmtNum(current.points[2][1])} · {fmtNum(
+									current.points[4][1]
+								)}</b
+							>
+						</p>
+					{/if}
 					<p>
 						Konfirmasi <b>{fmtNum(current.trigger)}</b> · Batas batal
 						<b>{fmtNum(current.boundary)}</b>
@@ -267,7 +280,7 @@
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels).filter( ([k]) => (kind.startsWith('Triple ') || kind.endsWith('handle') || kind.endsWith('shoulders') || kind.endsWith('flag') || kind.endsWith('pennant') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
+						>{#each Object.entries(labels).filter( ([k]) => (k === 'forming' ? kind.startsWith('Double ') : k !== 'invalid' || !rangePattern) ) as [key, label]}<option
 								value={key}>{label}</option
 							>{/each}</select
 					></label
@@ -283,12 +296,7 @@
 				<div class="list">
 					{#each rows as row (row.code)}
 						<a
-							href={rangePattern ||
-							kind.startsWith('Triple ') ||
-							kind.endsWith('handle') ||
-							kind.endsWith('shoulders') ||
-							kind.endsWith('flag') ||
-							kind.endsWith('pennant')
+							href={!kind.startsWith('Double ')
 								? chartUrl(row.code) + '?pattern=' + patternSlug(kind)
 								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
 							><b>{row.code}</b>{labels[row.d.state]}{'direction' in row.d && row.d.direction
@@ -359,7 +367,8 @@
 					</table>
 					<p>
 						Simulasi beli saat buka bar berikutnya, jual saat tutup bar ke-5, 10 atau 20. Biaya
-						dipotong dari return. Hanya data lengkap. {kind === 'Triple top' ||
+						dipotong dari return. Hanya data lengkap. {kind === 'Rounding top' ||
+						kind === 'Triple top' ||
 						kind === 'Double top' ||
 						kind === 'Inverted cup and handle' ||
 						kind === 'Bear flag' ||

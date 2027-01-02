@@ -1757,25 +1757,22 @@ for (const [kind, slug, collection] of [
 	});
 }
 
-for (const [inverse, triple] of [
-	[false, false],
-	[true, false],
-	[false, true],
-	[true, true]
-]) {
-	const kind = triple
-		? inverse
-			? 'Triple bottom'
-			: 'Triple top'
-		: inverse
-			? 'Inverse head and shoulders'
-			: 'Head and shoulders';
+for (const [kind, collection, inverse] of [
+	['Head and shoulders', 'shoulders', false],
+	['Inverse head and shoulders', 'shoulders', true],
+	['Triple top', 'triples', false],
+	['Triple bottom', 'triples', true],
+	['Rounding top', 'roundings', false],
+	['Rounding bottom', 'roundings', true]
+] as const) {
 	test(kind + ' menampilkan konfirmasi dan riwayat', async ({ page }) => {
 		const slug = kind.toLowerCase().replaceAll(' ', '-');
-		const collection = triple ? 'triples' : 'shoulders';
+		const triple = collection !== 'shoulders';
+		const rounding = collection === 'roundings';
 		const event = {
 			kind,
-			points: [77, 72, triple ? 78 : 81, 73, 77].map((v, i) => [
+			...(rounding ? { span: 20, depth_pct: 10 } : {}),
+			points: (rounding ? [72, 76, 78, 76, 72] : [77, 72, triple ? 78 : 81, 73, 77]).map((v, i) => [
 				'2026-12-' + String(1 + 3 * i).padStart(2, '0'),
 				inverse ? 150 - v : v
 			]),
@@ -1806,6 +1803,7 @@ for (const [inverse, triple] of [
 		const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
 		await expect(box.getByLabel('Pola di chart')).toHaveValue(kind);
 		await expect(box).toContainText(triple ? 'Batas batal' : 'Bahu kanan');
+		if (rounding) await expect(box).toContainText('20 sesi');
 		await expect(box).toContainText('4,60%');
 		await expect(box.getByRole('link', { name: /TEST/ })).toHaveAttribute(
 			'href',

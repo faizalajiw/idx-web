@@ -1522,6 +1522,11 @@ export interface TrianglePattern extends Omit<RectanglePattern, 'kind'> {
 	start_low: number;
 	end: string;
 }
+export interface RoundingPattern extends Omit<TriplePattern, 'kind'> {
+	kind: 'Rounding bottom' | 'Rounding top';
+	span: number;
+	depth_pct: number;
+}
 export interface TriplePattern extends PatternEvent {
 	kind: 'Triple bottom' | 'Triple top';
 	trigger: number;
@@ -1560,6 +1565,7 @@ export type ChartPattern =
 	| PennantPattern
 	| WedgePattern
 	| FlagPattern
+	| RoundingPattern
 	| TriplePattern
 	| CupPattern
 	| ShoulderPattern
@@ -1574,6 +1580,7 @@ export interface ChartResearch {
 	shoulders?: ShoulderPattern[];
 	cups?: CupPattern[];
 	triples?: TriplePattern[];
+	roundings?: RoundingPattern[];
 	flags?: FlagPattern[];
 	pennants?: PennantPattern[];
 	code: string;
@@ -1601,6 +1608,7 @@ export type ResearchStock = Pick<
 	shoulders?: ShoulderPattern[];
 	cups?: CupPattern[];
 	triples?: TriplePattern[];
+	roundings?: RoundingPattern[];
 	flags?: FlagPattern[];
 	pennants?: PennantPattern[];
 	checks?: Record<string, boolean | null>;

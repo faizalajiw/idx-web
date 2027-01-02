@@ -2,6 +2,7 @@ import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 
 export const wedgeKinds = ['Rising wedge', 'Falling wedge'] as const;
 export const pennantKinds = ['Bullish pennant', 'Bearish pennant'] as const;
+export const roundingKinds = ['Rounding bottom', 'Rounding top'] as const;
 export const tripleKinds = ['Triple bottom', 'Triple top'] as const;
 export const cupKinds = ['Cup and handle', 'Inverted cup and handle'] as const;
 export const flagKinds = ['Bull flag', 'Bear flag'] as const;
@@ -20,22 +21,20 @@ export function patternsFor(
 	data: ResearchStock | ChartResearch | null | undefined,
 	kind: ChartPattern['kind'] | ''
 ): ChartPattern[] {
-	const source = kind.startsWith('Triple ')
-		? data?.triples
-		: kind.endsWith('handle')
-			? data?.cups
-			: kind.endsWith('pennant')
-				? data?.pennants
-				: kind.endsWith('wedge')
-					? data?.wedges
-					: kind.endsWith('flag')
-						? data?.flags
-						: kind.endsWith('shoulders')
-							? data?.shoulders
-							: kind === 'Rectangle'
-								? data?.rectangles
-								: kind.endsWith('triangle')
-									? data?.triangles
-									: data?.doubles;
+	if (!data || !kind) return [];
+	const groups: Record<string, ChartPattern[] | undefined> = {
+		Rounding: data.roundings,
+		Triple: data.triples,
+		Double: data.doubles,
+		handle: data.cups,
+		pennant: data.pennants,
+		wedge: data.wedges,
+		flag: data.flags,
+		shoulders: data.shoulders,
+		Rectangle: data.rectangles,
+		triangle: data.triangles
+	};
+	const words = kind.split(' ');
+	const source = groups[words[0]] ?? groups[words[words.length - 1]];
 	return (source ?? []).filter((p) => p.kind === kind);
 }

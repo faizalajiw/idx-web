@@ -293,6 +293,7 @@ export function plot(
 	) {
 		const { points, kind, state, confirmed } = chartPattern;
 		const stroke =
+			kind === 'Rounding bottom' ||
 			kind === 'Triple bottom' ||
 			kind === 'Double bottom' ||
 			kind === 'Inverse head and shoulders' ||
@@ -303,7 +304,7 @@ export function plot(
 			color: stroke,
 			lineWidth: 2,
 			pointMarkersVisible: true,
-			pointMarkersRadius: 3,
+			pointMarkersRadius: 'span' in chartPattern ? 2 : 3,
 			priceLineVisible: false,
 			lastValueVisible: false,
 			crosshairMarkerVisible: false
