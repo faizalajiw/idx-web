@@ -1636,7 +1636,15 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 				price_date: day,
 				rows: [],
 				universe: [
-					{ ...stock, doubles: [event] },
+					{
+						...stock,
+						doubles: [event],
+						wedges: [
+							{ ...event, kind: 'Falling wedge', state: 'detected', changed: day },
+							{ ...event, kind: 'Falling wedge', state: 'failed', changed: day }
+						],
+						confluence_scores: { 'Double bottom': 30, 'Falling wedge': 80 }
+					},
 					{ ...stock, code: 'BBCA', doubles: [{ ...event, state: 'invalid', confirmed: null }] }
 				]
 			}
@@ -1661,6 +1669,12 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 	await expect(picker).toHaveValue('auto');
 	await expect(page.locator('.graph .note')).toContainText('Terkonfirmasi');
 	await expect(page.locator('.graph .note')).toContainText('Double bottom');
+	await page.getByLabel('Pintasan alat chart').selectOption('patterns');
+	const priority = page.locator('.auto-ranking li');
+	await expect(priority).toHaveCount(2);
+	await expect(priority.first()).toContainText('Breakout terbaru');
+	await expect(priority.nth(1)).toContainText('Menunggu konfirmasi');
+
 	await picker.selectOption('');
 	await page.reload();
 	await expect(picker).toHaveValue('');

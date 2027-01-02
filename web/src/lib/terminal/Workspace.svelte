@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { formationKinds } from '#lib/types.ts';
 	import {
-		automaticPattern,
+		prioritizePatterns,
 		activeLabels,
 		type PatternChoice,
 		patternsFor,
@@ -182,11 +182,16 @@
 			panel = true;
 		}
 	});
+	const ranking = $derived(
+		mode !== 'clean' && patternKind === 'auto'
+			? prioritizePatterns(stock, bars, manualOptions.sessions)
+			: undefined
+	);
 	const chartPattern = $derived(
 		mode === 'clean'
 			? undefined
 			: patternKind === 'auto'
-				? automaticPattern(stock, bars)
+				? ranking?.[0]?.pattern
 				: patternsFor(stock, patternKind)[0]
 	);
 	const options = $derived<Options>(
@@ -607,6 +612,7 @@
 					<Analysis
 						bind:this={analysis}
 						bind:patternKind={() => patternKind, choosePattern}
+						{ranking}
 						{stock}
 						bar={latest}
 						bind:insightOpen
@@ -658,7 +664,10 @@
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
 					{#if patternKind === 'auto' && !drawing && chartPattern && chartPattern.state in activeLabels}
-						<span class="mint">{activeLabels[chartPattern.state as keyof typeof activeLabels]}</span
+						<span class="mint" title={ranking?.[0]?.reason}
+							>Prioritas otomatis · {activeLabels[
+								chartPattern.state as keyof typeof activeLabels
+							]}</span
 						>
 					{/if}
 					{#if chartPattern && 'trigger' in chartPattern && !drawing}<span

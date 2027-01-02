@@ -25,18 +25,20 @@ export const activeLabels = {
 	confirmed: 'Terkonfirmasi',
 	retest: 'Uji ulang'
 };
-const priority = {
-	confirmed: 4,
-	retest: 3,
-	detected: 2,
-	forming: 1,
-	failed: 0,
-	invalid: 0,
-	expired: 0
+export type PatternPriority = {
+	pattern: ChartPattern;
+	reason: string;
+	age: number;
+	confluence: number | undefined;
+	volume: number | undefined;
 };
 
-export function automaticPattern(stock: ResearchStock | undefined, bars: { date: string }[]) {
-	if (!stock || !bars.length) return;
+export function prioritizePatterns(
+	stock: ResearchStock | undefined,
+	bars: { date: string }[],
+	sessions: number
+): PatternPriority[] {
+	if (!stock || !bars.length) return [];
 	const groups = [
 		stock.doubles,
 		stock.triples,
@@ -52,24 +54,48 @@ export function automaticPattern(stock: ResearchStock | undefined, bars: { date:
 		stock.broadenings,
 		stock.formations
 	];
-	const dates = new Set(bars.map((b) => b.date));
-	let best: ChartPattern | undefined;
-	const score = (p: ChartPattern) => stock.confluence_scores?.[p.kind] ?? 0;
+	const positions = new Map(bars.map((bar, index) => [bar.date, index]));
+	const first = Math.max(0, bars.length - sessions);
+	const ranked: (PatternPriority & { priority: number })[] = [];
 	for (const group of groups) {
-		for (const p of group ?? []) {
-			if (!priority[p.state] || !p.points.length || !p.points.every(([date]) => dates.has(date)))
-				continue;
-			if ('start' in p && !dates.has(p.start)) continue;
+		for (const pattern of group ?? []) {
 			if (
-				!best ||
-				priority[p.state] > priority[best.state] ||
-				(priority[p.state] === priority[best.state] &&
-					(score(p) > score(best) || (score(p) === score(best) && p.changed > best.changed)))
+				!(pattern.state in activeLabels) ||
+				!pattern.points.length ||
+				!pattern.points.every(([date, price]) => positions.has(date) && Number.isFinite(price)) ||
+				('start' in pattern && !positions.has(pattern.start))
 			)
-				best = p;
+				continue;
+			const recent = positions.get(pattern.changed);
+			if (recent == null || recent < first) continue;
+			const age = bars.length - 1 - recent;
+			const confirmed = pattern.state === 'confirmed' || pattern.state === 'retest';
+			const fresh = confirmed && age <= 5;
+			const priority = fresh ? 3 : pattern.state === 'detected' ? 2 : confirmed ? 1 : 0;
+			const reason = fresh
+				? pattern.state === 'retest'
+					? 'Uji ulang terbaru'
+					: 'Breakout terbaru'
+				: pattern.state === 'detected'
+					? 'Menunggu konfirmasi'
+					: confirmed
+						? 'Konfirmasi sebelumnya'
+						: 'Sedang terbentuk';
+			const confluence = stock.confluence_scores?.[pattern.kind];
+			const volume = 'breakout_volume' in pattern ? pattern.breakout_volume : undefined;
+			ranked.push({ pattern, priority, reason, age, confluence, volume });
 		}
 	}
-	return best;
+	return ranked
+		.sort(
+			(a, b) =>
+				b.priority - a.priority ||
+				(b.confluence ?? -1) - (a.confluence ?? -1) ||
+				(b.volume ?? -1) - (a.volume ?? -1) ||
+				a.age - b.age ||
+				a.pattern.kind.localeCompare(b.pattern.kind)
+		)
+		.slice(0, 3);
 }
 
 export function patternsFor(

@@ -24,12 +24,14 @@
 		stock,
 		result,
 		failed,
-		selection = $bindable()
+		selection = $bindable(),
+		ranking
 	}: {
 		stock?: ResearchStock;
 		result: ChartResearch | null;
 		failed: boolean;
 		selection: import('./patternOptions.ts').PatternChoice;
+		ranking?: import('./patternOptions.ts').PatternPriority[];
 	} = $props();
 	const kind = $derived(selection === 'auto' ? '' : selection);
 	const lab = research();
@@ -134,6 +136,27 @@
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
 		>
+		{#if selection === 'auto' && ranking}
+			{#if ranking.length}
+				<p><b>Prioritas pola otomatis</b></p>
+				<ol class="auto-ranking">
+					{#each ranking as candidate, i}
+						<li>
+							<b>{candidate.pattern.kind}</b>{i === 0 ? ' · Tampil di chart' : ''}
+							<small
+								>{candidate.reason} · {candidate.age === 0
+									? 'Sesi terakhir'
+									: candidate.age + ' sesi lalu'}
+								{#if candidate.confluence != null}
+									· Confluence {candidate.confluence}/100{/if}
+								{#if candidate.volume != null}
+									· Volume {fmtNum(candidate.volume, 2)}×{/if}</small
+							>
+						</li>
+					{/each}
+				</ol>
+			{:else}<p>Belum ada pola aktif pada rentang ini.</p>{/if}
+		{/if}
 		<PatternLabPanel
 			{result}
 			{kind}
@@ -474,6 +497,18 @@
 </details>
 
 <style>
+	.auto-ranking {
+		padding-inline-start: 19px;
+		margin: 6px 0 12px;
+	}
+	.auto-ranking li {
+		padding: 3px 0;
+	}
+	.auto-ranking small {
+		display: block;
+		color: var(--muted);
+	}
+
 	details {
 		border-bottom: 1px solid var(--border);
 	}
