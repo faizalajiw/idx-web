@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formationKinds } from '#lib/types.ts';
 	import {
 		BookOpen,
 		ScanLine,
@@ -71,6 +72,7 @@
 				'Triple bottom',
 				'Triple top',
 				'Rounding bottom',
+				...formationKinds,
 				'Rounding top',
 				'Rectangle',
 				'Ascending triangle',

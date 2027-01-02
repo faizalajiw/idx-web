@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formationKinds } from '#lib/types.ts';
 	import {
 		patternsFor,
 		patternSlug,
@@ -137,6 +138,7 @@
 				...flagKinds,
 				...pennantKinds,
 				...roundingKinds,
+				...formationKinds,
 				...tripleKinds,
 				...cupKinds,
 				...shoulderKinds

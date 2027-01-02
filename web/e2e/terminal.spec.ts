@@ -1958,3 +1958,74 @@ for (const [kind, collection, bear] of [
 		await expect(page.locator('.graph .note')).toContainText(kind + ' · Support 73');
 	});
 }
+
+test('20 formasi baru di radar dan chart', async ({ page }) => {
+	const kinds = [
+		'Diamond top',
+		'Diamond bottom',
+		'Adam and Eve top',
+		'Adam and Eve bottom',
+		'Eve and Adam top',
+		'Eve and Adam bottom',
+		'VCP',
+		'Darvas Box',
+		'Bullish Quasimodo',
+		'Bearish Quasimodo',
+		'Bullish Gartley',
+		'Bearish Gartley',
+		'Bullish Bat',
+		'Bearish Bat',
+		'Bullish Butterfly',
+		'Bearish Butterfly',
+		'Bullish Crab',
+		'Bearish Crab',
+		'Bullish Shark',
+		'Bearish Shark'
+	];
+	const formations = kinds.map((kind, i) => {
+		const down = kind.endsWith('top') || kind.startsWith('Bearish');
+		return {
+			kind,
+			expected: down ? 'down' : 'up',
+			points: (kind === 'Darvas Box' ? [78, 72] : [74, 77, 72, 78, 73, 76]).map((v, j) => [
+				'2026-12-' + String(1 + 2 * j).padStart(2, '0'),
+				v
+			]),
+			trigger: down ? 72 : 78,
+			boundary: down ? 78 : 72,
+			end: day,
+			detected: '2026-12-15',
+			changed: day,
+			state: 'detected',
+			...(i >= 10
+				? { ratios: [0.618, 0.5, 1.54, 0.786] }
+				: kind === 'VCP'
+					? { drops: [0.12, 0.08, 0.04] }
+					: {})
+		};
+	});
+	await page.route('**/api/screener/value*', (r) =>
+		r.fulfill({
+			headers,
+			json: { price_date: day, rows: [], universe: [{ ...stock, formations }] }
+		})
+	);
+	await page.route('**/api/chart-tools/*', (r) =>
+		r.fulfill({ headers, json: { code: 'TEST', date: day, events: [], activity: [], formations } })
+	);
+	await page.goto('/chart/TEST?pattern=diamond-top');
+	const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
+	await expect(box.getByLabel('Pola di chart')).toHaveValue(kinds[0]);
+	for (const kind of kinds) {
+		await box.getByLabel('Pola di chart').selectOption(kind);
+		await expect(page.locator('.graph .note')).toContainText(kind);
+		await expect(box.getByRole('link', { name: /TEST/ })).toHaveAttribute(
+			'href',
+			'/chart/TEST?pattern=' + kind.toLowerCase().replaceAll(' ', '-')
+		);
+		if (kind === 'VCP') await expect(box).toContainText('12,00%');
+	}
+	await expect(box).toContainText('XA/0X');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

@@ -219,8 +219,16 @@ export function plot(
 		horizontal(scenario.entry_ref, 'Entry', blue, false, true);
 		horizontal(scenario.stop, 'SL', red, false, true);
 	}
-	if (chartPattern && 'low' in chartPattern) {
-		const box = chartPattern;
+	if (chartPattern && ('low' in chartPattern || chartPattern.kind === 'Darvas Box')) {
+		const box =
+			'low' in chartPattern
+				? chartPattern
+				: {
+						...chartPattern,
+						start: chartPattern.points[0][0],
+						high: chartPattern.trigger,
+						low: chartPattern.boundary
+					};
 		const end =
 			'end' in box
 				? box.end
@@ -293,6 +301,7 @@ export function plot(
 	) {
 		const { points, kind, state, confirmed } = chartPattern;
 		const stroke =
+			('expected' in chartPattern && chartPattern.expected === 'up') ||
 			kind === 'Rounding bottom' ||
 			kind === 'Triple bottom' ||
 			kind === 'Double bottom' ||
@@ -310,6 +319,18 @@ export function plot(
 			crosshairMarkerVisible: false
 		});
 		const path = points.map(([time, value]) => ({ time, value }));
+		if (kind.startsWith('Diamond')) {
+			for (const offset of [0, 1]) {
+				const edge = chart.addSeries(LineSeries, {
+					color: blue,
+					lineWidth: 1,
+					priceLineVisible: false,
+					lastValueVisible: false,
+					crosshairMarkerVisible: false
+				});
+				edge.setData(path.filter((_, i) => i % 2 === offset));
+			}
+		}
 		if ('end' in chartPattern) {
 			const end = bars.find((b) => b.date === chartPattern.end);
 			if (end?.close != null && confirmed) path.push({ time: end.date, value: end.close });

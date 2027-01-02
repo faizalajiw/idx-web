@@ -39,5 +39,5 @@ export function patternsFor(
 	};
 	const words = kind.split(' ');
 	const source = groups[words[0]] ?? groups[words[words.length - 1]];
-	return (source ?? []).filter((p) => p.kind === kind);
+	return (source ?? data.formations ?? []).filter((p) => p.kind === kind);
 }

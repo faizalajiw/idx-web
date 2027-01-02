@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formationKinds } from '#lib/types.ts';
 	import {
 		patternsFor,
 		patternSlug,
@@ -112,13 +113,29 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, 'Broadening formation', ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
+				>{#each [...triangleKinds, 'Broadening formation', ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...formationKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
 		>
 		{#if kind}
-			{#if kind.endsWith('pennant')}
+			{#if formationKinds.some((name) => name === kind)}
+				<p>
+					{#if kind.startsWith('Diamond')}Rentang harga melebar lalu menyempit setelah tren awal.
+					{:else if kind.includes('Adam')}Adam menandai titik balik tajam. Eve menandai titik balik
+						yang lebih lebar.
+					{:else if kind === 'VCP'}Tiga koreksi makin kecil dengan dasar yang naik. Volume akhir
+						lebih rendah dari awal pola.
+					{:else if kind === 'Darvas Box'}Puncak baru 20 sesi membatasi kotak. Dasar kotak bertahan
+						selama tiga sesi berikutnya.
+					{:else if kind.endsWith('Quasimodo')}Harga menembus titik balik sebelumnya lalu kembali ke
+						area bahu kiri.
+					{:else}Rasio antarayunan menentukan kandidat {kind}. Konfirmasi memakai rentang dua sesi
+						sejak titik terakhir.
+					{/if}
+				</p>
+				<p>Konfirmasi memakai harga penutupan sejak deteksi hingga 10 sesi berikutnya.</p>
+			{:else if kind.endsWith('pennant')}
 				<p>
 					Tiang {kind === 'Bullish pennant' ? 'naik' : 'turun'} minimal 8% dalam 5 sesi. Selama 5 sesi
 					berikutnya, resistance turun, support naik dan volume rata-rata berkurang.
@@ -197,7 +214,21 @@
 			{#if current}
 				<strong>{labels[current.state]} · {fmtDateStr(current.changed)}</strong>
 				{#if 'trigger' in current}
-					{#if 'span' in current}
+					{#if 'expected' in current}
+						<p>
+							Harga perlu ditutup {current.expected === 'up' ? 'di atas' : 'di bawah'} level konfirmasi.
+						</p>
+						{#if current.ratios}<p>
+								{kind.endsWith('Shark')
+									? 'XA/0X · AB/XA · BC/AB · XC/0X'
+									: 'AB/XA · BC/AB · CD/BC · AD/XA'}<br /><b
+									>{current.ratios.map((x) => fmtNum(x, 3)).join(' · ')}</b
+								>
+							</p>
+						{:else if current.drops}<p>
+								Koreksi <b>{current.drops.map((x) => fmtNum(x * 100, 2) + '%').join(' → ')}</b>
+							</p>{/if}
+					{:else if 'span' in current}
 						<p>
 							Durasi <b>{current.span} sesi</b> · Kedalaman <b>{fmtNum(current.depth_pct, 2)}%</b>
 						</p>

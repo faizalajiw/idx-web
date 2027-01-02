@@ -1527,6 +1527,34 @@ export interface RoundingPattern extends Omit<TriplePattern, 'kind'> {
 	span: number;
 	depth_pct: number;
 }
+export const formationKinds = [
+	'Diamond top',
+	'Diamond bottom',
+	'Adam and Eve top',
+	'Adam and Eve bottom',
+	'Eve and Adam top',
+	'Eve and Adam bottom',
+	'VCP',
+	'Darvas Box',
+	'Bullish Quasimodo',
+	'Bearish Quasimodo',
+	'Bullish Gartley',
+	'Bearish Gartley',
+	'Bullish Bat',
+	'Bearish Bat',
+	'Bullish Butterfly',
+	'Bearish Butterfly',
+	'Bullish Crab',
+	'Bearish Crab',
+	'Bullish Shark',
+	'Bearish Shark'
+] as const;
+export interface FormationPattern extends Omit<TriplePattern, 'kind'> {
+	kind: (typeof formationKinds)[number];
+	expected: 'up' | 'down';
+	ratios?: number[];
+	drops?: number[];
+}
 export interface TriplePattern extends PatternEvent {
 	kind: 'Triple bottom' | 'Triple top';
 	trigger: number;
@@ -1574,6 +1602,7 @@ export type ChartPattern =
 	| WedgePattern
 	| FlagPattern
 	| RoundingPattern
+	| FormationPattern
 	| TriplePattern
 	| CupPattern
 	| ShoulderPattern
@@ -1590,6 +1619,7 @@ export interface ChartResearch {
 	shoulders?: ShoulderPattern[];
 	cups?: CupPattern[];
 	triples?: TriplePattern[];
+	formations?: FormationPattern[];
 	roundings?: RoundingPattern[];
 	flags?: FlagPattern[];
 	pennants?: PennantPattern[];
@@ -1620,6 +1650,7 @@ export type ResearchStock = Pick<
 	shoulders?: ShoulderPattern[];
 	cups?: CupPattern[];
 	triples?: TriplePattern[];
+	formations?: FormationPattern[];
 	roundings?: RoundingPattern[];
 	flags?: FlagPattern[];
 	pennants?: PennantPattern[];
