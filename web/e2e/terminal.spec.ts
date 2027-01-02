@@ -188,28 +188,6 @@ test('Review exit membandingkan harga aktual dan membatasi sentuhan ke sesi penu
 		})
 	);
 	let historyRequests = 0;
-	let performanceRequests = 0;
-	await page.route('**/api/watchlist/alert-performance', (route) => {
-		performanceRequests++;
-		const stats = { n: 1, win: 100, mean: 2, mfe: 3, mae: -1 };
-		const row = {
-			kind: 'Double bottom',
-			stage: 'breakout',
-			alerts: 1,
-			periods: { '5': stats },
-			false_pct: null,
-			false_n: 0
-		};
-		return route.fulfill({
-			headers,
-			json: {
-				date: day,
-				start: '2026-10-02',
-				watchlist: { rows: [row], recent: [] },
-				market: { rows: [{ ...row, kind: 'Falling wedge' }], recent: [] }
-			}
-		});
-	});
 	await page.route('**/api/stocks/BBCA/history?limit=1000', (route) => {
 		historyRequests++;
 		return route.fulfill({
@@ -1107,6 +1085,28 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 		return r.fulfill({ headers, status: 204 });
 	});
 	let historyRequests = 0;
+	let performanceRequests = 0;
+	await page.route('**/api/watchlist/alert-performance', (route) => {
+		performanceRequests++;
+		const stats = { n: 1, win: 100, mean: 2, mfe: 3, mae: -1 };
+		const row = {
+			kind: 'Double bottom',
+			stage: 'breakout',
+			alerts: 1,
+			periods: { '5': stats },
+			false_pct: null,
+			false_n: 0
+		};
+		return route.fulfill({
+			headers,
+			json: {
+				date: day,
+				start: '2026-10-02',
+				watchlist: { rows: [row], recent: [] },
+				market: { rows: [{ ...row, kind: 'Falling wedge' }], recent: [] }
+			}
+		});
+	});
 	await page.route('**/api/watchlist/pattern-history/*', (r) => {
 		historyRequests++;
 		const code = r.request().url().split('/').at(-1);
