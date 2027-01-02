@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PatternLabPanel from './PatternLabPanel.svelte';
 	import PatternBacktest from './PatternBacktest.svelte';
 	import PatternRanking from './PatternRanking.svelte';
 	import { formationKinds } from '#lib/types.ts';
@@ -47,6 +48,7 @@
 		minimum = $state(0),
 		cost = $state(0.4);
 	let direction = $state('');
+	let sortRadar = $state('recent');
 	const rangePattern = $derived(
 		kind === 'Broadening formation' ||
 			kind === 'Rectangle' ||
@@ -71,10 +73,14 @@
 							matchesDirection(d) &&
 							(!statusFilter || d.state === statusFilter) &&
 							s.code.includes(query.trim().toUpperCase())
-							? [{ code: s.code, d }]
+							? [{ code: s.code, d, score: s.confluence_scores?.[kind] }]
 							: [];
 					})
-					.sort((a, b) => b.d.changed.localeCompare(a.d.changed))
+					.sort(
+						(a, b) =>
+							(sortRadar === 'score' ? (b.score ?? -1) - (a.score ?? -1) : 0) ||
+							b.d.changed.localeCompare(a.d.changed)
+					)
 	);
 	const history = $derived<ChartPattern[]>(
 		patternsFor(result, kind).filter((d) => d.kind === kind && d.detected)
@@ -106,6 +112,15 @@
 <details open={!!kind}>
 	<summary><ChartNoAxesCombined size={16} />Pola chart<ChevronDown size={14} /></summary>
 	<div class="body">
+		<PatternLabPanel
+			{result}
+			{kind}
+			choose={(value) => {
+				kind = value;
+				statusFilter = '';
+				direction = '';
+			}}
+		/>
 		<PatternBacktest {kind} />
 		<PatternRanking
 			day={lab.ready ? lab.query.data?.price_date : null}
@@ -350,6 +365,12 @@
 					placeholder="Cari kode"
 					bind:value={query}
 				/>
+				<label
+					>Urutan radar<select class="ml-select" bind:value={sortRadar}
+						><option value="recent">Terbaru</option><option value="score">Skor confluence</option
+						></select
+					></label
+				>
 				<p>{rows.length} saham · pola terakhir per saham</p>
 				<div class="list">
 					{#each rows as row (row.code)}
@@ -357,7 +378,9 @@
 							href={!kind.startsWith('Double ')
 								? chartUrl(row.code) + '?pattern=' + patternSlug(kind)
 								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
-							><b>{row.code}</b>{labels[row.d.state]}{'direction' in row.d && row.d.direction
+							><b>{row.code}</b>{row.score === undefined ? '' : row.score + '/100 · '}{labels[
+								row.d.state
+							]}{'direction' in row.d && row.d.direction
 								? row.d.direction === 'up'
 									? ' ↑'
 									: ' ↓'

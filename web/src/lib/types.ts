@@ -1609,7 +1609,44 @@ export type ChartPattern =
 	| DoublePattern
 	| RectanglePattern
 	| TrianglePattern;
+export interface PatternLab {
+	weak_breakouts?: { kind: string; date: string; ratio: number }[];
+	scores: {
+		kind: ChartPattern['kind'];
+		state: string;
+		side: 'up' | 'down';
+		score: number;
+		coverage: number;
+		parts: [string, number, number | null][];
+	}[];
+	timeframe: Record<
+		'weekly' | 'monthly',
+		{ kind: string; direction: 'up' | 'down' | null; state: string; changed: string }[]
+	>;
+	regime: string | null;
+	by_regime: { kind: string; regime: string; n: number; mean: number; wins: number }[];
+	cycles: {
+		pivot: 'high' | 'low';
+		as_of: string;
+		samples: number;
+		interval: number;
+		elapsed: number;
+		remaining: number;
+	}[];
+	folds: {
+		start: string;
+		end: string;
+		kind: string;
+		train_n: number;
+		train_mean: number;
+		n: number;
+		mean: number | null;
+		wins: number;
+	}[];
+	alerts: { kind: string; date: string; status: 'detected' | 'confirmed' | 'failed' }[];
+}
 export interface ChartResearch {
+	pattern_lab?: PatternLab;
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];
@@ -1641,6 +1678,7 @@ export type ResearchStock = Pick<
 	position: 'above' | 'inside' | 'below' | null;
 	levels: Record<string, number>;
 	tags?: string[];
+	confluence_scores?: Record<string, number>;
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];

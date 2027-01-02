@@ -2119,3 +2119,66 @@ test('backtesting pola mengirim parameter dan menampilkan transaksi', async ({ p
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('riset pola lanjutan menampilkan skor, regime, timeframe, alert, siklus dan walk-forward', async ({
+	page
+}) => {
+	const research = {
+		scores: [
+			{
+				kind: 'VCP',
+				state: 'confirmed',
+				score: 75,
+				coverage: 85,
+				side: 'up',
+				parts: [['Volume relatif', 20, 20]]
+			}
+		],
+		regime: 'sideways',
+		by_regime: [{ kind: 'VCP', regime: 'sideways', n: 6, mean: 2, wins: 4 }],
+		timeframe: {
+			weekly: [{ kind: 'VCP', changed: day, direction: 'up', state: 'confirmed' }],
+			monthly: []
+		},
+		alerts: [{ kind: 'VCP', date: day, status: 'failed' }],
+		cycles: [{ pivot: 'low', as_of: day, samples: 4, interval: 13, elapsed: 5, remaining: 8 }],
+		folds: [
+			{
+				start: '2026-10-01',
+				end: day,
+				kind: 'VCP',
+				train_n: 5,
+				train_mean: 2,
+				n: 2,
+				mean: -1,
+				wins: 1
+			}
+		]
+	};
+	await page.route('**/api/chart-tools/*', (r) =>
+		r.fulfill({
+			headers,
+			json: { code: 'TEST', date: day, events: [], activity: [], pattern_lab: research }
+		})
+	);
+	await page.goto('/chart/TEST?pattern=vcp');
+	const panel = page.getByText('Riset pola lanjutan', { exact: true }).locator('..');
+	await panel.locator(':scope > summary').click();
+	await expect(panel.getByText('Volume relatif', { exact: true })).toBeVisible();
+	for (const label of [
+		'Market Regime Filter',
+		'Multi-Timeframe Analysis',
+		'Pattern Alert dan False Breakout',
+		'Time Cycle Analysis',
+		'Walk-Forward Validation'
+	])
+		await panel.getByText(label, { exact: true }).click();
+	await expect(panel).toContainText('Searah');
+	await expect(panel).toContainText('Breakout gagal');
+	await expect(panel).toContainText('Perkiraan 8,00 bar lagi');
+	await expect(panel).toContainText('Uji -1,00%');
+	await panel.getByLabel('Kondisi IHSG').selectOption('bearish');
+	await expect(panel).toContainText('Belum ada hasil untuk filter ini');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
