@@ -49,6 +49,12 @@
 		cost = $state(0.4);
 	let direction = $state('');
 	let sortRadar = $state('recent');
+	$effect(() => {
+		if (kind) {
+			statusFilter = '';
+			direction = '';
+		}
+	});
 	const rangePattern = $derived(
 		kind === 'Broadening formation' ||
 			kind === 'Rectangle' ||
@@ -109,9 +115,23 @@
 	}
 </script>
 
-<details open={!!kind}>
+<details data-tool="patterns" open={!!kind}>
 	<summary><ChartNoAxesCombined size={16} />Pola chart<ChevronDown size={14} /></summary>
 	<div class="body">
+		<label
+			>Pola di chart<select
+				class="ml-select"
+				bind:value={kind}
+				onchange={() => {
+					statusFilter = '';
+					direction = '';
+				}}
+				><option value="">Nonaktif</option><option>Rectangle</option
+				>{#each [...triangleKinds, 'Broadening formation', ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...formationKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
+						>{name}</option
+					>{/each}<option>Double bottom</option><option>Double top</option></select
+			></label
+		>
 		<PatternLabPanel
 			{result}
 			{kind}
@@ -130,20 +150,6 @@
 				direction = '';
 			}}
 		/>
-		<label
-			>Pola di chart<select
-				class="ml-select"
-				bind:value={kind}
-				onchange={() => {
-					statusFilter = '';
-					direction = '';
-				}}
-				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, 'Broadening formation', ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...formationKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
-						>{name}</option
-					>{/each}<option>Double bottom</option><option>Double top</option></select
-			></label
-		>
 		{#if kind}
 			{#if formationKinds.some((name) => name === kind)}
 				<p>

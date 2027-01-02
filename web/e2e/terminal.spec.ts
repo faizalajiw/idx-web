@@ -842,7 +842,7 @@ test('chart menunda pola Smart Money sampai Radar dipakai', async ({ page }) => 
 	});
 	await page.goto('/chart/TEST');
 	await expect(page.locator('.canvas canvas').first()).toBeVisible();
-	await page.getByRole('button', { name: 'Smart Money', exact: true }).click();
+	await page.getByRole('button', { name: /^Smart Money/ }).click();
 	await expect(page.getByText('Net asing 10 sesi')).toBeVisible();
 	expect(radarRequests).toBe(0);
 	await page.getByRole('button', { name: 'Predictive Market Radar' }).click();
@@ -911,7 +911,7 @@ test('Chart Insight membaca penutupan, menjelaskan konflik dan mengikuti horizon
 	await expect(insight).toContainText('Simulasi Cone · +10 sesi');
 	await expect(insight.locator('.bands')).toContainText('80,00');
 	await expect(insight.locator('.bands')).not.toContainText('72,50');
-	await page.getByRole('button', { name: 'Smart Money', exact: true }).click();
+	await page.getByRole('button', { name: /^Smart Money/ }).click();
 	await expect(insight).toHaveCount(0);
 });
 
@@ -2201,7 +2201,7 @@ test('Smart Stock Ranking dan kalibrasi historis', async ({ page }) => {
 				rows: ['momentum', 'flow', 'value', 'breakout', 'reversal', 'confluence'].map(
 					(category) => ({
 						category,
-						code: 'TEST',
+						code: category === 'momentum' ? 'BBCA' : 'TEST',
 						name: 'Emiten',
 						sector: 'Energi',
 						metric: 75,
@@ -2218,7 +2218,11 @@ test('Smart Stock Ranking dan kalibrasi historis', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Smart Stock Ranking', exact: true }).click();
 	const panel = page.getByRole('region', { name: 'Smart Stock Ranking' });
+	await expect(panel.locator('.issuer img')).toBeVisible();
 	await panel.getByLabel('Kategori').selectOption('confluence');
+	await expect(
+		panel.locator('.issuer').first().locator('img, [aria-hidden=true]').first()
+	).toBeVisible();
 	await expect(panel.getByRole('link', { name: /TEST/ })).toHaveAttribute(
 		'href',
 		'/chart/TEST?double=bottom'
@@ -2250,12 +2254,37 @@ test('Market Breadth memakai data screener dan menangani pembanding kosong', asy
 	await expect(panel).toContainText('33,33%');
 	await expect(panel).toContainText('Rp 600');
 	await expect(panel).toContainText('1 saham tanpa harga pembanding');
-	await panel.getByRole('button', { name: /Energy/ }).click();
+	await panel.getByRole('button', { name: /Energy/ }).dblclick();
+	await expect(panel.getByRole('heading', { name: 'Market Breadth · Energy' })).toBeVisible();
 	await expect(panel).toContainText('50,00%');
 	await expect(panel).toContainText('Rasio naik / turun–');
 	await expect(panel).toContainText('Rp 300');
+	await panel.getByRole('button', { name: 'Tampilkan semua sektor' }).click();
+	await expect(panel).toContainText('33,33%');
 	await panel.getByLabel('Sektor breadth').selectOption({ label: 'Bank' });
 	await expect(panel).toContainText('0,00%');
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('pintasan toolbar membuka pola, modul dan indikator', async ({ page }) => {
+	await page.goto('/chart/TEST');
+	const picker = page.getByLabel('Pilih pola langsung');
+	await expect(picker.locator('option')).toHaveCount(44);
+	await picker.selectOption('Darvas Box');
+	await expect(page.getByLabel('Pola di chart')).toHaveValue('Darvas Box');
+	const shortcut = page.getByLabel('Pintasan alat chart');
+	await shortcut.selectOption({ label: 'Smart Money' });
+	await expect(page.getByRole('button', { name: /^Smart Money/ })).toHaveAttribute(
+		'aria-expanded',
+		'true'
+	);
+	await page.getByRole('button', { name: 'Tutup alat', exact: true }).click();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await shortcut.selectOption('indicators');
+	await expect(page.getByRole('switch', { name: 'RSI 14' })).toBeInViewport();
+	await shortcut.selectOption('patterns');
+	await expect(page.getByLabel('Pola di chart')).toBeInViewport();
+	await picker.selectOption('');
+	await expect(picker).toHaveValue('');
 });

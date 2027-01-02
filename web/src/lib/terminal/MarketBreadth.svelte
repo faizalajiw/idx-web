@@ -86,8 +86,11 @@
 <section aria-label="Market Breadth Dashboard">
 	<header>
 		<div>
-			<h2>Market Breadth</h2>
-			<small>Penutupan {fmtDateStr(day)} · {stocks.length} saham aktif di Screener</small>
+			<h2 aria-live="polite">Market Breadth · {selected.name}</h2>
+			<small
+				>Penutupan {fmtDateStr(day)} · {count.total} saham dengan data harga dari {stocks.length} saham
+				aktif</small
+			>
 		</div>
 		<select
 			class="ml-select"
@@ -101,9 +104,13 @@
 	</header>
 	{#if count.total}
 		<div class="metrics">
-			<div><small>Saham naik</small><strong>{pct(count)}</strong></div>
 			<div>
-				<small>Naik dikurangi turun</small><strong
+				<small>Saham naik</small><strong>{pct(count)}</strong><small
+					>{count.up} dari {count.total} saham</small
+				>
+			</div>
+			<div>
+				<small>Selisih naik dan turun</small><strong
 					>{count.up > count.down ? '+' : ''}{count.up - count.down}</strong
 				>
 			</div>
@@ -113,7 +120,7 @@
 				>
 			</div>
 			<div>
-				<small>Tertinggi / terendah 20 bar</small><strong
+				<small>Saham di batas atas / bawah 20 bar</small><strong
 					>{selected.ranges ? selected.highs + ' / ' + selected.lows : '–'}</strong
 				>
 			</div>
@@ -143,23 +150,29 @@
 			</div>
 		</div>
 		<p>
-			Harga tertinggi dan terendah dihitung dari penutupan yang menyentuh batas rentang 20 bar,
-			termasuk sesi ini. {selected.ranges} saham memiliki rentang yang bisa dibandingkan.{#if selected.unpriced}
+			Rasio membandingkan jumlah saham naik dengan jumlah saham turun. Batas atas dan bawah memakai
+			harga tertinggi dan terendah 20 bar, termasuk sesi ini. {selected.ranges} saham memiliki rentang
+			yang bisa dibandingkan.{#if selected.unpriced}
 				{selected.unpriced} saham tanpa harga pembanding dikecualikan.{/if}{#if selected.valued < count.total}
 				Nilai transaksi tersedia untuk {selected.valued} saham.{/if}
 		</p>
 	{:else}<p>Belum ada harga pembanding untuk {selected.name}.</p>{/if}
 	{#if board.rows.length}
-		<h3>Sebaran sektor</h3>
+		<div class="sectors">
+			<h3>Sebaran seluruh sektor</h3>
+			<button class="ml-btn" disabled={selected === board.market} onclick={() => (sector = '')}
+				>Tampilkan semua sektor</button
+			>
+		</div>
+		<p>
+			Pilih sektor untuk melihat ringkasannya di atas. Angka tiap baris menunjukkan jumlah saham
+			naik, tetap, dan turun.
+		</p>
 		<div class="row headings">
 			<span>Sektor</span><span>Naik / tetap / turun</span><span>% naik</span>
 		</div>
 		{#each board.rows as row (row.name)}
-			<button
-				class="row"
-				aria-pressed={row === selected}
-				onclick={() => (sector = selected === row ? '' : row.name)}
-			>
+			<button class="row" aria-pressed={row === selected} onclick={() => (sector = row.name)}>
 				<b>{row.name}</b>
 				<span class="split"
 					>{@render distribution(row.count)}<span
@@ -181,6 +194,7 @@
 		font-variant-numeric: tabular-nums;
 		--decline: var(--red, #ff657b);
 	}
+	.sectors,
 	header,
 	.legend {
 		display: flex;

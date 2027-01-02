@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import { createQuery } from '#lib/query.svelte.ts';
 	import { fmtNum, fmtCompact, fmtDateStr } from '#lib/format.ts';
 	import { chartUrl } from './research.svelte.ts';
@@ -189,7 +190,11 @@
 		{#each rows as row, i (row.code)}
 			<a class="stock" href={link(row)}>
 				<small>{i + 1}</small>
-				<span><b>{row.code}</b><small>{row.name}</small></span>
+				<span class="issuer"
+					><TickerLogo code={row.code} size={28} loading="lazy" /><span
+						><b>{row.code}</b><small>{row.name}</small></span
+					></span
+				>
 				<span class="sector">{row.sector}</span>
 				<span class="metric"
 					><b>{metric(row)}</b>
@@ -245,6 +250,16 @@
 	h3 {
 		font-size: 15px;
 		margin: 0 0 8px;
+	}
+	.issuer {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		min-width: 0;
+	}
+	.issuer > span {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.stock {
 		display: grid;

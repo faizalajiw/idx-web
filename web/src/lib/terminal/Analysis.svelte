@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { ChartNoAxesCombined, Layers, Scale, X } from '@lucide/svelte';
 	import type { ResearchStock, IndicatorBar } from '#lib/types.ts';
 	import type { Options, Overlay, Layers as ChartLayers } from './chart.ts';
@@ -35,6 +36,24 @@
 		failed: boolean;
 	} = $props();
 	const lab = research();
+	let root: HTMLDivElement;
+	let tools: ReturnType<typeof ResearchTools>;
+	export async function navigate(tool: string) {
+		const patterns = root.querySelector<HTMLDetailsElement>('details[data-tool="patterns"]');
+		if (patterns) patterns.open = tool === 'patterns';
+		if (tool === 'insight' || /^\d+$/.test(tool)) tools.reveal(tool);
+		await tick();
+		const target = root.querySelector<HTMLElement>('[data-tool="' + tool + '"]');
+		if (target && root.parentElement) {
+			const container = root.parentElement;
+			const header = root.querySelector('header');
+			container.scrollTop +=
+				target.getBoundingClientRect().top -
+				container.getBoundingClientRect().top -
+				(header?.offsetHeight ?? 0);
+			target.querySelector<HTMLElement>('select,button')?.focus({ preventScroll: true });
+		}
+	}
 	const toggles: Record<Overlay, string> = {
 		fib: 'Fibonacci otomatis',
 		ma: 'MA 20 / 50',
@@ -48,7 +67,7 @@
 {#snippet item(label: string, value: string | null, good = false)}
 	<div class="stat"><span>{label}</span><b class:mint={good}>{value ?? '—'}</b></div>
 {/snippet}
-<div class="analysis">
+<div class="analysis" bind:this={root}>
 	<header class="ml-line">
 		<ChartNoAxesCombined size={17} class="mint" />Market Labs Tools<button
 			class="ml-icon ml-auto"
@@ -58,6 +77,7 @@
 	</header>
 	<DoublePatterns stock={s} {result} {failed} bind:kind={patternKind} />
 	<ResearchTools
+		bind:this={tools}
 		stock={s}
 		{bar}
 		bind:insightOpen
@@ -67,7 +87,7 @@
 		{result}
 		{failed}
 	/>
-	<section>
+	<section data-tool="indicators">
 		<h3 class="ml-line"><Layers size={15} />Indikator</h3>
 		{#each keys as key (key)}
 			<button
@@ -83,7 +103,7 @@
 			</details>{/if}
 	</section>
 	{#if s}
-		<section>
+		<section data-tool="valuation">
 			<h3 class="ml-line"><Scale size={15} />Valuasi industri</h3>
 			<p>
 				{s.industry || 'Industri belum tersedia'} · {fmtDateStr(s.report_date) ??
@@ -150,6 +170,10 @@
 		border-bottom: 1px solid var(--border);
 	}
 	header {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--bg-card);
 		font-weight: 650;
 		font-size: 14px;
 	}

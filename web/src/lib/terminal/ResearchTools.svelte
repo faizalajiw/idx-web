@@ -1,3 +1,14 @@
+<script module lang="ts">
+	export const toolNames = [
+		'ML Detector',
+		'Smart Money',
+		'Transaction Intelligence',
+		'Predictive Market Radar',
+		'ML Confluence',
+		'Predictive Intelligence'
+	] as const;
+</script>
+
 <script lang="ts">
 	import { formationKinds } from '#lib/types.ts';
 	import {
@@ -38,12 +49,12 @@
 	} = $props();
 	const lab = research();
 	const modules = [
-		{ label: 'ML Detector', icon: ScanLine, layer: 'detector' },
-		{ label: 'Smart Money', icon: Activity, layer: 'flow' },
-		{ label: 'Transaction Intelligence', icon: ChartNoAxesCombined, layer: 'transactions' },
-		{ label: 'Predictive Market Radar', icon: Radar, layer: 'radar' },
-		{ label: 'ML Confluence', icon: ListChecks, layer: 'confluence' },
-		{ label: 'Predictive Intelligence', icon: ChartSpline, layer: 'cone' }
+		{ label: toolNames[0], icon: ScanLine, layer: 'detector' },
+		{ label: toolNames[1], icon: Activity, layer: 'flow' },
+		{ label: toolNames[2], icon: ChartNoAxesCombined, layer: 'transactions' },
+		{ label: toolNames[3], icon: Radar, layer: 'radar' },
+		{ label: toolNames[4], icon: ListChecks, layer: 'confluence' },
+		{ label: toolNames[5], icon: ChartSpline, layer: 'cone' }
 	] as const;
 	const guideTopics = {
 		detector: 'detector',
@@ -113,6 +124,15 @@
 	});
 	const compact = (v: number | null | undefined) =>
 		v == null ? '—' : fmtCompact(v).replace('.', ',');
+	export function reveal(tool: string) {
+		if (tool === 'insight') {
+			active = -1;
+			insightOpen = true;
+		} else {
+			const index = Number(tool);
+			if (modules[index] && active !== index) choose(index);
+		}
+	}
 	function choose(i: number) {
 		insightOpen = false;
 		active = active === i ? -1 : i;
@@ -125,6 +145,7 @@
 	<div class="row"><span>{label}</span><b>{value}</b></div>
 {/snippet}
 <button
+	data-tool="insight"
 	class="module"
 	aria-expanded={insightOpen}
 	onclick={() => {
@@ -150,7 +171,7 @@
 {/if}
 {#each modules as module, i (module.layer)}
 	{@const Icon = module.icon}
-	<button class="module" aria-expanded={active === i} onclick={() => choose(i)}>
+	<button data-tool={i} class="module" aria-expanded={active === i} onclick={() => choose(i)}>
 		<Icon size={16} />{module.label}
 		{#if layers[module.layer]}<span class="on" aria-label="Aktif di chart"></span>{/if}
 		<ChevronDown size={14} />

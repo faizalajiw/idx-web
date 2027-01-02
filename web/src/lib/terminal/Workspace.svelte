@@ -14,7 +14,7 @@
 		triangleKinds
 	} from './patternOptions.ts';
 	import { page } from '$app/state';
-	import { untrack, onMount } from 'svelte';
+	import { untrack, onMount, tick } from 'svelte';
 	import type { LogicalRange } from 'lightweight-charts';
 	import {
 		ChartCandlestick,
@@ -40,6 +40,7 @@
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import Bookmark from './Bookmark.svelte';
 	import StockNote from './StockNote.svelte';
+	import { toolNames } from './ResearchTools.svelte';
 	import Analysis from './Analysis.svelte';
 	import {
 		research,
@@ -125,25 +126,33 @@
 	const defaultHorizon = coneHorizons[0];
 	const savedHorizon = read('horizon', defaultHorizon);
 	let horizon = $state(coneHorizons.includes(savedHorizon) ? savedHorizon : defaultHorizon);
+	const chartKinds = [
+		'Rectangle',
+		...triangleKinds,
+		'Broadening formation',
+		...channelKinds,
+		...wedgeKinds,
+		...flagKinds,
+		...pennantKinds,
+		...roundingKinds,
+		...formationKinds,
+		...tripleKinds,
+		...cupKinds,
+		...shoulderKinds,
+		'Double bottom',
+		'Double top'
+	] as const;
+	let analysis: ReturnType<typeof Analysis> | undefined = $state();
+	async function openTool(tool: string) {
+		more = false;
+		panel = true;
+		await tick();
+		analysis?.navigate(tool);
+	}
 	let patternKind = $state<ChartPattern['kind'] | ''>('');
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
-		const shape = (
-			[
-				'Rectangle',
-				...triangleKinds,
-				'Broadening formation',
-				...channelKinds,
-				...wedgeKinds,
-				...flagKinds,
-				...pennantKinds,
-				...roundingKinds,
-				...formationKinds,
-				...tripleKinds,
-				...cupKinds,
-				...shoulderKinds
-			] as const
-		).find((k) => patternSlug(k) === page.url.searchParams.get('pattern'));
+		const shape = chartKinds.find((k) => patternSlug(k) === page.url.searchParams.get('pattern'));
 		if (!compact && shape) {
 			patternKind = shape;
 			panel = true;
@@ -329,6 +338,41 @@
 							: 'Harga dan sesi riset belum cocok. Indikator riset disembunyikan.'}
 			</div>{/if}
 		<div class="toolbar ml-line">
+			<select
+				class="ml-select pattern-pick"
+				aria-label="Pilih pola langsung"
+				title={patternKind || 'Pola chart'}
+				value={patternKind}
+				onchange={(event) => {
+					const value = event.currentTarget.value;
+					const next = chartKinds.find((k) => k === value);
+					patternKind = next ?? '';
+					if (next && window.innerWidth >= 900) void openTool('patterns');
+				}}
+			>
+				<option value="">{patternKind ? 'Nonaktifkan pola' : 'Pola chart'}</option>
+				{#each chartKinds as name}<option>{name}</option>{/each}
+			</select>
+			<select
+				class="ml-select shortcut"
+				aria-label="Pintasan alat chart"
+				onchange={(event) => {
+					const input = event.currentTarget;
+					void openTool(input.value);
+					input.value = '';
+				}}
+			>
+				<option value="" disabled selected>Pintasan</option>
+				<optgroup label="Analisis">
+					<option value="patterns">Pola chart dan radar</option>
+					<option value="insight">Chart Insight</option>
+					<option value="indicators">Indikator</option>
+					<option value="valuation">Valuasi dan teknikal</option>
+				</optgroup>
+				<optgroup label="Market Labs">
+					{#each toolNames as name, index}<option value={String(index)}>{name}</option>{/each}
+				</optgroup>
+			</select>
 			<button
 				class="ml-btn"
 				aria-pressed={panel}
@@ -461,6 +505,7 @@
 		<div class="plot">
 			{#if panel}<aside class:insight={insightOpen}>
 					<Analysis
+						bind:this={analysis}
 						bind:patternKind
 						{stock}
 						bar={latest}
@@ -612,7 +657,15 @@
 	.stamp {
 		margin-left: auto;
 	}
+	.pattern-pick {
+		max-width: 145px;
+		color: var(--mint);
+	}
+	.shortcut {
+		width: 104px;
+	}
 	.toolbar {
+		flex-wrap: wrap;
 		gap: 6px;
 		padding: 7px 12px;
 	}
