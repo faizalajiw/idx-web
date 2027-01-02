@@ -53,8 +53,14 @@
 			return labels.length ? [{ stock, labels }] : [];
 		})
 	);
-	let patternFilter = $state<'all' | 'detected' | 'confirmed'>('all');
+	let patternFilter = $state<'all' | 'detected' | 'confirmed' | 'failed'>('all');
 	let patternLimit = $state(10);
+	const statusRank = { confirmed: 2, failed: 1, detected: 0 } as const;
+	const statusLabel = {
+		confirmed: 'Breakout baru',
+		failed: 'Breakout gagal',
+		detected: 'Kandidat baru'
+	} as const;
 	const patterns = $derived.by(() => {
 		const day = lab.query.data?.price_date;
 		if (!day || !lab.ready) return [];
@@ -62,7 +68,7 @@
 			.flatMap((stock) => sessionPatternAlerts(stock, day))
 			.sort(
 				(a, b) =>
-					Number(b.status === 'confirmed') - Number(a.status === 'confirmed') ||
+					statusRank[b.status] - statusRank[a.status] ||
 					(b.score ?? -1) - (a.score ?? -1) ||
 					a.code.localeCompare(b.code) ||
 					a.kind.localeCompare(b.kind)
@@ -175,6 +181,7 @@
 					<option value="all">Semua pola</option>
 					<option value="detected">Kandidat baru</option>
 					<option value="confirmed">Breakout baru</option>
+					<option value="failed">Breakout gagal</option>
 				</select>
 			</div>
 			{#each visiblePatterns.slice(0, patternLimit) as row (row.code + '|' + row.kind)}
@@ -184,7 +191,7 @@
 						href={chartUrl(row.code) + '?pattern=' + patternSlug(row.kind)}
 						aria-label={row.code + ' ' + row.kind}>{row.code}</a
 					>
-					<span>{row.kind} · {row.status === 'confirmed' ? 'Breakout baru' : 'Kandidat baru'}</span>
+					<span>{row.kind} · {statusLabel[row.status]}</span>
 					{#if row.score != null}<b class="ml-num" title="Skor confluence">{row.score}/100</b>{/if}
 				</div>
 			{:else}<p class="text-muted mt-2">

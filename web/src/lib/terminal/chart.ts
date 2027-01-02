@@ -13,6 +13,7 @@ import {
 } from 'lightweight-charts';
 import type {
 	ChartPattern,
+	FalseBreakout,
 	IndicatorBar,
 	ResearchStock,
 	Detection,
@@ -32,6 +33,7 @@ export type Layers = Record<
 >;
 interface Studies {
 	chartPattern?: ChartPattern;
+	falseBreakout?: FalseBreakout;
 	events: Detection[];
 	activity: ChartActivity[];
 	flow: boolean;
@@ -50,7 +52,16 @@ export function plot(
 	stock: ResearchStock | undefined,
 	opt: Options,
 	marks: number[],
-	{ chartPattern, events, activity, flow, transactions, projection, scenario }: Studies,
+	{
+		chartPattern,
+		falseBreakout,
+		events,
+		activity,
+		flow,
+		transactions,
+		projection,
+		scenario
+	}: Studies,
 	hover: (bar?: IndicatorBar) => void,
 	draw: (price: number) => void
 ) {
@@ -172,6 +183,20 @@ export function plot(
 			shape: up ? 'arrowUp' : 'arrowDown',
 			color: up ? mint : red,
 			text: node.clientWidth < 520 ? undefined : up ? 'Tembus atas' : 'Tembus bawah'
+		});
+	}
+	if (
+		falseBreakout &&
+		(falseBreakout.status === 'failed' || falseBreakout.status === 'late_failed') &&
+		dated.has(falseBreakout.date) &&
+		falseBreakout.date !== chartPattern?.confirmed
+	) {
+		markers.set(falseBreakout.date, {
+			time: falseBreakout.date,
+			position: falseBreakout.side === 'up' ? 'aboveBar' : 'belowBar',
+			shape: 'circle',
+			color: red,
+			text: node.clientWidth < 520 ? undefined : 'Gagal'
 		});
 	}
 	const history = activity.filter((a) => dated.has(a.date));

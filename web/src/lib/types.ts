@@ -1604,6 +1604,25 @@ export interface BreakoutConfirmation {
 	passed: number;
 	available: number;
 }
+export type FalseBreakoutReason =
+	| 'close_inside'
+	| 'weak_volume'
+	| 'weak_momentum'
+	| 'weak_sector'
+	| 'near_level'
+	| 'wick_rejection';
+export interface FalseBreakout {
+	status: 'failed' | 'late_failed' | 'risk';
+	date: string;
+	confirmed: string;
+	side: 'up' | 'down';
+	sessions_after: number;
+	level: number;
+	close_price: number;
+	distance_pct: number;
+	reclaimed: boolean;
+	reasons: FalseBreakoutReason[];
+}
 
 export type ChartPattern =
 	| PennantPattern
@@ -1690,6 +1709,7 @@ export type ResearchStock = Pick<
 	tags?: string[];
 	confluence_scores?: Record<string, number>;
 	breakout_confirmation?: Record<string, BreakoutConfirmation>;
+	false_breakout?: Record<string, FalseBreakout>;
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];

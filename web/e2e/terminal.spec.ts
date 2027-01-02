@@ -1148,6 +1148,9 @@ test('Alert Watchlist menampilkan sinyal EOD dan menyimpan batas harga', async (
 	await patterns.getByLabel('Jenis alert pola').selectOption('detected');
 	await expect(patterns.getByRole('link')).toHaveCount(1);
 	await expect(patterns).toContainText('Double bottom');
+	await patterns.getByLabel('Jenis alert pola').selectOption('failed');
+	await expect(patterns.getByRole('link')).toHaveCount(0);
+	await expect(patterns).toContainText('Tidak ada pola untuk filter ini.');
 	expect(historyRequests).toBe(0);
 	await panel.getByRole('button', { name: 'Riwayat hasil alert' }).click();
 	const history = panel.getByRole('region', { name: 'Riwayat hasil alert' });
@@ -1732,9 +1735,10 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 						doubles: [event],
 						wedges: [
 							{ ...event, kind: 'Falling wedge', state: 'detected', changed: day },
-							{ ...event, kind: 'Falling wedge', state: 'failed', changed: day }
+							{ ...event, kind: 'Falling wedge', state: 'failed', changed: day },
+							{ ...event, kind: 'Rising wedge', state: 'confirmed', changed: day }
 						],
-						confluence_scores: { 'Double bottom': 30, 'Falling wedge': 80 },
+						confluence_scores: { 'Double bottom': 30, 'Falling wedge': 80, 'Rising wedge': 99 },
 						breakout_confirmation: {
 							'Double bottom': {
 								date: day,
@@ -1744,6 +1748,20 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 								sector_edge_pp: 0.7,
 								passed: 3,
 								available: 3
+							}
+						},
+						false_breakout: {
+							'Rising wedge': {
+								status: 'late_failed',
+								date: day,
+								confirmed: day,
+								side: 'up',
+								sessions_after: 5,
+								level: 80,
+								close_price: 77,
+								distance_pct: -3.75,
+								reclaimed: false,
+								reasons: ['close_inside', 'weak_volume']
 							}
 						}
 					},
@@ -1791,6 +1809,16 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 
 	await picker.selectOption('');
 	await expect(confirmation).toHaveCount(0);
+	await expect(page.locator('.false-breakout')).toHaveCount(0);
+	await picker.selectOption('Rising wedge');
+	const fb = page.locator('.false-breakout');
+	await expect(fb.locator('summary')).toContainText('Breakout gagal lanjutan · Kembali ke dalam (H+5)');
+	extraRequests.length = 0;
+	await fb.locator('summary').click();
+	await expect(fb.getByText('Penutupan kembali ke dalam batas pola')).toBeVisible();
+	await expect(fb.getByText('Volume breakout di bawah rata-rata 20 sesi')).toBeVisible();
+	expect(extraRequests).toEqual([]);
+	await picker.selectOption('');
 	await page.reload();
 	await expect(picker).toHaveValue('');
 	await picker.selectOption('auto');

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formationKinds } from '#lib/types.ts';
+	import { formationKinds, type FalseBreakoutReason } from '#lib/types.ts';
 	import {
 		prioritizePatterns,
 		activeLabels,
@@ -195,6 +195,15 @@
 				: patternsFor(stock, patternKind)[0]
 	);
 	const breakoutCheck = $derived(chartPattern && stock?.breakout_confirmation?.[chartPattern.kind]);
+	const falseBreakout = $derived(chartPattern && stock?.false_breakout?.[chartPattern.kind]);
+	const falseReasons: Record<FalseBreakoutReason, string> = {
+		close_inside: 'Penutupan kembali ke dalam batas pola',
+		weak_volume: 'Volume breakout di bawah rata-rata 20 sesi',
+		weak_momentum: 'Momentum 5 sesi tidak searah breakout',
+		weak_sector: 'Kekuatan sektor 5 sesi tidak searah breakout',
+		near_level: 'Penutupan masih dalam 1% dari batas pola',
+		wick_rejection: 'Ekor candle sempat menembus kembali batas pola'
+	};
 	const options = $derived<Options>(
 		mode === 'custom'
 			? manualOptions
@@ -334,6 +343,7 @@
 			[...marks],
 			{
 				chartPattern,
+				falseBreakout: !drawing && !historical ? falseBreakout : undefined,
 				events: layers.detector
 					? mode === 'smart'
 						? (result?.events.slice(-8) ?? [])
@@ -701,6 +711,29 @@
 						</ul>
 					</details>
 				{/if}
+				{#if falseBreakout && !drawing && !historical && !compact}
+					<details class="false-breakout" data-status={falseBreakout.status}>
+						<summary>
+							{#if falseBreakout.status === 'failed'}
+								Breakout gagal · Kembali ke dalam (H+{falseBreakout.sessions_after})
+							{:else if falseBreakout.status === 'late_failed'}
+								Breakout gagal lanjutan · Kembali ke dalam (H+{falseBreakout.sessions_after})
+							{:else}
+								Risiko false breakout · {falseBreakout.reasons.length} sinyal lemah
+							{/if}
+						</summary>
+						<p>
+							Sesi {fmtDateStr(falseBreakout.date)} · Level {fmtNum(falseBreakout.level, 2)} · Penutupan
+							{fmtNum(falseBreakout.close_price, 2)} ({fmtNum(falseBreakout.distance_pct, 2)}% dari
+							batas){#if falseBreakout.reclaimed}. Penutupan terbaru kembali di luar batas.{/if}
+						</p>
+						<ul>
+							{#each falseBreakout.reasons as reason (reason)}
+								<li>{falseReasons[reason]}</li>
+							{/each}
+						</ul>
+					</details>
+				{/if}
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
 					{#if patternKind === 'auto' && !drawing && chartPattern && chartPattern.state in activeLabels}
@@ -877,6 +910,33 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 12px;
+	}
+	.false-breakout {
+		padding: 0 12px 6px;
+		font-size: 0.75rem;
+	}
+	.false-breakout summary {
+		cursor: pointer;
+		color: var(--down);
+		font-weight: 500;
+	}
+	.false-breakout p,
+	.false-breakout ul {
+		margin: 6px 0;
+		color: var(--muted);
+	}
+	.false-breakout ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+	}
+	@media (max-width: 640px) {
+		.breakout-check summary,
+		.false-breakout summary {
+			min-height: 44px;
+			display: flex;
+			align-items: center;
+		}
 	}
 	.graph {
 		flex: 1;

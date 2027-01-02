@@ -52,9 +52,17 @@ function patternGroups(stock: ResearchStock) {
 }
 
 export function sessionPatternAlerts(stock: ResearchStock, day: string) {
-	const matches = new Map<ChartPattern['kind'], 'detected' | 'confirmed'>();
+	const matches = new Map<ChartPattern['kind'], 'detected' | 'confirmed' | 'failed'>();
 	for (const group of patternGroups(stock)) {
 		for (const pattern of group ?? []) {
+			const fb = stock.false_breakout?.[pattern.kind];
+			if (
+				(fb && (fb.status === 'failed' || fb.status === 'late_failed') && fb.date === day) ||
+				(pattern.state === 'failed' && pattern.changed === day)
+			) {
+				matches.set(pattern.kind, 'failed');
+				continue;
+			}
 			if (
 				pattern.state !== 'detected' &&
 				pattern.state !== 'confirmed' &&
@@ -89,6 +97,7 @@ export function prioritizePatterns(
 		for (const pattern of group ?? []) {
 			if (
 				!(pattern.state in activeLabels) ||
+				stock.false_breakout?.[pattern.kind]?.status === 'late_failed' ||
 				!pattern.points.length ||
 				!pattern.points.every(([date, price]) => positions.has(date) && Number.isFinite(price)) ||
 				('start' in pattern && !positions.has(pattern.start))
