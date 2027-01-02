@@ -4,6 +4,7 @@
 		patternSlug,
 		flagKinds,
 		pennantKinds,
+		channelKinds,
 		wedgeKinds,
 		roundingKinds,
 		tripleKinds,
@@ -44,7 +45,10 @@
 		cost = $state(0.4);
 	let direction = $state('');
 	const rangePattern = $derived(
-		kind === 'Rectangle' || kind.endsWith('triangle') || kind.endsWith('wedge')
+		kind === 'Rectangle' ||
+			kind.endsWith('triangle') ||
+			kind.endsWith('wedge') ||
+			kind.endsWith('channel')
 	);
 	function latest(s?: ResearchStock): ChartPattern | undefined {
 		return patternsFor(s, kind)[0];
@@ -107,7 +111,7 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
+				>{#each [...triangleKinds, ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
@@ -134,9 +138,9 @@
 				</p>
 			{:else if kind.startsWith('Rounding ')}
 				<p>
-					Lengkungan harga penutupan selama 20–60 sesi dengan kedalaman minimal 8%.
-					Konfirmasi saat harga ditutup {kind === 'Rounding bottom' ? 'di atas' : 'di bawah'} level awal
-					dalam 10 sesi setelah deteksi.
+					Lengkungan harga penutupan selama 20–60 sesi dengan kedalaman minimal 8%. Konfirmasi saat
+					harga ditutup {kind === 'Rounding bottom' ? 'di atas' : 'di bawah'} level awal dalam 10 sesi
+					setelah deteksi.
 				</p>
 			{:else if kind.startsWith('Triple ')}
 				<p>
@@ -155,6 +159,11 @@
 				<p>
 					Konfirmasi saat harga ditutup {kind === 'Head and shoulders' ? 'di bawah' : 'di atas'} neckline
 					sejak deteksi hingga 10 bar berikutnya.
+				</p>
+			{:else if kind.endsWith('channel')}
+				<p>
+					Support dan resistance sejajar {kind === 'Ascending channel' ? 'menanjak' : 'menurun'}.
+					Konfirmasi saat harga ditutup di luar kanal dalam 10 sesi setelah deteksi.
 				</p>
 			{:else if kind.endsWith('wedge')}
 				<p>

@@ -4,6 +4,7 @@
 		patternSlug,
 		flagKinds,
 		pennantKinds,
+		channelKinds,
 		wedgeKinds,
 		roundingKinds,
 		tripleKinds,
@@ -130,6 +131,7 @@
 			[
 				'Rectangle',
 				...triangleKinds,
+				...channelKinds,
 				...wedgeKinds,
 				...flagKinds,
 				...pennantKinds,

@@ -84,6 +84,8 @@
 				'Bearish pennant',
 				'Head and shoulders',
 				'Inverse head and shoulders',
+				'Ascending channel',
+				'Descending channel',
 				'Rising wedge',
 				'Falling wedge',
 				'Breakout konsolidasi',

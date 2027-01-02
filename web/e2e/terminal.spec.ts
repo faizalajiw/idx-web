@@ -1677,7 +1677,9 @@ for (const [kind, slug, collection] of [
 	['Descending triangle', 'descending-triangle', 'triangles'],
 	['Symmetrical triangle', 'symmetrical-triangle', 'triangles'],
 	['Rising wedge', 'rising-wedge', 'wedges'],
-	['Falling wedge', 'falling-wedge', 'wedges']
+	['Falling wedge', 'falling-wedge', 'wedges'],
+	['Ascending channel', 'ascending-channel', 'channels'],
+	['Descending channel', 'descending-channel', 'channels']
 ] as const) {
 	test(`${kind} menampilkan batas, filter dua arah dan hasil historis`, async ({ page }) => {
 		const errors: string[] = [];
@@ -1687,9 +1689,27 @@ for (const [kind, slug, collection] of [
 			...(kind === 'Rectangle'
 				? {}
 				: {
-						start_high: kind === 'Rising wedge' ? 76 : kind === 'Ascending triangle' ? 77 : 80,
+						start_high:
+							collection === 'channels'
+								? kind === 'Ascending channel'
+									? 74
+									: 80
+								: kind === 'Rising wedge'
+									? 76
+									: kind === 'Ascending triangle'
+										? 77
+										: 80,
 						breakout_volume: 1.25,
-						start_low: kind === 'Falling wedge' ? 74 : kind === 'Descending triangle' ? 73 : 70,
+						start_low:
+							collection === 'channels'
+								? kind === 'Ascending channel'
+									? 70
+									: 76
+								: kind === 'Falling wedge'
+									? 74
+									: kind === 'Descending triangle'
+										? 73
+										: 70,
 						end: '2026-12-15'
 					}),
 			low: 73,
@@ -1734,7 +1754,8 @@ for (const [kind, slug, collection] of [
 		await expect(box.getByLabel('Pola di chart')).toHaveValue(kind);
 		await expect(page.locator('.graph .note')).toContainText('Support 73 · Resistance 77');
 		await expect(box).toContainText('4 sentuhan');
-		if (collection === 'wedges') await expect(box).toContainText('1,25×');
+		if (collection === 'wedges' || collection === 'channels')
+			await expect(box).toContainText('1,25×');
 		await expect(box).toContainText('2 saham');
 		await box.getByLabel('Arah tembus').selectOption('down');
 		await expect(box).toContainText('1 saham');

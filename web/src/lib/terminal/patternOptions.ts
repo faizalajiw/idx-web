@@ -1,5 +1,6 @@
 import type { ChartPattern, ChartResearch, ResearchStock } from '#lib/types.ts';
 
+export const channelKinds = ['Ascending channel', 'Descending channel'] as const;
 export const wedgeKinds = ['Rising wedge', 'Falling wedge'] as const;
 export const pennantKinds = ['Bullish pennant', 'Bearish pennant'] as const;
 export const roundingKinds = ['Rounding bottom', 'Rounding top'] as const;
@@ -29,6 +30,7 @@ export function patternsFor(
 		handle: data.cups,
 		pennant: data.pennants,
 		wedge: data.wedges,
+		channel: data.channels,
 		flag: data.flags,
 		shoulders: data.shoulders,
 		Rectangle: data.rectangles,
