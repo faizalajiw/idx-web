@@ -265,7 +265,7 @@ export function plot(
 							const y1 = main.priceToCoordinate(base[1]),
 								y2 = main.priceToCoordinate(tip[1]);
 							if (x1 !== null && x2 !== null && y1 !== null && y2 !== null) {
-								ctx.strokeStyle = ctx.fillStyle = box.kind === 'Bull flag' ? mint : red;
+								ctx.strokeStyle = ctx.fillStyle = box.pole_pct > 0 ? mint : red;
 								ctx.lineWidth = 2;
 								ctx.beginPath();
 								ctx.moveTo(x1, y1);

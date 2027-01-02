@@ -1537,8 +1537,17 @@ export interface FlagPattern extends Omit<TrianglePattern, 'kind'> {
 	pole_pct: number;
 	breakout_volume?: number;
 }
+export interface PennantPattern extends Omit<FlagPattern, 'kind'> {
+	kind: 'Bullish pennant' | 'Bearish pennant';
+}
 export type ChartPattern =
-	WedgePattern | FlagPattern | ShoulderPattern | DoublePattern | RectanglePattern | TrianglePattern;
+	| PennantPattern
+	| WedgePattern
+	| FlagPattern
+	| ShoulderPattern
+	| DoublePattern
+	| RectanglePattern
+	| TrianglePattern;
 export interface ChartResearch {
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
@@ -1546,6 +1555,7 @@ export interface ChartResearch {
 	wedges?: WedgePattern[];
 	shoulders?: ShoulderPattern[];
 	flags?: FlagPattern[];
+	pennants?: PennantPattern[];
 	code: string;
 	date: string;
 	events: Detection[];
@@ -1570,6 +1580,7 @@ export type ResearchStock = Pick<
 	wedges?: WedgePattern[];
 	shoulders?: ShoulderPattern[];
 	flags?: FlagPattern[];
+	pennants?: PennantPattern[];
 	checks?: Record<string, boolean | null>;
 	flow?: string | null;
 	net?: number | null;

@@ -3,6 +3,7 @@
 		patternsFor,
 		patternSlug,
 		flagKinds,
+		pennantKinds,
 		wedgeKinds,
 		shoulderKinds,
 		triangleKinds
@@ -103,13 +104,24 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...shoulderKinds] as name}<option
+				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
 		>
 		{#if kind}
-			{#if kind.endsWith('flag')}
+			{#if kind.endsWith('pennant')}
+				<p>
+					Tiang {kind === 'Bullish pennant' ? 'naik' : 'turun'} minimal 8% dalam 5 sesi. Selama 5 sesi
+					berikutnya, resistance turun, support naik dan volume rata-rata berkurang.
+				</p>
+				<p>
+					Konfirmasi saat harga ditutup {kind === 'Bullish pennant'
+						? 'di atas resistance'
+						: 'di bawah support'} dengan volume di atas rata-rata konsolidasi sebelum garis bertemu, maksimal
+					5 sesi sejak deteksi.
+				</p>
+			{:else if kind.endsWith('flag')}
 				<p>
 					Tiang {kind === 'Bull flag' ? 'naik' : 'turun'} minimal 8% dalam 5 sesi. Volume rata-rata turun
 					selama 5 sesi konsolidasi. Dalam 5 sesi berikutnya, harga harus ditutup {kind ===
@@ -166,7 +178,9 @@
 					{/if}
 					{#if 'pole_pct' in current}
 						<p>
-							Tiang <b>{fmtNum(current.pole_pct, 2)}%</b> · Kanal sejak {fmtDateStr(current.start)}
+							Tiang <b>{fmtNum(current.pole_pct, 2)}%</b> · {kind.endsWith('pennant')
+								? 'Konsolidasi'
+								: 'Kanal'} sejak {fmtDateStr(current.start)}
 						</p>
 						{#if current.breakout_volume != null}<p>
 								Volume saat tembus <b>{fmtNum(current.breakout_volume, 2)}×</b> rata-rata konsolidasi.
@@ -213,7 +227,7 @@
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('shoulders') || kind.endsWith('flag') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
+						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('shoulders') || kind.endsWith('flag') || kind.endsWith('pennant') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
 								value={key}>{label}</option
 							>{/each}</select
 					></label
@@ -229,7 +243,10 @@
 				<div class="list">
 					{#each rows as row (row.code)}
 						<a
-							href={rangePattern || kind.endsWith('shoulders') || kind.endsWith('flag')
+							href={rangePattern ||
+							kind.endsWith('shoulders') ||
+							kind.endsWith('flag') ||
+							kind.endsWith('pennant')
 								? chartUrl(row.code) + '?pattern=' + patternSlug(kind)
 								: chartUrl(row.code) + '?double=' + (kind === 'Double bottom' ? 'bottom' : 'top')}
 							><b>{row.code}</b>{labels[row.d.state]}{'direction' in row.d && row.d.direction
@@ -302,6 +319,7 @@
 						Simulasi beli saat buka bar berikutnya, jual saat tutup bar ke-5, 10 atau 20. Biaya
 						dipotong dari return. Hanya data lengkap. {kind === 'Double top' ||
 						kind === 'Bear flag' ||
+						kind === 'Bearish pennant' ||
 						rangePattern
 							? 'Angka negatif menunjukkan penurunan harga, bukan laba short.'
 							: ''}

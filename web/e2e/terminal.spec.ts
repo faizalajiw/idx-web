@@ -1806,10 +1806,15 @@ for (const inverse of [false, true]) {
 	});
 }
 
-for (const bear of [false, true]) {
-	const kind = bear ? 'Bear flag' : 'Bull flag';
+for (const [kind, collection, bear] of [
+	['Bull flag', 'flags', false],
+	['Bear flag', 'flags', true],
+	['Bullish pennant', 'pennants', false],
+	['Bearish pennant', 'pennants', true]
+] as const) {
+	const pennant = collection === 'pennants';
 	test(kind + ' menampilkan kanal, volume dan riwayat', async ({ page }) => {
-		const slug = bear ? 'bear-flag' : 'bull-flag';
+		const slug = kind.toLowerCase().replace(' ', '-');
 		const event = {
 			kind,
 			points: [
@@ -1819,8 +1824,8 @@ for (const bear of [false, true]) {
 			pole_pct: bear ? -17.65 : 23.08,
 			breakout_volume: 1.5,
 			start: '2026-12-07',
-			start_high: bear ? 74 : 80,
-			start_low: bear ? 70 : 76,
+			start_high: pennant ? 80 : bear ? 74 : 80,
+			start_low: pennant ? 70 : bear ? 70 : 76,
 			high: 77,
 			low: 73,
 			end: '2026-12-15',
@@ -1834,19 +1839,20 @@ for (const bear of [false, true]) {
 		await page.route('**/api/screener/value*', (r) =>
 			r.fulfill({
 				headers,
-				json: { price_date: day, rows: [], universe: [{ ...stock, flags: [event] }] }
+				json: { price_date: day, rows: [], universe: [{ ...stock, [collection]: [event] }] }
 			})
 		);
 		await page.route('**/api/chart-tools/*', (r) =>
 			r.fulfill({
 				headers,
-				json: { code: 'TEST', date: day, events: [], activity: [], flags: [event] }
+				json: { code: 'TEST', date: day, events: [], activity: [], [collection]: [event] }
 			})
 		);
 		await page.goto('/chart/TEST?pattern=' + slug);
 		const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
 		await expect(box.getByLabel('Pola di chart')).toHaveValue(kind);
 		await expect(box).toContainText('Tiang');
+		if (pennant) await expect(box).toContainText('Konsolidasi sejak');
 		await expect(box).toContainText('1,50×');
 		await expect(box).toContainText('4,60%');
 		await expect(box.getByRole('link', { name: /TEST/ })).toHaveAttribute(

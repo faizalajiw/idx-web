@@ -3,6 +3,7 @@
 		patternsFor,
 		patternSlug,
 		flagKinds,
+		pennantKinds,
 		wedgeKinds,
 		shoulderKinds,
 		triangleKinds
@@ -123,7 +124,14 @@
 	$effect(() => {
 		const requested = page.url.searchParams.get('double');
 		const shape = (
-			['Rectangle', ...triangleKinds, ...wedgeKinds, ...flagKinds, ...shoulderKinds] as const
+			[
+				'Rectangle',
+				...triangleKinds,
+				...wedgeKinds,
+				...flagKinds,
+				...pennantKinds,
+				...shoulderKinds
+			] as const
 		).find((k) => patternSlug(k) === page.url.searchParams.get('pattern'));
 		if (!compact && shape) {
 			patternKind = shape;
