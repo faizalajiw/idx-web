@@ -194,6 +194,7 @@
 				? ranking?.[0]?.pattern
 				: patternsFor(stock, patternKind)[0]
 	);
+	const breakoutCheck = $derived(chartPattern && stock?.breakout_confirmation?.[chartPattern.kind]);
 	const options = $derived<Options>(
 		mode === 'custom'
 			? manualOptions
@@ -661,6 +662,45 @@
 						/>
 					{/if}
 				</div>
+				{#if breakoutCheck && !drawing && !historical && !compact}
+					<details class="breakout-check">
+						<summary>
+							{breakoutCheck.side === 'up' ? 'Tembus atas' : 'Tembus bawah'} ·
+							{breakoutCheck.available < 3
+								? 'Data pendukung belum lengkap'
+								: breakoutCheck.passed === 3
+									? 'Dukungan kuat'
+									: breakoutCheck.passed > 0
+										? 'Dukungan sebagian'
+										: 'Dukungan lemah'}
+							{#if breakoutCheck.available}
+								· {breakoutCheck.passed}/{breakoutCheck.available} cek terpenuhi
+							{/if}
+						</summary>
+						<p>
+							Sesi breakout {fmtDateStr(breakoutCheck.date)}. Volume minimal 1,5× rata-rata 20 sesi
+							sebelumnya. Momentum saham dan selisih return sektor terhadap pasar diukur selama 5
+							sesi dan harus searah breakout. Rata-rata sektor dan pasar mengecualikan saham ini.
+						</p>
+						<ul>
+							<li>
+								Volume {breakoutCheck.volume_ratio == null
+									? 'belum tersedia'
+									: fmtNum(breakoutCheck.volume_ratio, 2) + '×'}
+							</li>
+							<li>
+								Momentum {breakoutCheck.momentum_pct == null
+									? 'belum tersedia'
+									: fmtNum(breakoutCheck.momentum_pct, 2) + '%'}
+							</li>
+							<li>
+								Sektor vs pasar {breakoutCheck.sector_edge_pp == null
+									? 'belum tersedia'
+									: fmtNum(breakoutCheck.sector_edge_pp, 2) + ' poin persentase'}
+							</li>
+						</ul>
+					</details>
+				{/if}
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
 					{#if patternKind === 'auto' && !drawing && chartPattern && chartPattern.state in activeLabels}
@@ -820,6 +860,23 @@
 		aside.insight {
 			width: 340px;
 		}
+	}
+	.breakout-check {
+		padding: 0 12px 6px;
+		font-size: 0.75rem;
+	}
+	.breakout-check summary {
+		cursor: pointer;
+	}
+	.breakout-check p,
+	.breakout-check ul {
+		margin: 6px 0;
+		color: var(--muted);
+	}
+	.breakout-check ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
 	}
 	.graph {
 		flex: 1;

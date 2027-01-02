@@ -1595,6 +1595,16 @@ export interface FlagPattern extends Omit<TrianglePattern, 'kind'> {
 export interface PennantPattern extends Omit<FlagPattern, 'kind'> {
 	kind: 'Bullish pennant' | 'Bearish pennant';
 }
+export interface BreakoutConfirmation {
+	date: string;
+	side: 'up' | 'down';
+	volume_ratio: number | null;
+	momentum_pct: number | null;
+	sector_edge_pp: number | null;
+	passed: number;
+	available: number;
+}
+
 export type ChartPattern =
 	| PennantPattern
 	| BroadeningPattern
@@ -1679,6 +1689,7 @@ export type ResearchStock = Pick<
 	levels: Record<string, number>;
 	tags?: string[];
 	confluence_scores?: Record<string, number>;
+	breakout_confirmation?: Record<string, BreakoutConfirmation>;
 	doubles?: DoublePattern[];
 	rectangles?: RectanglePattern[];
 	triangles?: TrianglePattern[];

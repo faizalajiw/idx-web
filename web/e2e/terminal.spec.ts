@@ -1734,7 +1734,18 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 							{ ...event, kind: 'Falling wedge', state: 'detected', changed: day },
 							{ ...event, kind: 'Falling wedge', state: 'failed', changed: day }
 						],
-						confluence_scores: { 'Double bottom': 30, 'Falling wedge': 80 }
+						confluence_scores: { 'Double bottom': 30, 'Falling wedge': 80 },
+						breakout_confirmation: {
+							'Double bottom': {
+								date: day,
+								side: 'up',
+								volume_ratio: 1.8,
+								momentum_pct: 4.2,
+								sector_edge_pp: 0.7,
+								passed: 3,
+								available: 3
+							}
+						}
 					},
 					{ ...stock, code: 'BBCA', doubles: [{ ...event, state: 'invalid', confirmed: null }] }
 				]
@@ -1760,6 +1771,18 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 	await expect(picker).toHaveValue('auto');
 	await expect(page.locator('.graph .note')).toContainText('Terkonfirmasi');
 	await expect(page.locator('.graph .note')).toContainText('Double bottom');
+	const confirmation = page.locator('.breakout-check');
+	await expect(confirmation.locator('summary')).toContainText('Dukungan kuat · 3/3');
+	const extraRequests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/api/')) extraRequests.push(request.url());
+	});
+	await confirmation.locator('summary').click();
+	await expect(confirmation.getByText('Volume 1,80×')).toBeVisible();
+	await expect(confirmation.getByText('Momentum 4,20%')).toBeVisible();
+	await expect(confirmation.getByText('Sektor vs pasar 0,70 poin persentase')).toBeVisible();
+	expect(extraRequests).toEqual([]);
+	await confirmation.locator('summary').click();
 	await page.getByLabel('Pintasan alat chart').selectOption('patterns');
 	const priority = page.locator('.auto-ranking li');
 	await expect(priority).toHaveCount(2);
@@ -1767,6 +1790,7 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 	await expect(priority.nth(1)).toContainText('Menunggu konfirmasi');
 
 	await picker.selectOption('');
+	await expect(confirmation).toHaveCount(0);
 	await page.reload();
 	await expect(picker).toHaveValue('');
 	await picker.selectOption('auto');
