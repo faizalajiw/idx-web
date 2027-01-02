@@ -5,6 +5,7 @@
 		flagKinds,
 		pennantKinds,
 		wedgeKinds,
+		cupKinds,
 		shoulderKinds,
 		triangleKinds
 	} from './patternOptions.ts';
@@ -130,6 +131,7 @@
 				...wedgeKinds,
 				...flagKinds,
 				...pennantKinds,
+				...cupKinds,
 				...shoulderKinds
 			] as const
 		).find((k) => patternSlug(k) === page.url.searchParams.get('pattern'));
@@ -496,7 +498,9 @@
 				</div>
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
-					{#if chartPattern && 'neckline' in chartPattern && !drawing}<span
+					{#if chartPattern && 'rim' in chartPattern && !drawing}<span
+							>{chartPattern.kind} · Bibir cup {fmtNum(chartPattern.rim)}</span
+						>{:else if chartPattern && 'neckline' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Neckline {fmtNum(chartPattern.neckline, 2)}</span
 						>{:else if chartPattern && 'low' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Support {fmtNum(chartPattern.low)} · Resistance {fmtNum(

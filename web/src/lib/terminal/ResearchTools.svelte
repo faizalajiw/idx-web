@@ -74,6 +74,8 @@
 				'Symmetrical triangle',
 				'Bull flag',
 				'Bear flag',
+				'Cup and handle',
+				'Inverted cup and handle',
 				'Bullish pennant',
 				'Bearish pennant',
 				'Head and shoulders',

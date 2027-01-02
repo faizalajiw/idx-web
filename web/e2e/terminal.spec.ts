@@ -1806,6 +1806,57 @@ for (const inverse of [false, true]) {
 	});
 }
 
+for (const inverse of [false, true]) {
+	const kind = inverse ? 'Inverted cup and handle' : 'Cup and handle';
+	test(kind + ' menampilkan bibir cup dan riwayat', async ({ page }) => {
+		const slug = inverse ? 'inverted-cup-and-handle' : 'cup-and-handle';
+		const event = {
+			kind,
+			points: [80, 74, 70, 74, 80, 77].map((v, i) => [
+				'2026-12-' + String(1 + 3 * i).padStart(2, '0'),
+				inverse ? 150 - v : v
+			]),
+			rim: inverse ? 70 : 80,
+			depth_pct: 12.5,
+			breakout_volume: 1.5,
+			end: day,
+			confirmed: day,
+			detected: '2026-12-16',
+			changed: day,
+			direction: inverse ? 'down' : 'up',
+			state: 'confirmed',
+			returns: { 5: 1.05 }
+		};
+		await page.route('**/api/screener/value*', (r) =>
+			r.fulfill({
+				headers,
+				json: { price_date: day, rows: [], universe: [{ ...stock, cups: [event] }] }
+			})
+		);
+		await page.route('**/api/chart-tools/*', (r) =>
+			r.fulfill({
+				headers,
+				json: { code: 'TEST', date: day, events: [], activity: [], cups: [event] }
+			})
+		);
+		await page.goto('/chart/TEST?pattern=' + slug);
+		const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
+		await expect(box.getByLabel('Pola di chart')).toHaveValue(kind);
+		await expect(box).toContainText('Kedalaman');
+		await expect(box).toContainText('4,60%');
+		await expect(box.getByRole('link', { name: /TEST/ })).toHaveAttribute(
+			'href',
+			'/chart/TEST?pattern=' + slug
+		);
+		await box.getByLabel('Status pola').selectOption('failed');
+		await expect(box).toContainText('0 saham');
+		await page.setViewportSize({ width: 390, height: 844 });
+		expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+		await page.getByRole('button', { name: 'Tutup alat', exact: true }).click();
+		await expect(page.locator('.graph .note')).toContainText('Bibir cup ' + event.rim);
+	});
+}
+
 for (const [kind, collection, bear] of [
 	['Bull flag', 'flags', false],
 	['Bear flag', 'flags', true],

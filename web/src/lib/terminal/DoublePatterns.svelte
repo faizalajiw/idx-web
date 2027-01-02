@@ -5,6 +5,7 @@
 		flagKinds,
 		pennantKinds,
 		wedgeKinds,
+		cupKinds,
 		shoulderKinds,
 		triangleKinds
 	} from './patternOptions.ts';
@@ -104,7 +105,7 @@
 					direction = '';
 				}}
 				><option value="">Nonaktif</option><option>Rectangle</option
-				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...shoulderKinds] as name}<option
+				>{#each [...triangleKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...cupKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
 			></label
@@ -128,6 +129,12 @@
 					'Bull flag'
 						? 'di atas'
 						: 'di bawah'} kanal dengan volume di atas rata-rata konsolidasi.
+				</p>
+			{:else if kind.endsWith('handle')}
+				<p>
+					Cup terbentuk selama 15–60 sesi. Handle mulai dipantau setelah 3 sesi. Konfirmasi perlu
+					penutupan {kind === 'Cup and handle' ? 'di atas' : 'di bawah'} bibir cup dalam 10 sesi berikutnya
+					dengan volume di atas rata-rata handle.
 				</p>
 			{:else if kind.endsWith('shoulders')}
 				<p>
@@ -158,7 +165,16 @@
 			{/if}
 			{#if current}
 				<strong>{labels[current.state]} · {fmtDateStr(current.changed)}</strong>
-				{#if 'neckline' in current}
+				{#if 'rim' in current}
+					<p>
+						Bibir cup <b>{fmtNum(current.rim)}</b> · Kedalaman
+						<b>{fmtNum(current.depth_pct, 2)}%</b>
+					</p>
+					<p>Handle sejak {fmtDateStr(current.points[4][0])}</p>
+					{#if current.breakout_volume != null}<p>
+							Volume saat tembus <b>{fmtNum(current.breakout_volume, 2)}×</b> rata-rata handle.
+						</p>{/if}
+				{:else if 'neckline' in current}
 					<p>
 						Bahu kiri <b>{fmtNum(current.points[0][1])}</b> · Kepala
 						<b>{fmtNum(current.points[2][1])}</b>
@@ -227,7 +243,7 @@
 				<label
 					>Status pola<select class="ml-select" bind:value={statusFilter}
 						><option value="">Semua status</option
-						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('shoulders') || kind.endsWith('flag') || kind.endsWith('pennant') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
+						>{#each Object.entries(labels).filter( ([k]) => (kind.endsWith('handle') || kind.endsWith('shoulders') || kind.endsWith('flag') || kind.endsWith('pennant') ? k !== 'forming' : !rangePattern || !['forming', 'invalid'].includes(k)) ) as [key, label]}<option
 								value={key}>{label}</option
 							>{/each}</select
 					></label
@@ -244,6 +260,7 @@
 					{#each rows as row (row.code)}
 						<a
 							href={rangePattern ||
+							kind.endsWith('handle') ||
 							kind.endsWith('shoulders') ||
 							kind.endsWith('flag') ||
 							kind.endsWith('pennant')
@@ -318,6 +335,7 @@
 					<p>
 						Simulasi beli saat buka bar berikutnya, jual saat tutup bar ke-5, 10 atau 20. Biaya
 						dipotong dari return. Hanya data lengkap. {kind === 'Double top' ||
+						kind === 'Inverted cup and handle' ||
 						kind === 'Bear flag' ||
 						kind === 'Bearish pennant' ||
 						rangePattern

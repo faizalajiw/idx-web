@@ -1522,6 +1522,14 @@ export interface TrianglePattern extends Omit<RectanglePattern, 'kind'> {
 	start_low: number;
 	end: string;
 }
+export interface CupPattern extends PatternEvent {
+	kind: 'Cup and handle' | 'Inverted cup and handle';
+	rim: number;
+	depth_pct: number;
+	end: string;
+	direction?: 'up' | 'down';
+	breakout_volume?: number;
+}
 export interface ShoulderPattern extends PatternEvent {
 	kind: 'Head and shoulders' | 'Inverse head and shoulders';
 	neckline: number;
@@ -1544,6 +1552,7 @@ export type ChartPattern =
 	| PennantPattern
 	| WedgePattern
 	| FlagPattern
+	| CupPattern
 	| ShoulderPattern
 	| DoublePattern
 	| RectanglePattern
@@ -1554,6 +1563,7 @@ export interface ChartResearch {
 	triangles?: TrianglePattern[];
 	wedges?: WedgePattern[];
 	shoulders?: ShoulderPattern[];
+	cups?: CupPattern[];
 	flags?: FlagPattern[];
 	pennants?: PennantPattern[];
 	code: string;
@@ -1579,6 +1589,7 @@ export type ResearchStock = Pick<
 	triangles?: TrianglePattern[];
 	wedges?: WedgePattern[];
 	shoulders?: ShoulderPattern[];
+	cups?: CupPattern[];
 	flags?: FlagPattern[];
 	pennants?: PennantPattern[];
 	checks?: Record<string, boolean | null>;
