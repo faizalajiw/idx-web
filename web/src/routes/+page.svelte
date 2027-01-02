@@ -28,19 +28,22 @@
 	} from '#lib/terminal/research.svelte.ts';
 	import FibSettings from '#lib/terminal/FibSettings.svelte';
 	import Bookmark from '#lib/terminal/Bookmark.svelte';
+	import SmartRanking from '#lib/terminal/SmartRanking.svelte';
 	import TopPicksTrial from '#lib/terminal/TopPicksTrial.svelte';
 	import ScreenerSnapshotComparison from '#lib/components/ScreenerSnapshotComparison.svelte';
 	import { saveScreenerSnapshot, type ScreenerSnapshot } from '#lib/screener-snapshots.ts';
 	const lab = research();
 	const data = $derived(lab.query.data);
 	const topPicksTab = 5;
+	const smartTab = 6;
 	const tabs = [
 		'Semua Saham',
 		'Valuasi Murah',
 		'Zona Fibonacci',
 		'Valuasi + Fibonacci',
 		'Watchlist',
-		'Top Picks · Uji Coba'
+		'Top Picks · Uji Coba',
+		'Smart Stock Ranking'
 	];
 	const columns = {
 		code: 'Emiten',
@@ -162,7 +165,7 @@
 		snapshotHistory.some((snapshot) => snapshot.day === data?.price_date)
 	);
 	const matching = $derived.by(() => {
-		if (tab === topPicksTab || !lab.ready) return [];
+		if (tab >= topPicksTab || !lab.ready) return [];
 		const target = q.trim().toLowerCase();
 		return lab.stocks
 			.filter((r) => {
@@ -320,7 +323,7 @@
 <section class="ml-panel screen">
 	<div class="titlebar">
 		<h1 class="ml-line"><ScanSearch size={19} class="mint" />Screener Saham</h1>
-		{#if tab !== topPicksTab}
+		{#if tab < topPicksTab}
 			{#if data?.price_date}<span class="text-muted">Penutupan {fmtDateStr(data.price_date)}</span
 				>{/if}
 			<button
@@ -371,7 +374,7 @@
 			onchange={() => (offset = 0)}
 			>{#each tabs as label, i (label)}<option value={i}>{label}</option>{/each}</select
 		>
-		{#if tab !== topPicksTab}
+		{#if tab < topPicksTab}
 			<select
 				class="ml-select"
 				aria-label="Sektor"
@@ -401,7 +404,9 @@
 			</div>
 		{/if}
 	</div>
-	{#if tab === topPicksTab}
+	{#if tab === smartTab}
+		<SmartRanking day={lab.ready ? data?.price_date : null} />
+	{:else if tab === topPicksTab}
 		<TopPicksTrial />
 	{:else if lab.query.error || lab.fresh.error}
 		<p role="alert" class="ml-empty">
@@ -555,7 +560,7 @@
 				</div>{/if}
 		{/if}{/if}
 </section>
-{#if tab !== topPicksTab && focus && lab.ready && !lab.query.error}<div
+{#if tab < topPicksTab && focus && lab.ready && !lab.query.error}<div
 		class="preview"
 		bind:this={preview}
 	>

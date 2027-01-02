@@ -2182,3 +2182,45 @@ test('riset pola lanjutan menampilkan skor, regime, timeframe, alert, siklus dan
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('Smart Stock Ranking dan kalibrasi historis', async ({ page }) => {
+	await page.route('**/api/screener/smart-ranking*', (r) =>
+		r.fulfill({
+			headers,
+			json: {
+				date: day,
+				start: '2026-09-20',
+				split: '2026-11-19',
+				stocks: 10,
+				rows: ['momentum', 'flow', 'value', 'breakout', 'reversal', 'confluence'].map(
+					(category) => ({
+						category,
+						code: 'TEST',
+						name: 'Emiten',
+						sector: 'Energi',
+						metric: 75,
+						pattern: 'Double bottom',
+						detail: 10
+					})
+				),
+				calibration: [
+					{ side: 'up', bars: 10, bucket: 60, test: true, n: 10, wins: 7, stocks: 8, mean: 2 }
+				]
+			}
+		})
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Smart Stock Ranking', exact: true }).click();
+	const panel = page.getByRole('region', { name: 'Smart Stock Ranking' });
+	await panel.getByLabel('Kategori').selectOption('confluence');
+	await expect(panel.getByRole('link', { name: /TEST/ })).toHaveAttribute(
+		'href',
+		'/chart/TEST?double=bottom'
+	);
+	await panel.getByRole('button', { name: 'Historical Signal Calibration' }).click();
+	await expect(panel).toContainText('70,00% positif');
+	await panel.getByLabel('Arah pola').selectOption('down');
+	await expect(panel).toContainText('Belum ada hasil');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
