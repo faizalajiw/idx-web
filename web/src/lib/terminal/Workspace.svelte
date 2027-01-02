@@ -871,6 +871,10 @@
 	@container (max-width:570px) {
 		.stock {
 			width: 100%;
+			flex-wrap: wrap;
+		}
+		.stock > :global(.ml-btn) {
+			flex-shrink: 0;
 		}
 		.company {
 			max-width: 190px;
