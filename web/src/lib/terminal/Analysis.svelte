@@ -7,7 +7,7 @@
 	import { fmtDateStr, fmtNum, fmtCompact } from '#lib/format.ts';
 	import FibSettings from './FibSettings.svelte';
 	import DoublePatterns from './DoublePatterns.svelte';
-	import type { ChartPattern } from '#lib/types.ts';
+	import type { PatternChoice } from './patternOptions.ts';
 	import ResearchTools from './ResearchTools.svelte';
 	import type { ChartResearch } from '#lib/types.ts';
 	let {
@@ -24,7 +24,7 @@
 		close
 	}: {
 		stock?: ResearchStock;
-		patternKind: ChartPattern['kind'] | '';
+		patternKind: PatternChoice;
 		bar: IndicatorBar;
 		insightOpen: boolean;
 		options: Options;
@@ -75,7 +75,7 @@
 			onclick={close}><X size={15} /></button
 		>
 	</header>
-	<DoublePatterns stock={s} {result} {failed} bind:kind={patternKind} />
+	<DoublePatterns stock={s} {result} {failed} bind:selection={patternKind} />
 	<ResearchTools
 		bind:this={tools}
 		stock={s}

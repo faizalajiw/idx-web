@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { formationKinds } from '#lib/types.ts';
 	import {
+		automaticPattern,
+		activeLabels,
+		type PatternChoice,
 		patternsFor,
 		patternSlug,
 		flagKinds,
@@ -36,7 +39,7 @@
 	} from '@lucide/svelte';
 	import { useTechnical, useChartResearch } from '#lib/hooks.svelte.ts';
 	import { fmtCompact, fmtNum, fmtDateStr, trendClass } from '#lib/format.ts';
-	import type { ChartPattern, IndicatorBar } from '#lib/types.ts';
+	import type { IndicatorBar } from '#lib/types.ts';
 	import TickerLogo from '#lib/components/TickerLogo.svelte';
 	import Bookmark from './Bookmark.svelte';
 	import StockNote from './StockNote.svelte';
@@ -149,8 +152,13 @@
 		await tick();
 		analysis?.navigate(tool);
 	}
-	let patternKind = $state<ChartPattern['kind'] | ''>('');
+	let patternKind = $state<PatternChoice>(read('autoPattern', true) ? 'auto' : '');
+	function choosePattern(choice: PatternChoice) {
+		patternKind = choice;
+		if (choice === 'auto' || choice === '') save('autoPattern', choice === 'auto');
+	}
 	$effect(() => {
+		patternKind = read('autoPattern', true) ? 'auto' : '';
 		const requested = page.url.searchParams.get('double');
 		const shape = chartKinds.find((k) => patternSlug(k) === page.url.searchParams.get('pattern'));
 		if (!compact && shape) {
@@ -163,9 +171,11 @@
 			panel = true;
 		}
 	});
-	const chartPattern = $derived(patternsFor(stock, patternKind)[0]);
+	const chartPattern = $derived(
+		patternKind === 'auto' ? automaticPattern(stock, bars) : patternsFor(stock, patternKind)[0]
+	);
 	const needsHistory = $derived(
-		!!patternKind ||
+		(!!patternKind && patternKind !== 'auto') ||
 			layers.detector ||
 			layers.cone ||
 			layers.setup ||
@@ -199,7 +209,10 @@
 		}
 	});
 	onMount(() => {
-		panel = !!patternKind || insightOpen || (!compact && window.innerWidth >= 1050);
+		panel =
+			(!!patternKind && patternKind !== 'auto') ||
+			insightOpen ||
+			(!compact && window.innerWidth >= 1050);
 		const update = () => (dark = !document.documentElement.classList.contains('light'));
 		const watcher = new MutationObserver(update);
 		watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -341,16 +354,18 @@
 			<select
 				class="ml-select pattern-pick"
 				aria-label="Pilih pola langsung"
-				title={patternKind || 'Pola chart'}
+				title={patternKind === 'auto'
+					? (chartPattern?.kind ?? 'Pola otomatis')
+					: patternKind || 'Pola chart'}
 				value={patternKind}
 				onchange={(event) => {
 					const value = event.currentTarget.value;
 					const next = chartKinds.find((k) => k === value);
-					patternKind = next ?? '';
+					choosePattern(value === 'auto' ? 'auto' : (next ?? ''));
 					if (next && window.innerWidth >= 900) void openTool('patterns');
 				}}
 			>
-				<option value="">{patternKind ? 'Nonaktifkan pola' : 'Pola chart'}</option>
+				<option value="auto">Pola otomatis</option><option value="">Pola nonaktif</option>
 				{#each chartKinds as name}<option>{name}</option>{/each}
 			</select>
 			<select
@@ -506,7 +521,7 @@
 			{#if panel}<aside class:insight={insightOpen}>
 					<Analysis
 						bind:this={analysis}
-						bind:patternKind
+						bind:patternKind={() => patternKind, choosePattern}
 						{stock}
 						bar={latest}
 						bind:insightOpen
@@ -552,6 +567,10 @@
 				</div>
 				<div class="canvas" bind:this={node}></div>
 				<div class="note">
+					{#if patternKind === 'auto' && !drawing && chartPattern && chartPattern.state in activeLabels}
+						<span class="mint">{activeLabels[chartPattern.state as keyof typeof activeLabels]}</span
+						>
+					{/if}
 					{#if chartPattern && 'trigger' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Konfirmasi {fmtNum(chartPattern.trigger)} · Batas {fmtNum(
 								chartPattern.boundary

@@ -24,13 +24,14 @@
 		stock,
 		result,
 		failed,
-		kind = $bindable()
+		selection = $bindable()
 	}: {
 		stock?: ResearchStock;
 		result: ChartResearch | null;
 		failed: boolean;
-		kind: ChartPattern['kind'] | '';
+		selection: import('./patternOptions.ts').PatternChoice;
 	} = $props();
+	const kind = $derived(selection === 'auto' ? '' : selection);
 	const lab = research();
 	const labels = {
 		forming: 'Sedang terbentuk',
@@ -121,12 +122,13 @@
 		<label
 			>Pola di chart<select
 				class="ml-select"
-				bind:value={kind}
+				bind:value={selection}
 				onchange={() => {
 					statusFilter = '';
 					direction = '';
 				}}
-				><option value="">Nonaktif</option><option>Rectangle</option
+				><option value="auto">Otomatis</option><option value="">Nonaktif</option><option
+					>Rectangle</option
 				>{#each [...triangleKinds, 'Broadening formation', ...channelKinds, ...wedgeKinds, ...flagKinds, ...pennantKinds, ...roundingKinds, ...formationKinds, ...tripleKinds, ...cupKinds, ...shoulderKinds] as name}<option
 						>{name}</option
 					>{/each}<option>Double bottom</option><option>Double top</option></select
@@ -136,7 +138,7 @@
 			{result}
 			{kind}
 			choose={(value) => {
-				kind = value;
+				selection = value;
 				statusFilter = '';
 				direction = '';
 			}}
@@ -145,7 +147,7 @@
 		<PatternRanking
 			day={lab.ready ? lab.query.data?.price_date : null}
 			choose={(value) => {
-				kind = value;
+				selection = value;
 				statusFilter = '';
 				direction = '';
 			}}

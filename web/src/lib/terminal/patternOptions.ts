@@ -18,6 +18,60 @@ export function patternSlug(kind: string) {
 	return kind.toLowerCase().replaceAll(' ', '-');
 }
 
+export type PatternChoice = ChartPattern['kind'] | '' | 'auto';
+export const activeLabels = {
+	forming: 'Sedang terbentuk',
+	detected: 'Menunggu konfirmasi',
+	confirmed: 'Terkonfirmasi',
+	retest: 'Uji ulang'
+};
+const priority = {
+	confirmed: 4,
+	retest: 3,
+	detected: 2,
+	forming: 1,
+	failed: 0,
+	invalid: 0,
+	expired: 0
+};
+
+export function automaticPattern(stock: ResearchStock | undefined, bars: { date: string }[]) {
+	if (!stock || !bars.length) return;
+	const groups = [
+		stock.doubles,
+		stock.triples,
+		stock.rectangles,
+		stock.triangles,
+		stock.shoulders,
+		stock.flags,
+		stock.wedges,
+		stock.pennants,
+		stock.cups,
+		stock.roundings,
+		stock.channels,
+		stock.broadenings,
+		stock.formations
+	];
+	const dates = new Set(bars.map((b) => b.date));
+	let best: ChartPattern | undefined;
+	const score = (p: ChartPattern) => stock.confluence_scores?.[p.kind] ?? 0;
+	for (const group of groups) {
+		for (const p of group ?? []) {
+			if (!priority[p.state] || !p.points.length || !p.points.every(([date]) => dates.has(date)))
+				continue;
+			if ('start' in p && !dates.has(p.start)) continue;
+			if (
+				!best ||
+				priority[p.state] > priority[best.state] ||
+				(priority[p.state] === priority[best.state] &&
+					(score(p) > score(best) || (score(p) === score(best) && p.changed > best.changed)))
+			)
+				best = p;
+		}
+	}
+	return best;
+}
+
 export function patternsFor(
 	data: ResearchStock | ChartResearch | null | undefined,
 	kind: ChartPattern['kind'] | ''

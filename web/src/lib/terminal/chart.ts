@@ -147,13 +147,15 @@ export function plot(
 		shape: event.side > 0 ? ('arrowUp' as const) : ('arrowDown' as const),
 		text: event.date === bars.at(-1)?.date ? event.label : undefined
 	}));
-	if (
+	const up =
 		chartPattern &&
-		'direction' in chartPattern &&
-		chartPattern.confirmed &&
-		dated.has(chartPattern.confirmed)
-	) {
-		const up = chartPattern.direction === 'up';
+		('direction' in chartPattern && chartPattern.direction
+			? chartPattern.direction === 'up'
+			: ('expected' in chartPattern && chartPattern.expected === 'up') ||
+				chartPattern.kind.endsWith('bottom') ||
+				chartPattern.kind === 'Inverse head and shoulders' ||
+				chartPattern.kind === 'Cup and handle');
+	if (chartPattern?.confirmed && dated.has(chartPattern.confirmed)) {
 		markers.push({
 			time: chartPattern.confirmed,
 			position: up ? 'belowBar' : 'aboveBar',
@@ -265,6 +267,7 @@ export function plot(
 						ctx.globalAlpha = 0.85;
 						ctx.strokeStyle = blue;
 						ctx.lineWidth = 1.5;
+						if (box.state === 'forming') ctx.setLineDash([5, 4]);
 						ctx.stroke();
 						if ('pole_pct' in box) {
 							const [base, tip] = box.points;
@@ -300,18 +303,11 @@ export function plot(
 		chartPattern.points.every(([day]) => bars.some((b) => b.date === day))
 	) {
 		const { points, kind, state, confirmed } = chartPattern;
-		const stroke =
-			('expected' in chartPattern && chartPattern.expected === 'up') ||
-			kind === 'Rounding bottom' ||
-			kind === 'Triple bottom' ||
-			kind === 'Double bottom' ||
-			kind === 'Inverse head and shoulders' ||
-			kind === 'Cup and handle'
-				? mint
-				: red;
+		const stroke = up ? mint : red;
 		const line = chart.addSeries(LineSeries, {
 			color: stroke,
 			lineWidth: 2,
+			lineStyle: state === 'forming' ? LineStyle.Dashed : LineStyle.Solid,
 			pointMarkersVisible: true,
 			pointMarkersRadius: 'span' in chartPattern ? 2 : 3,
 			priceLineVisible: false,
@@ -333,7 +329,8 @@ export function plot(
 		}
 		if ('end' in chartPattern) {
 			const end = bars.find((b) => b.date === chartPattern.end);
-			if (end?.close != null && confirmed) path.push({ time: end.date, value: end.close });
+			if (end?.close != null && confirmed && end.date > points[points.length - 1][0])
+				path.push({ time: end.date, value: end.close });
 			line.setData(path);
 			if (end) {
 				const neck = chart.addSeries(LineSeries, {

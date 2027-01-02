@@ -1651,6 +1651,16 @@ test('pola ganda menyaring status dan menghitung biaya', async ({ page }) => {
 			}
 		})
 	);
+	await page.goto('/chart/TEST');
+	const picker = page.getByLabel('Pilih pola langsung');
+	await expect(picker).toHaveValue('auto');
+	await expect(page.locator('.graph .note')).toContainText('Terkonfirmasi');
+	await expect(page.locator('.graph .note')).toContainText('Double bottom');
+	await picker.selectOption('');
+	await page.reload();
+	await expect(picker).toHaveValue('');
+	await picker.selectOption('auto');
+	await expect(page.locator('.graph .note')).toContainText('Double bottom');
 	await page.goto('/chart/TEST?double=bottom');
 	const box = page.locator('details').filter({ hasText: 'Pola chart' }).first();
 	await expect(box).toContainText('2 saham');
@@ -2270,7 +2280,7 @@ test('Market Breadth memakai data screener dan menangani pembanding kosong', asy
 test('pintasan toolbar membuka pola, modul dan indikator', async ({ page }) => {
 	await page.goto('/chart/TEST');
 	const picker = page.getByLabel('Pilih pola langsung');
-	await expect(picker.locator('option')).toHaveCount(44);
+	await expect(picker.locator('option')).toHaveCount(45);
 	await picker.selectOption('Darvas Box');
 	await expect(page.getByLabel('Pola di chart')).toHaveValue('Darvas Box');
 	const shortcut = page.getByLabel('Pintasan alat chart');
