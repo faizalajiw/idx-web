@@ -506,7 +506,10 @@
 							>{chartPattern.kind} · Konfirmasi {fmtNum(chartPattern.trigger)} · Batas {fmtNum(
 								chartPattern.boundary
 							)}</span
-						>{:else if chartPattern && 'rim' in chartPattern && !drawing}<span
+						>{#if chartPattern.direction}<span
+								>{chartPattern.direction === 'up' ? 'Tembus atas' : 'Tembus bawah'}</span
+							>{/if}
+					{:else if chartPattern && 'rim' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Bibir cup {fmtNum(chartPattern.rim)}</span
 						>{:else if chartPattern && 'neckline' in chartPattern && !drawing}<span
 							>{chartPattern.kind} · Neckline {fmtNum(chartPattern.neckline, 2)}</span

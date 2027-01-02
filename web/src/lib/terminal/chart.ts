@@ -159,7 +159,7 @@ export function plot(
 			position: up ? 'belowBar' : 'aboveBar',
 			shape: up ? 'arrowUp' : 'arrowDown',
 			color: up ? mint : red,
-			text: up ? 'Tembus atas' : 'Tembus bawah'
+			text: node.clientWidth < 520 ? undefined : up ? 'Tembus atas' : 'Tembus bawah'
 		});
 	}
 	const history = activity.filter((a) => dated.has(a.date));
