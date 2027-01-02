@@ -2288,3 +2288,53 @@ test('pintasan toolbar membuka pola, modul dan indikator', async ({ page }) => {
 	await picker.selectOption('');
 	await expect(picker).toHaveValue('');
 });
+
+test('Sector Rotation membandingkan dua periode dan menyaring fase', async ({ page }) => {
+	const rows = [
+		{
+			sector: 'Energy',
+			current: 2,
+			previous: 1,
+			flow_count: 0,
+			flow: null,
+			previous_flow: null,
+			count: 1
+		},
+		{
+			sector: 'Bank',
+			current: -2,
+			previous: -1,
+			flow_count: 1,
+			flow: 10,
+			previous_flow: 20,
+			count: 1
+		}
+	];
+	const rotation = [5, 10, 20].map((span) => ({
+		span,
+		start: '2026-10-01',
+		middle: '2026-11-01',
+		current: 0,
+		previous: 0,
+		count: 2,
+		rows
+	}));
+	await page.route('**/api/screener/value*', (r) =>
+		r.fulfill({
+			headers,
+			json: { price_date: day, stock_count: 2, rows: [], universe: [], sectors: [], rotation }
+		})
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Sector Rotation', exact: true }).click();
+	const panel = page.getByRole('region', { name: 'Sector Rotation Radar' });
+	await expect(panel.locator('article').first()).toContainText('Energy');
+	await panel.getByRole('button', { name: 'Tertinggal 1' }).click();
+	await expect(panel.locator('article')).toHaveCount(1);
+	await panel.getByRole('button', { name: 'Semua 2' }).click();
+	await panel.getByLabel('Urutkan').selectOption('flow');
+	await expect(panel.locator('article').first()).toContainText('Bank');
+	await panel.getByLabel('Periode').selectOption('20');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

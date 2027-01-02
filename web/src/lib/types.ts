@@ -1718,7 +1718,25 @@ export type ResearchStock = Pick<
 		number | null
 	>;
 
+export interface RotationPeriod {
+	span: number;
+	start: string;
+	middle: string;
+	count: number;
+	previous: number;
+	current: number;
+	rows: {
+		sector: string;
+		count: number;
+		previous: number;
+		current: number;
+		flow_count: number;
+		previous_flow: number | null;
+		flow: number | null;
+	}[];
+}
 export interface ValueScreenerResponse {
+	rotation?: RotationPeriod[];
 	intraday?: Record<
 		string,
 		{ price: number; percent: number | null; captured_at: string; stale: boolean }

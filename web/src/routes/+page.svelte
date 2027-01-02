@@ -28,6 +28,7 @@
 	} from '#lib/terminal/research.svelte.ts';
 	import FibSettings from '#lib/terminal/FibSettings.svelte';
 	import Bookmark from '#lib/terminal/Bookmark.svelte';
+	import SectorRotation from '#lib/terminal/SectorRotation.svelte';
 	import MarketBreadth from '#lib/terminal/MarketBreadth.svelte';
 	import SmartRanking from '#lib/terminal/SmartRanking.svelte';
 	import TopPicksTrial from '#lib/terminal/TopPicksTrial.svelte';
@@ -38,6 +39,7 @@
 	const topPicksTab = 5;
 	const smartTab = 6;
 	const breadthTab = 7;
+	const rotationTab = 8;
 	const tabs = [
 		'Semua Saham',
 		'Valuasi Murah',
@@ -46,7 +48,8 @@
 		'Watchlist',
 		'Top Picks · Uji Coba',
 		'Smart Stock Ranking',
-		'Market Breadth'
+		'Market Breadth',
+		'Sector Rotation'
 	];
 	const columns = {
 		code: 'Emiten',
@@ -430,6 +433,8 @@
 				? lab.fresh.data.reason
 				: 'Tanggal sesi belum sesuai.'}
 		</p>
+	{:else if tab === rotationTab}
+		<SectorRotation periods={data.rotation ?? []} day={data.price_date} />
 	{:else if tab === breadthTab}
 		<MarketBreadth stocks={data.universe ?? []} day={data.price_date} />
 	{:else if tab === 4 && lab.watch.error}
