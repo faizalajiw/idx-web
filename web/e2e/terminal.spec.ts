@@ -2066,3 +2066,52 @@ test('peringkat pola menyaring sampel, mengurutkan dan memilih pola', async ({ p
 	await first.click();
 	await expect(page.getByLabel('Pola di chart')).toHaveValue('Diamond top');
 });
+
+test('backtesting pola mengirim parameter dan menampilkan transaksi', async ({ page }) => {
+	await page.route('**/api/screener/pattern-backtest?*', (r) => {
+		const params = new URL(r.request().url()).searchParams;
+		expect(params.get('kind')).toBe('VCP');
+		expect(params.get('stop')).toBe('7');
+		return r.fulfill({
+			headers,
+			json: {
+				date: day,
+				start: '2026-09-30',
+				stocks: 90,
+				signals: 3,
+				capital: 10000000,
+				equity: 11000000,
+				ihsg: 10300000,
+				drawdown: 0,
+				win_rate: 100,
+				expectancy: 10,
+				holding: 3,
+				profit_factor: null,
+				skipped: 2,
+				trades: [
+					{
+						code: 'TEST',
+						entry: '2026-12-14',
+						exit: '2026-12-16',
+						holding: 3,
+						equity: 11000000,
+						ihsg: 10300000,
+						net: 10,
+						reason: 'target'
+					}
+				]
+			}
+		});
+	});
+	await page.goto('/chart/TEST?pattern=vcp');
+	const panel = page.getByText('Advanced Pattern Backtesting', { exact: true }).locator('..');
+	await panel.locator('summary').click();
+	await panel.getByLabel('Stop loss (%)').fill('7');
+	await panel.getByRole('button', { name: 'Jalankan simulasi' }).click();
+	await expect(panel.getByText('Rp 11.000.000', { exact: true })).toBeVisible();
+	await expect(panel.getByRole('region', { name: 'Riwayat transaksi' })).toContainText(
+		'Take profit'
+	);
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

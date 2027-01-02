@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PatternBacktest from './PatternBacktest.svelte';
 	import PatternRanking from './PatternRanking.svelte';
 	import { formationKinds } from '#lib/types.ts';
 	import {
@@ -105,6 +106,7 @@
 <details open={!!kind}>
 	<summary><ChartNoAxesCombined size={16} />Pola chart<ChevronDown size={14} /></summary>
 	<div class="body">
+		<PatternBacktest {kind} />
 		<PatternRanking
 			day={lab.ready ? lab.query.data?.price_date : null}
 			choose={(value) => {
